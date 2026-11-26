@@ -376,3 +376,8 @@ geschützt, aber jede Erneuerung liefert eine neue URL, also nie begrenzt. Nach
 vor dem Request). Einmal-Schutz mit Schlüssel, der pro Versuch gleich bleibt
 (Cache-Key/Version), nie mit presigned URL. Nach Server-Abgleich braucht jede
 Operation (Upload/Delete) ihr eigenes „unverändert"-Ergebnis.
+
+## Migrate response envelopes through compatible consumers first
+
+- **Mistake:** A server response wrapped in ApiResponse cannot be decoded by clients expecting a raw list or location DTO; a list fallback can hide this as an empty screen.
+- **Rule:** Before a response-envelope rollout, release a client that accepts both wire formats at the affected repository boundaries. Test both formats and reject failed envelopes, missing data and HTTP errors. Record the actual client release as the prerequisite for server rollout; merge alone is insufficient.
