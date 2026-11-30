@@ -381,3 +381,8 @@ Operation (Upload/Delete) ihr eigenes „unverändert"-Ergebnis.
 
 - **Mistake:** A server response wrapped in ApiResponse cannot be decoded by clients expecting a raw list or location DTO; a list fallback can hide this as an empty screen.
 - **Rule:** Before a response-envelope rollout, release a client that accepts both wire formats at the affected repository boundaries. Test both formats and reject failed envelopes, missing data and HTTP errors. Record the actual client release as the prerequisite for server rollout; merge alone is insufficient.
+
+## ActivityResult-Callbacks nicht an die Composition binden
+
+- **Mistake:** Der Android-Foto-Picker wartete auf ein `CompletableDeferred` in `remember { }`. Bei Activity-Neuerstellung (Drehen, Dark Mode, Sprache) bei offenem Picker lieferte der Launcher das Ergebnis an die neue Composition, dort war das Deferred `null`: Foto verworfen, ViewModel-Job hing in `Picking`.
+- **Rule:** Ein Callback, auf den ein ViewModel-Job wartet, liefert in einen Holder, der die Recreation überlebt (`viewModel { }` im selben Store). Offene Warteschlangen schließt `onCleared`, nicht `onDispose` – `onDispose` läuft auch bei der Recreation und würde das Ergebnis wieder verwerfen.
