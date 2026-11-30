@@ -1,5 +1,8 @@
 """Real Gradle generation across cached environment changes, without secrets/uploads."""
 import os
+import re
+import shutil
+from contextlib import contextmanager
 from pathlib import Path
 import subprocess
 import plistlib
@@ -11,22 +14,91 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @unittest.skipUnless(os.getenv('ENVIRONMENT_BUILD_TESTS') == '1', 'Opt-in Gradle configuration tests')
 class EnvironmentBuilds(unittest.TestCase):
-    def run_gradle(self, *args):
-        return subprocess.run([str(ROOT/'gradlew'), ':composeApp:generateBuildKonfig', *args], cwd=ROOT,
-                              capture_output=True, text=True, timeout=180)
+    @classmethod
+    def setUpClass(cls):
+        # Mutate only a disposable project, never a developer's .env or matrix.
+        cls.directory = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.directory.cleanup)
+        cls.root = Path(cls.directory.name)
+        files = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0')
+        for name in filter(None, files):
+            source = ROOT / name
+            if source.is_file():
+                destination = cls.root / name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, destination)
+        if (ROOT / 'local.properties').exists():
+            shutil.copy2(ROOT / 'local.properties', cls.root / 'local.properties')
+
+    def run_gradle(self, *args, tasks=(':composeApp:generateBuildKonfig',)):
+        return subprocess.run([str(self.root/'gradlew'), *tasks, '--configuration-cache', *args],
+                              cwd=self.root, capture_output=True, text=True, timeout=300)
+
+    @contextmanager
+    def changed_file(self, name, content):
+        path = self.root / name
+        previous = path.read_bytes() if path.exists() else None
+        path.write_text(content)
+        try:
+            yield
+        finally:
+            if previous is None:
+                path.unlink()
+            else:
+                path.write_bytes(previous)
+
+    def assert_ios_values(self, backend, auth, realm):
+        for target in ['iosArm64Main', 'iosSimulatorArm64Main']:
+            files = list((self.root/'composeApp/build/buildkonfig'/target).rglob('BuildKonfig.kt'))
+            self.assertEqual(1, len(files))
+            source = files[0].read_text()
+            for field, value in [('BACKEND_URL', backend), ('KEYCLOAK_URL', auth), ('KEYCLOAK_REALM', realm)]:
+                self.assertRegex(source, field + r': String = "' + re.escape(value) + '"')
 
     def test_cached_environment_switches_regenerate_both_ios_targets(self):
-        for environment, host, realm in [('st','api.staging.graceops.de','hanmaum-dn-st'),
-                                          ('prod','api.prod.ldn-hanmaum.de','hanmaum-dn-prod'),
-                                          ('st','api.staging.graceops.de','hanmaum-dn-st')]:
+        for environment, backend, auth, realm in [
+                ('st', 'https://api.staging.graceops.de', 'https://auth.graceops.de', 'hanmaum-dn-st'),
+                ('prod', 'https://api.prod.ldn-hanmaum.de', 'https://auth.ldn-hanmaum.de', 'hanmaum-dn-prod'),
+                ('st', 'https://api.staging.graceops.de', 'https://auth.graceops.de', 'hanmaum-dn-st')]:
             result = self.run_gradle('-PdnEnvironment='+environment)
             self.assertEqual(0, result.returncode, result.stdout[-4000:]+result.stderr[-4000:])
-            for target in ['iosArm64Main','iosSimulatorArm64Main']:
-                files=list((ROOT/'composeApp/build/buildkonfig'/target).rglob('BuildKonfig.kt'))
-                self.assertEqual(1,len(files))
-                source=files[0].read_text()
-                self.assertIn(host,source);self.assertIn(realm,source)
-                self.assertNotIn('localhost',source)
+            self.assert_ios_values(backend, auth, realm)
+
+    def test_dev_lan_overrides_are_preserved_even_without_explicit_environment(self):
+        with self.changed_file('.env', 'IOS_BACKEND_URL=http://192.168.0.10:8080\n'
+                               'IOS_KEYCLOAK_URL=http://192.168.0.10:8091\nIOS_KEYCLOAK_REALM=local-realm\n'):
+            result = self.run_gradle(tasks=(':composeApp:generateBuildKonfig', 'help'))
+            self.assertEqual(0, result.returncode, result.stdout[-4000:]+result.stderr[-4000:])
+            self.assert_ios_values('http://192.168.0.10:8080', 'http://192.168.0.10:8091', 'local-realm')
+
+    def test_each_conflicting_override_is_rejected_for_st_and_prod(self):
+        for environment in ['st', 'prod']:
+            for key in ['IOS_BACKEND_URL', 'IOS_KEYCLOAK_URL', 'IOS_KEYCLOAK_REALM']:
+                with self.subTest(environment=environment, key=key), self.changed_file('.env', key+'=wrong\n'):
+                    result = self.run_gradle('-PdnEnvironment='+environment)
+                    self.assertNotEqual(0, result.returncode)
+                    self.assertIn('Conflicting legacy iOS environment override: '+key, result.stdout+result.stderr)
+
+    def test_missing_matrix_value_is_rejected(self):
+        matrix = (self.root/'config/environments.properties').read_text()
+        for key in ['st.backend', 'st.auth', 'st.realm', 'prod.backend', 'prod.auth', 'prod.realm']:
+            missing = '\n'.join(line for line in matrix.splitlines() if not line.startswith(key+'='))
+            with self.subTest(key=key), self.changed_file('config/environments.properties', missing):
+                result = self.run_gradle('-PdnEnvironment='+key.split('.')[0])
+                self.assertNotEqual(0, result.returncode)
+                self.assertIn('Missing environment setting', result.stdout+result.stderr)
+
+    def test_android_st_and_prod_generated_flavor_values(self):
+        result = self.run_gradle(tasks=(':composeApp:generateStDebugBuildConfig', ':composeApp:generateProdDebugBuildConfig'))
+        self.assertEqual(0, result.returncode, result.stdout[-4000:]+result.stderr[-4000:])
+        for flavor, backend, auth, realm in [
+                ('st', 'https://api.staging.graceops.de', 'https://auth.graceops.de', 'hanmaum-dn-st'),
+                ('prod', 'https://api.prod.ldn-hanmaum.de', 'https://auth.ldn-hanmaum.de', 'hanmaum-dn-prod')]:
+            files = list((self.root/f'composeApp/build/generated/source/buildConfig/{flavor}/debug').rglob('BuildConfig.java'))
+            self.assertEqual(1, len(files))
+            source = files[0].read_text()
+            for field, value in [('BACKEND_URL', backend), ('KEYCLOAK_URL', auth), ('KEYCLOAK_REALM', realm)]:
+                self.assertIn(field+' = "'+value+'";', source)
 
     def test_unknown_environment_is_rejected(self):
         result=self.run_gradle('-PdnEnvironment=production-typo')

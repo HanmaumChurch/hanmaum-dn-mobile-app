@@ -32,10 +32,20 @@ class InstallationGuard(
 
         secureStore.remove(KEY_ACCESS)
         secureStore.remove(KEY_REFRESH)
+        // Prevent TokenStorageImpl from migrating an unbound legacy session back.
+        settings.remove(KEY_ACCESS)
+        settings.remove(KEY_REFRESH)
         // The sealed token and the switch go together: leaving either behind is
         // what produced a Face ID button on an installation that never armed one.
         vault.clear()
         authPreferences.setBiometricEnabled(false)
+
+        // Cached server data and per-event flags belong to the previous environment.
+        // Keep device preferences (language, theme, permissions) intact.
+        settings.keys.filter { key ->
+            key == "albums_list" || key.startsWith("album_meta_") ||
+                key == "attendance_last_check_in" || key.startsWith("event_rsvp_handled_")
+        }.forEach(settings::remove)
 
         settings.putString(KEY_ENVIRONMENT, environment)
         settings.putBoolean(KEY_INSTALLED, true)

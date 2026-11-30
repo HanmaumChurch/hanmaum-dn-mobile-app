@@ -369,3 +369,7 @@ Ist es schon gebaut, wird Figma an den Code angeglichen, nicht umgekehrt.
 
 - **Mistake:** A server response wrapped in ApiResponse cannot be decoded by clients expecting a raw list or location DTO; a list fallback can hide this as an empty screen.
 - **Rule:** Before a response-envelope rollout, release a client that accepts both wire formats at the affected repository boundaries. Test both formats and reject failed envelopes, missing data and HTTP errors. Record the actual client release as the prerequisite for server rollout; merge alone is insufficient.
+
+### Lokale iOS-Overrides bei Umgebungsmatrizen erhalten
+- **Mistake**: Die ST-/PROD-Konfliktprüfung lief auch für implizites dev und blockierte mit vorhandener LAN-Konfiguration sämtliche Gradle-Aufrufe, einschließlich Android.
+- **Rule**: Lokales dev behält seine `.env`-Overrides und Defaults. Nur explizites ST/PROD gegen die versionierte Matrix prüfen; dev mit LAN-Override und widersprüchliches ST/PROD als echte Gradle-Regressionstests abdecken.

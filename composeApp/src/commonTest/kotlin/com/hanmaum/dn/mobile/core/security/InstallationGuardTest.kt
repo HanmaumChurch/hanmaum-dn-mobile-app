@@ -44,8 +44,8 @@ class InstallationGuardTest {
 
     @Test
     fun legacyUnboundSessionIsClearedOnUpgrade() = runTest {
-        // 0.8.4 set this key from TokenStorageImpl. A device that ran it is not a
-        // fresh install and must not lose its Face ID setup on the next update.
+        // Earlier builds did not bind sessions to an environment. Sign out once
+        // on upgrade, including the previously armed Face ID credentials.
         anArmedInstallation()
         settings.putBoolean("token_store_installed", true)
 
@@ -68,8 +68,27 @@ class InstallationGuardTest {
     }
 
     @Test
+    fun environmentSwitchClearsServerCachesButPreservesDevicePreferences() {
+        val st = InstallationGuard(settings, secureStore, vault, authPreferences, "st")
+        st.enforce()
+        val cacheKeys = listOf("albums_list", "album_meta_first", "album_meta_second",
+            "attendance_last_check_in", "event_rsvp_handled_first", "event_rsvp_handled_second")
+        cacheKeys.forEach { settings.putString(it, "cached") }
+        settings.putString("theme_mode", "dark")
+
+        st.enforce()
+        cacheKeys.forEach { assertTrue(settings.hasKey(it)) }
+        InstallationGuard(settings, secureStore, vault, authPreferences, "prod").enforce()
+
+        cacheKeys.forEach { assertFalse(settings.hasKey(it), it) }
+        assertEquals("dark", settings.getStringOrNull("theme_mode"))
+    }
+
+    @Test
     fun runningTwiceChangesNothingTheSecondTime() = runTest {
         guard().enforce()
+        secureStore.putString("access_token", "same-environment-access")
+        secureStore.putString("refresh_token", "same-environment-refresh")
         vault.seal("armed-later", "t", "s", "c")
         authPreferences.setBiometricEnabled(true)
 
@@ -77,5 +96,7 @@ class InstallationGuardTest {
 
         assertTrue(authPreferences.isBiometricEnabled())
         assertEquals("armed-later", vault.sealed)
+        assertEquals("same-environment-access", secureStore.getString("access_token"))
+        assertEquals("same-environment-refresh", secureStore.getString("refresh_token"))
     }
 }

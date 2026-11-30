@@ -40,9 +40,10 @@ Android `st` und iOS `iosApp-ST` verwenden graceops-ST; Android `prod` und
 `iosApp-PROD` verwenden Azure-PROD. `iosApp`/Debug bleibt lokale Entwicklung.
 In Xcode Scheme `iosApp-ST` oder `iosApp-PROD` wählen; beide haben getrennte
 Debug-/Release-Konfigurationen. Ein Archive mit dem unspezifizierten Scheme
-`iosApp`/Release wird abgewiesen. Keine URLs in `.env` überschreiben; alte
-`IOS_BACKEND_URL`/`IOS_KEYCLOAK_URL`/`IOS_KEYCLOAK_REALM` müssen fehlen oder exakt
-zur explizit ausgewählten Umgebung passen.
+`iosApp`/Release wird abgewiesen. Für lokales `dev` bleiben die `.env`-Overrides
+`IOS_BACKEND_URL`/`IOS_KEYCLOAK_URL`/`IOS_KEYCLOAK_REALM` erlaubt (etwa LAN-Hosts);
+ohne Overrides gelten localhost und Realm `hanmaum`. Bei explizitem `st`/`prod`
+müssen diese Overrides fehlen oder exakt zur ausgewählten Matrix passen.
 
 ```sh
 ./gradlew :composeApp:assembleStDebug

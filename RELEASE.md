@@ -1,5 +1,12 @@
 # Release Automation — Runbook
 
+> **iOS-Distributionssperre nach HDN-318 / PR #320:** Bis #319 integriert ist,
+> weder `ios-testflight` noch `ios-appstore` ausführen. Die bestehenden Lanes
+> wählen noch `iosApp` / `Release`; der Build lehnt diese mehrdeutige Auswahl ab.
+> Merge-Reihenfolge: #320, direkt danach die darauf aufbauende #319; zwischen
+> beiden Merges sind iOS-Uploads gesperrt. Jin entscheidet vor dem Merge über
+> dieses Wartungsfenster. Erst #319 stellt TestFlight auf ST und den Store auf PROD.
+
 Label-driven GitHub Releases with generated notes, on two tracks: **staging**
 and **production**. Both draft off `main` — `develop` is retired and the branch
 no longer exists. Built on

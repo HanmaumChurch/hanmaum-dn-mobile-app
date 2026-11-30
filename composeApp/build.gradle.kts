@@ -34,11 +34,11 @@ val iosEnvironment = providers.gradleProperty("dnEnvironment").getOrElse("dev")
 require(iosEnvironment in setOf("dev", "st", "prod")) { "Invalid dnEnvironment" }
 fun environmentValue(environment: String, key: String): String =
     requireNotNull(environmentMatrix.getProperty("$environment.$key")) { "Missing environment setting" }
-val iosBackend = if (iosEnvironment == "dev") "http://localhost:8080" else environmentValue(iosEnvironment, "backend")
-val iosAuth = if (iosEnvironment == "dev") "http://localhost:8091" else environmentValue(iosEnvironment, "auth")
-val iosRealm = if (iosEnvironment == "dev") "hanmaum" else environmentValue(iosEnvironment, "realm")
+val iosBackend = if (iosEnvironment == "dev") envProps["IOS_BACKEND_URL"] ?: "http://localhost:8080" else environmentValue(iosEnvironment, "backend")
+val iosAuth = if (iosEnvironment == "dev") envProps["IOS_KEYCLOAK_URL"] ?: "http://localhost:8091" else environmentValue(iosEnvironment, "auth")
+val iosRealm = if (iosEnvironment == "dev") envProps["IOS_KEYCLOAK_REALM"] ?: "hanmaum" else environmentValue(iosEnvironment, "realm")
 mapOf("IOS_BACKEND_URL" to iosBackend, "IOS_KEYCLOAK_URL" to iosAuth, "IOS_KEYCLOAK_REALM" to iosRealm).forEach { (key, expected) ->
-    require(envProps[key] == null || envProps[key] == expected) { "Conflicting legacy iOS environment override: $key" }
+    require(iosEnvironment == "dev" || envProps[key] == null || envProps[key] == expected) { "Conflicting legacy iOS environment override: $key" }
 }
 
 buildkonfig {
