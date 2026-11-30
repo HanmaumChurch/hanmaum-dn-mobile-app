@@ -33,3 +33,29 @@ in your IDE’s toolbar or open the [/iosApp](./iosApp) directory in Xcode and r
 ---
 
 Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+## Mobile-Umgebungen (HDN-318)
+
+Die zentrale Matrix steht in `config/environments.properties`:
+Android `st` und iOS `iosApp-ST` verwenden graceops-ST; Android `prod` und
+`iosApp-PROD` verwenden Azure-PROD. `iosApp`/Debug bleibt lokale Entwicklung.
+In Xcode Scheme `iosApp-ST` oder `iosApp-PROD` wählen; beide haben getrennte
+Debug-/Release-Konfigurationen. Ein Archive mit dem unspezifizierten Scheme
+`iosApp`/Release wird abgewiesen. Keine URLs in `.env` überschreiben; alte
+`IOS_BACKEND_URL`/`IOS_KEYCLOAK_URL`/`IOS_KEYCLOAK_REALM` müssen fehlen oder exakt
+zur explizit ausgewählten Umgebung passen.
+
+```sh
+./gradlew :composeApp:assembleStDebug
+./gradlew :composeApp:assembleProdDebug
+./gradlew :composeApp:generateBuildKonfig -PdnEnvironment=st
+./gradlew :composeApp:generateBuildKonfig -PdnEnvironment=prod
+ENVIRONMENT_BUILD_TESTS=1 python3 -m unittest discover -s tests
+```
+
+Ein ST/TestFlight-Binary bleibt ST; PROD benötigt einen eigenen PROD-Build.
+Ein Umgebungswechsel oder Upgrade von einer noch nicht umgebungsgebundenen
+Sitzung meldet einmal ab und entfernt gespeicherte biometrische Anmeldung.
+Nach erneuter Anmeldung bleibt die Sitzung bei unveränderter Umgebung erhalten.
+Release-Workflow-Anpassung erfolgt separat in #319. Kein Server-/Store-Deploy
+wird durch diese Konfiguration ausgeführt. Geräte-/Realm-Abnahme bleibt #268
+und Server #238; Merge ist kein Nachweis eines veröffentlichten PROD-Clients.

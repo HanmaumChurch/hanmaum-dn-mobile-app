@@ -1,3 +1,4 @@
+import java.util.Properties
 import com.google.firebase.appdistribution.gradle.firebaseAppDistribution
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -27,6 +28,19 @@ plugins {
     id("com.google.firebase.crashlytics")
 }
 
+val environmentMatrixFile = rootProject.file("config/environments.properties")
+val environmentMatrix = Properties().apply { environmentMatrixFile.inputStream().use { load(it) } }
+val iosEnvironment = providers.gradleProperty("dnEnvironment").getOrElse("dev")
+require(iosEnvironment in setOf("dev", "st", "prod")) { "Invalid dnEnvironment" }
+fun environmentValue(environment: String, key: String): String =
+    requireNotNull(environmentMatrix.getProperty("$environment.$key")) { "Missing environment setting" }
+val iosBackend = if (iosEnvironment == "dev") "http://localhost:8080" else environmentValue(iosEnvironment, "backend")
+val iosAuth = if (iosEnvironment == "dev") "http://localhost:8091" else environmentValue(iosEnvironment, "auth")
+val iosRealm = if (iosEnvironment == "dev") "hanmaum" else environmentValue(iosEnvironment, "realm")
+mapOf("IOS_BACKEND_URL" to iosBackend, "IOS_KEYCLOAK_URL" to iosAuth, "IOS_KEYCLOAK_REALM" to iosRealm).forEach { (key, expected) ->
+    require(envProps[key] == null || envProps[key] == expected) { "Conflicting legacy iOS environment override: $key" }
+}
+
 buildkonfig {
     packageName = "com.hanmaum.dn.mobile"
 
@@ -47,15 +61,15 @@ buildkonfig {
         // buildkonfig matches targetConfigs by the exact Kotlin target NAME — there is no "ios"
         // group, so both iOS targets must be configured explicitly (an earlier create("ios")
         // never matched and silently left iOS on the 10.0.2.2 defaults).
-        // Local dev falls back to localhost; CI (TestFlight) injects staging URLs via .env so the
-        // shipped iOS build reaches a real backend (parity with Android's ST flavor).
+        // Xcode schemes pass dnEnvironment explicitly; only local dev uses localhost.
+        // ST/TestFlight and PROD use the shared versioned environment matrix.
         // Android per-flavor URLs are injected via Android buildConfigField below — buildkonfig
         // targetConfigs does not support Android product flavors in KMP projects.
         listOf("iosArm64", "iosSimulatorArm64").forEach { target ->
             create(target) {
-                buildConfigField(STRING, "BACKEND_URL", envProps["IOS_BACKEND_URL"] ?: "http://localhost:8080")
-                buildConfigField(STRING, "KEYCLOAK_URL", envProps["IOS_KEYCLOAK_URL"] ?: "http://localhost:8091")
-                buildConfigField(STRING, "KEYCLOAK_REALM", envProps["IOS_KEYCLOAK_REALM"] ?: "hanmaum")
+                buildConfigField(STRING, "BACKEND_URL", iosBackend)
+                buildConfigField(STRING, "KEYCLOAK_URL", iosAuth)
+                buildConfigField(STRING, "KEYCLOAK_REALM", iosRealm)
             }
         }
     }
@@ -187,6 +201,8 @@ kotlin {
 // whenTaskAdded fires as soon as buildkonfig registers its task, regardless of afterEvaluate order.
 tasks.whenTaskAdded {
     if (name == "generateBuildKonfig") {
+        inputs.property("dnEnvironment", iosEnvironment)
+        inputs.file(environmentMatrixFile)
         // Resolve the path and content at configuration time so the doLast action below captures
         // only a serializable Provider<RegularFile> and a String — never the Project. Referencing
         // layout/project inside doLast would pull DefaultProject into the task's serialized state
@@ -258,15 +274,15 @@ android {
         }
         create("st") {
             dimension = "env"
-            buildConfigField("String", "BACKEND_URL", "\"https://api.staging.graceops.de\"")
-            buildConfigField("String", "KEYCLOAK_URL", "\"https://auth.graceops.de\"")
-            buildConfigField("String", "KEYCLOAK_REALM", "\"hanmaum-dn-st\"")
+            buildConfigField("String", "BACKEND_URL", "\"${environmentValue("st", "backend")}\"")
+            buildConfigField("String", "KEYCLOAK_URL", "\"${environmentValue("st", "auth")}\"")
+            buildConfigField("String", "KEYCLOAK_REALM", "\"${environmentValue("st", "realm")}\"")
         }
         create("prod") {
             dimension = "env"
-            buildConfigField("String", "BACKEND_URL", "\"https://api.graceops.de\"")
-            buildConfigField("String", "KEYCLOAK_URL", "\"https://auth.graceops.de\"")
-            buildConfigField("String", "KEYCLOAK_REALM", "\"hanmaum-dn-prod\"")
+            buildConfigField("String", "BACKEND_URL", "\"${environmentValue("prod", "backend")}\"")
+            buildConfigField("String", "KEYCLOAK_URL", "\"${environmentValue("prod", "auth")}\"")
+            buildConfigField("String", "KEYCLOAK_REALM", "\"${environmentValue("prod", "realm")}\"")
         }
     }
 

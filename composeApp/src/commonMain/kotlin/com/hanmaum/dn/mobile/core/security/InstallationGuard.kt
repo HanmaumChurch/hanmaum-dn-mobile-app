@@ -1,5 +1,6 @@
 package com.hanmaum.dn.mobile.core.security
 
+import com.hanmaum.dn.mobile.BuildKonfig
 import com.hanmaum.dn.mobile.core.domain.repository.AuthPreferences
 import com.russhwolf.settings.Settings
 
@@ -15,18 +16,19 @@ import com.russhwolf.settings.Settings
  * armed with a sealed token nobody on this installation ever put there, and the
  * login screen would offer a sign-in the member never set up (#225).
  *
- * One marker, one owner. It is the same key `TokenStorageImpl` used in 0.8.4, so
- * a device that already ran that build is recognised as one that has run before
- * and keeps its Face ID setup.
+ * Sessions and biometric credentials also belong to one backend/issuer. An
+ * upgrade from an unbound session or a change of environment signs out once;
+ * subsequent launches in the same environment preserve the session.
  */
 class InstallationGuard(
     private val settings: Settings,
     private val secureStore: SecureStore,
     private val vault: BiometricVault,
     private val authPreferences: AuthPreferences,
+    private val environment: String = BuildKonfig.BACKEND_URL + "|" + BuildKonfig.KEYCLOAK_URL + "/realms/" + BuildKonfig.KEYCLOAK_REALM,
 ) {
     fun enforce() {
-        if (settings.getBoolean(KEY_INSTALLED, false)) return
+        if (settings.getBoolean(KEY_INSTALLED, false) && settings.getStringOrNull(KEY_ENVIRONMENT) == environment) return
 
         secureStore.remove(KEY_ACCESS)
         secureStore.remove(KEY_REFRESH)
@@ -35,10 +37,12 @@ class InstallationGuard(
         vault.clear()
         authPreferences.setBiometricEnabled(false)
 
+        settings.putString(KEY_ENVIRONMENT, environment)
         settings.putBoolean(KEY_INSTALLED, true)
     }
 
     private companion object {
+        const val KEY_ENVIRONMENT = "session_environment"
         const val KEY_INSTALLED = "token_store_installed"
         const val KEY_ACCESS = "access_token"
         const val KEY_REFRESH = "refresh_token"

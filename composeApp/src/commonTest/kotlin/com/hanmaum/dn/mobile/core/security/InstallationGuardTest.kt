@@ -43,7 +43,7 @@ class InstallationGuardTest {
     }
 
     @Test
-    fun theMarkerFromTheEarlierBuildCountsAsHavingRun() = runTest {
+    fun legacyUnboundSessionIsClearedOnUpgrade() = runTest {
         // 0.8.4 set this key from TokenStorageImpl. A device that ran it is not a
         // fresh install and must not lose its Face ID setup on the next update.
         anArmedInstallation()
@@ -51,8 +51,20 @@ class InstallationGuardTest {
 
         guard().enforce()
 
-        assertTrue(authPreferences.isBiometricEnabled())
-        assertEquals("sealed-refresh", vault.sealed)
+        assertFalse(authPreferences.isBiometricEnabled())
+        assertNull(vault.sealed)
+        assertNull(secureStore.getString("access_token"))
+    }
+
+    @Test
+    fun changingEnvironmentClearsSessionAndVault() = runTest {
+        InstallationGuard(settings, secureStore, vault, authPreferences, "st").enforce()
+        anArmedInstallation()
+        InstallationGuard(settings, secureStore, vault, authPreferences, "prod").enforce()
+        assertNull(secureStore.getString("access_token"))
+        assertNull(secureStore.getString("refresh_token"))
+        assertNull(vault.sealed)
+        assertFalse(authPreferences.isBiometricEnabled())
     }
 
     @Test
