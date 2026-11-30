@@ -117,7 +117,7 @@ val appModule = module {
     single { ConsentRequiredSignal() }
     single { createHttpClient(get(), consentRequired = get()) } // Client
     single<TokenStorage> { TokenStorageImpl(get(), get()) }
-    single { InstallationGuard(Settings(), get(), get(), get()) }
+    single { InstallationGuard(get(), get(), get(), get()) }
     single<LocaleRepository> { LocaleRepositoryImpl(Settings()) }
     viewModel { LanguageViewModel(get()) }
     single<ThemeRepository> { ThemeRepositoryImpl(Settings()) }
