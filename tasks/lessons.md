@@ -369,3 +369,16 @@ Ist es schon gebaut, wird Figma an den Code angeglichen, nicht umgekehrt.
 
 - **Mistake:** A server response wrapped in ApiResponse cannot be decoded by clients expecting a raw list or location DTO; a list fallback can hide this as an empty screen.
 - **Rule:** Before a response-envelope rollout, release a client that accepts both wire formats at the affected repository boundaries. Test both formats and reject failed envelopes, missing data and HTTP errors. Record the actual client release as the prerequisite for server rollout; merge alone is insufficient.
+
+## Owner-Transfer betrifft alle Verwendungen und ausführbaren Abfragen
+
+**2026-12-03 · PR #326, B1/S1.** `github_owner` wurde als reiner Board-Schlüssel
+behandelt, obwohl Skills ihn auch für persönliche Rückfragen und Merge-Erwähnungen
+verwenden. Vor einer Owner-Umstellung alle Verwendungen und Vorlagen suchen,
+Board-Owner vom menschlichen Empfänger trennen und die Kombination aus Org-Board
+und persönlichem Login prüfen. Bis dahin bleibt die Umstellung gesperrt.
+
+Eine Transfer-Inventur beginnt mit einer repo-weiten Suche nach altem Owner und
+Project-Nummer, einschließlich ausführbarer Befehlsvorlagen. Bei GraphQL reicht
+Textersatz nicht: `user`/`organization` und der zugehörige Ergebnispfad müssen zum
+Ziel passen. Konkrete Fundstellen und lesende Nachprüfungen im Runbook nennen.
