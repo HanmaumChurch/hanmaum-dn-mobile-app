@@ -89,7 +89,7 @@ Nach dem Öffnen des PR verifizieren, dass der Link wirklich steht:
 
 ```bash
 gh api graphql -f query='
-{ repository(owner:"SJinKim", name:"hanmaum-dn-mobile-app") {
+{ repository(owner:"HanmaumChurch", name:"hanmaum-dn-mobile-app") {
     issue(number:<n>) {
       state
       closedByPullRequestsReferences(first:5, includeClosedPrs:true) { nodes { number } }
