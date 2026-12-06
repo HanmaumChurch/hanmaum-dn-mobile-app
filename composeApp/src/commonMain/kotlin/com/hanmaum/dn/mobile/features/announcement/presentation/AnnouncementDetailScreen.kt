@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,8 +56,7 @@ import com.hanmaum.dn.mobile.features.events.presentation.components.EventRsvpSh
  * 소식 detail.
  *
  * The hero image was dropped from the design — the article opens straight
- * into its content. The key-facts block shows the date and, when the
- * announcement names one, the place.
+ * into its content. The key-facts block shows the date and any place or contact supplied.
  */
 @Composable
 fun AnnouncementDetailScreen(
@@ -143,7 +143,9 @@ fun AnnouncementDetailScreen(
                                 Triple(DnIcons.Calendar, strings.labelWhen, formatRange(item.startAt, item.endAt, strings)),
                                 // No row rather than a dash: most announcements name no place.
                                 item.location?.let { Triple(DnIcons.MapPin, strings.nurturePlace, it) },
-                                Triple(DnIcons.Clock, strings.rejectedContactLabel, strings.churchOffice),
+                                item.contact?.takeIf { it.isNotBlank() }?.let {
+                                    Triple(DnIcons.Mail, strings.rejectedContactLabel, it)
+                                },
                             )
                         )
 
@@ -169,8 +171,11 @@ fun AnnouncementDetailScreen(
                         }
 
                         Spacer(Modifier.height(24.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("#${item.categoryLabel(strings)}", "#${strings.churchName}", "#${strings.navNews}").forEach { tag ->
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            (listOf(item.categoryLabel(strings)) + item.tags).distinct().forEach { tag ->
                                 Box(
                                     Modifier
                                         .clip(RoundedCornerShape(percent = 50))
@@ -178,7 +183,7 @@ fun AnnouncementDetailScreen(
                                         .border(1.dp, c.strokeSubtle, RoundedCornerShape(percent = 50))
                                         .padding(horizontal = 12.dp, vertical = 7.dp),
                                 ) {
-                                    Text(tag, style = DnTheme.typography.caption, color = c.textSecondary)
+                                    Text("#$tag", style = DnTheme.typography.caption, color = c.textSecondary)
                                 }
                             }
                         }
