@@ -15,6 +15,8 @@ data class Announcement(
     val imageUrl: String? = null,
     /** Free-text place; null when the announcement names none. */
     val location: String? = null,
+    val contact: String? = null,
+    val tags: List<String> = emptyList(),
 ) {
     fun getAnnouncementCategoryColor(): Long {
         return when(category) {

@@ -63,21 +63,23 @@ class AnnouncementRepositoryImplTest {
     }
 
     @Test
-    fun getAnnouncements_mapsImageUrlAndLocation() = runTest {
+    fun getAnnouncements_mapsOptionalDetails() = runTest {
         // Wire names from the ops AnnouncementDto schema (#111).
         val json = """
             {"success":true,"data":[{"id":"1","title":"t","body":"b","category":"EVENT",
              "startAt":"2026-10-01T10:00:00","endAt":null,"isPinned":false,"viewCount":3,
-             "imageUrl":"https://img.example/a.jpg","location":"본당"}]}
+             "imageUrl":"https://img.example/a.jpg","location":"본당","contact":"담당자 0123","tags":["수련회","청년부"]}]}
         """.trimIndent()
         val result = AnnouncementRepositoryImpl(mockClient(json)).getAnnouncements()
 
         assertEquals("https://img.example/a.jpg", result.single().imageUrl)
         assertEquals("본당", result.single().location)
+        assertEquals("담당자 0123", result.single().contact)
+        assertEquals(listOf("수련회", "청년부"), result.single().tags)
     }
 
     @Test
-    fun getAnnouncements_absentImageAndLocationDecodeToNull() = runTest {
+    fun getAnnouncements_olderResponsesUseDefaultsForOptionalDetails() = runTest {
         val json = """
             {"success":true,"data":[{"id":"1","title":"t","body":"b","category":"NOTICE",
              "startAt":"2026-10-01T10:00:00","endAt":null,"isPinned":false}]}
@@ -86,6 +88,8 @@ class AnnouncementRepositoryImplTest {
 
         assertEquals(null, result.single().imageUrl)
         assertEquals(null, result.single().location)
+        assertEquals(null, result.single().contact)
+        assertEquals(emptyList(), result.single().tags)
     }
 
     @Test
