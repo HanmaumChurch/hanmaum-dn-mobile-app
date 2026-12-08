@@ -26,6 +26,7 @@ import com.hanmaum.dn.mobile.core.domain.repository.ThemeRepository
 import com.hanmaum.dn.mobile.core.domain.repository.TokenStorage
 import com.hanmaum.dn.mobile.core.network.ConsentRequiredSignal
 import com.hanmaum.dn.mobile.core.network.createHttpClient
+import com.hanmaum.dn.mobile.core.push.NotificationPermissionPrompt
 import com.hanmaum.dn.mobile.core.push.PushPreferences
 import com.hanmaum.dn.mobile.core.push.PushPreferencesImpl
 import com.russhwolf.settings.Settings
@@ -205,6 +206,7 @@ val appModule = module {
     // Notification
     single<NotificationRepository> { NotificationRepositoryImpl(get()) }
     single<PushPreferences> { PushPreferencesImpl(Settings()) }
+    single { NotificationPermissionPrompt(get()) }
     viewModel { NotificationListViewModel(get()) }
-    viewModel { NotificationSettingsViewModel(get()) }
+    viewModel { NotificationSettingsViewModel(get(), get(), get()) }
 }

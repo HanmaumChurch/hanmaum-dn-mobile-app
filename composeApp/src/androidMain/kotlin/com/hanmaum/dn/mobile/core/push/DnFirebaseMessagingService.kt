@@ -11,6 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.hanmaum.dn.mobile.MainActivity
+import com.hanmaum.dn.mobile.R
 import com.hanmaum.dn.mobile.core.domain.repository.LocaleRepository
 import com.hanmaum.dn.mobile.core.i18n.appStringsFor
 import org.koin.android.ext.android.inject
@@ -31,7 +32,8 @@ class DnFirebaseMessagingService : FirebaseMessagingService() {
     // are rendered by FCM and delivered as launcher-intent extras on tap).
     override fun onMessageReceived(message: RemoteMessage) {
         val title = message.notification?.title ?: return
-        val body = message.notification?.body ?: ""
+        // Announcements carry the title only (#338); other producers may still send a body.
+        val body = message.notification?.body
         ensureAnnouncementChannel(this, localeRepository)
 
         val tapIntent = Intent(this, MainActivity::class.java).apply {
@@ -44,11 +46,14 @@ class DnFirebaseMessagingService : FirebaseMessagingService() {
             tapIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        // Same icon the manifest hands FCM for the background path, so both look alike.
+        // Priority and default sound only matter on API 24–25; from 26 on the channel decides.
         val notification = NotificationCompat.Builder(this, ANNOUNCEMENT_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification_small)
             .setContentTitle(title)
-            .setContentText(body)
+            .apply { if (!body.isNullOrEmpty()) setContentText(body) }
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()

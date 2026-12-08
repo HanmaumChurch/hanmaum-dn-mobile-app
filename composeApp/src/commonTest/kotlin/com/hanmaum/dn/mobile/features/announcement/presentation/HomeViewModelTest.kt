@@ -93,8 +93,8 @@ private class FakeVerseRepository(
 private class FakePushManager(private val token: String?) : PushManager {
     override val platform: String = "ANDROID"
     override suspend fun currentToken(): String? = token
-    override fun isPermissionGranted(): Boolean = true
-    override suspend fun requestPermission(): Boolean = true
+    override suspend fun isPermissionGranted(): Boolean = true
+    override fun openNotificationSettings() = Unit
 }
 
 class HomeViewModelTest {

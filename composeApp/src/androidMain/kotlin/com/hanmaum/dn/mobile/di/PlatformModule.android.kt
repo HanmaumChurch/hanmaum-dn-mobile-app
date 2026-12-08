@@ -22,5 +22,5 @@ actual val platformModule = module {
     single<SecureStore> { AndroidSecureStore(androidContext()) }
     // No activity: this instance exists so logout can clear the vault.
     single<BiometricVault> { AndroidBiometricVault(androidContext()) }
-    single<PushManager> { AndroidPushManager(androidContext(), get(), get()) }
+    single<PushManager> { AndroidPushManager(androidContext()) }
 }

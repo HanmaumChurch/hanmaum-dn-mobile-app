@@ -1,6 +1,10 @@
 package com.hanmaum.dn.mobile.features.notification.presentation
 
+import com.hanmaum.dn.mobile.core.push.NotificationPermissionPrompt
+import com.hanmaum.dn.mobile.core.push.PushManager
+import com.hanmaum.dn.mobile.core.push.PushPreferencesImpl
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationPage
+import com.russhwolf.settings.MapSettings
 import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -12,6 +16,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class NotificationSettingsViewModelTest {
     // Nested (not top-level) because NotificationListViewModelTest.kt already declares a
@@ -23,6 +29,8 @@ class NotificationSettingsViewModelTest {
         var pushEnabled = true
         val setPushEnabledCalls = mutableListOf<Boolean>()
         var failSetPush = false
+        /** Failures to apply to the next saves in order, then success. */
+        val saveOutcomes = ArrayDeque<Boolean>()
 
         override suspend fun getNotifications(page: Int) =
             Result.success(NotificationPage(emptyList(), hasNext = false))
@@ -35,13 +43,26 @@ class NotificationSettingsViewModelTest {
         override suspend fun getPushEnabled() = Result.success(pushEnabled)
         override suspend fun setPushEnabled(enabled: Boolean): Result<Unit> {
             setPushEnabledCalls += enabled
-            return if (failSetPush) Result.failure(RuntimeException("boom")) else Result.success(Unit)
+            val fail = saveOutcomes.removeFirstOrNull()?.not() ?: failSetPush
+            return if (fail) Result.failure(RuntimeException("boom")) else Result.success(Unit)
         }
         override suspend fun registerDeviceToken(token: String, platform: String) = Result.success(Unit)
         override suspend fun deleteDeviceToken(token: String) = Result.success(Unit)
     }
 
+    private class FakePushManager(var granted: Boolean = true) : PushManager {
+        override val platform: String = "ANDROID"
+        var settingsOpened = 0
+        override suspend fun currentToken(): String? = null
+        override suspend fun isPermissionGranted(): Boolean = granted
+        override fun openNotificationSettings() { settingsOpened++ }
+    }
+
     private val dispatcher = StandardTestDispatcher()
+    private val push = FakePushManager()
+    private val prompt = NotificationPermissionPrompt(PushPreferencesImpl(MapSettings()))
+
+    private fun viewModel(repo: FakeNotificationRepository) = NotificationSettingsViewModel(repo, push, prompt)
 
     @BeforeTest fun setUp() { Dispatchers.setMain(dispatcher) }
     @AfterTest fun tearDown() { Dispatchers.resetMain() }
@@ -50,7 +71,7 @@ class NotificationSettingsViewModelTest {
     fun `load reads server flag`() = runTest(dispatcher) {
         val repo = FakeNotificationRepository()
         repo.pushEnabled = false
-        val vm = NotificationSettingsViewModel(repo)
+        val vm = viewModel(repo)
         vm.load(); advanceUntilIdle()
         assertEquals(false, vm.uiState.value.pushEnabled)
     }
@@ -58,7 +79,7 @@ class NotificationSettingsViewModelTest {
     @Test
     fun `toggle optimistically updates and calls server`() = runTest(dispatcher) {
         val repo = FakeNotificationRepository()
-        val vm = NotificationSettingsViewModel(repo)
+        val vm = viewModel(repo)
         vm.load(); advanceUntilIdle()
         vm.onToggle(false); advanceUntilIdle()
         assertEquals(false, vm.uiState.value.pushEnabled)
@@ -68,9 +89,99 @@ class NotificationSettingsViewModelTest {
     @Test
     fun `toggle reverts on server failure`() = runTest(dispatcher) {
         val repo = FakeNotificationRepository().apply { failSetPush = true }
-        val vm = NotificationSettingsViewModel(repo)
+        val vm = viewModel(repo)
         vm.load(); advanceUntilIdle()
         vm.onToggle(false); advanceUntilIdle()
         assertEquals(true, vm.uiState.value.pushEnabled)
+    }
+
+    @Test
+    fun `failed save shows the last server confirmed value and the error line`() = runTest(dispatcher) {
+        val repo = FakeNotificationRepository()
+        val vm = viewModel(repo)
+        vm.load(); advanceUntilIdle()
+        vm.onToggle(false); advanceUntilIdle()
+        repo.failSetPush = true
+        vm.onToggle(true); advanceUntilIdle()
+        assertEquals(false, vm.uiState.value.pushEnabled)
+        assertTrue(vm.uiState.value.saveFailed)
+    }
+
+    @Test
+    fun `quick toggles reach the server in order`() = runTest(dispatcher) {
+        val repo = FakeNotificationRepository()
+        val vm = viewModel(repo)
+        vm.load(); advanceUntilIdle()
+        vm.onToggle(false); vm.onToggle(true); vm.onToggle(false); advanceUntilIdle()
+        assertEquals(listOf(false, true, false), repo.setPushEnabledCalls)
+        assertEquals(false, vm.uiState.value.pushEnabled)
+        assertFalse(vm.uiState.value.saveFailed)
+    }
+
+    @Test
+    fun `a new toggle clears the error line`() = runTest(dispatcher) {
+        val repo = FakeNotificationRepository().apply { saveOutcomes.addAll(listOf(false, true)) }
+        val vm = viewModel(repo)
+        vm.load(); advanceUntilIdle()
+        vm.onToggle(false); advanceUntilIdle()
+        assertTrue(vm.uiState.value.saveFailed)
+        vm.onToggle(false); advanceUntilIdle()
+        assertFalse(vm.uiState.value.saveFailed)
+        assertEquals(false, vm.uiState.value.pushEnabled)
+    }
+
+    @Test
+    fun `no hint while the system state is unknown`() = runTest(dispatcher) {
+        val vm = viewModel(FakeNotificationRepository())
+        assertEquals(SystemPushPermission.UNKNOWN, vm.uiState.value.systemPermission)
+        assertFalse(vm.uiState.value.showPermissionHint)
+        assertTrue(vm.uiState.value.toggleEnabled)
+    }
+
+    @Test
+    fun `denied system permission disables the switch and shows the hint`() = runTest(dispatcher) {
+        push.granted = false
+        val vm = viewModel(FakeNotificationRepository())
+        vm.refreshPermission(); advanceUntilIdle()
+        assertTrue(vm.uiState.value.showPermissionHint)
+        assertFalse(vm.uiState.value.toggleEnabled)
+    }
+
+    @Test
+    fun `permission granted in system settings hides the hint on resume`() = runTest(dispatcher) {
+        push.granted = false
+        val vm = viewModel(FakeNotificationRepository())
+        vm.refreshPermission(); advanceUntilIdle()
+        push.granted = true
+        vm.refreshPermission(); advanceUntilIdle()
+        assertFalse(vm.uiState.value.showPermissionHint)
+        assertTrue(vm.uiState.value.toggleEnabled)
+    }
+
+    @Test
+    fun `system permission does not overwrite the server preference`() = runTest(dispatcher) {
+        push.granted = false
+        val repo = FakeNotificationRepository().apply { pushEnabled = true }
+        val vm = viewModel(repo)
+        vm.load(); vm.refreshPermission(); advanceUntilIdle()
+        assertTrue(vm.uiState.value.pushEnabled)
+        assertTrue(repo.setPushEnabledCalls.isEmpty())
+    }
+
+    @Test
+    fun `startup dialog answer re-reads the system state`() = runTest(dispatcher) {
+        push.granted = false
+        val vm = viewModel(FakeNotificationRepository())
+        vm.refreshPermission(); advanceUntilIdle()
+        push.granted = true
+        prompt.onAnswered(); advanceUntilIdle()
+        assertEquals(SystemPushPermission.GRANTED, vm.uiState.value.systemPermission)
+    }
+
+    @Test
+    fun `settings button opens the system notification settings`() = runTest(dispatcher) {
+        val vm = viewModel(FakeNotificationRepository())
+        vm.openSystemSettings()
+        assertEquals(1, push.settingsOpened)
     }
 }
