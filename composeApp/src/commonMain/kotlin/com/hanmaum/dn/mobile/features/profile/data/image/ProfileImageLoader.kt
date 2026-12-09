@@ -44,4 +44,9 @@ class CoilProfileAvatarCache(private val loader: ProfileImageLoader) : ProfileAv
         }
         loader.imageLoader.diskCache?.remove(cacheKey)
     }
+
+    override fun clear() {
+        loader.imageLoader.memoryCache?.clear()
+        loader.imageLoader.diskCache?.clear()
+    }
 }

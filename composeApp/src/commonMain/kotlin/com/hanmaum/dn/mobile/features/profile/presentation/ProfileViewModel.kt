@@ -222,6 +222,7 @@ class ProfileViewModel(
     fun logout() {
         abandonAvatarWork()
         imagePreparer.purgeStale()
+        avatarCache.clear()
         viewModelScope.launch {
             // Device-token cleanup, token clear and cache invalidation live in the
             // session repository, shared with the consent lock screen's logout.

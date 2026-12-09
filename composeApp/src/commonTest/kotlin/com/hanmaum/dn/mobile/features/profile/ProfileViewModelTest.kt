@@ -178,7 +178,9 @@ private class FakePreparer(var result: (PickedProfileImage) -> ProfileImagePrepa
 
 private class FakeAvatarCache : ProfileAvatarCache {
     val evicted = mutableListOf<String>()
+    var cleared = 0
     override fun evict(cacheKey: String) { evicted += cacheKey }
+    override fun clear() { cleared++ }
 }
 
 private class OfflineException : Exception("Unable to resolve host")
@@ -980,6 +982,19 @@ class ProfileViewModelTest {
         assertTrue(prepared.released)
         assertNull(success(viewModel).avatarPreview)
         assertTrue(preparer.purged >= 2, "stale files are purged on start and on logout")
+    }
+
+    @Test
+    fun logoutClearsTheAvatarCaches() = runTest(dispatcher) {
+        val repo = FakeMemberRepository().also { withPhoto(it) }
+        val cache = FakeAvatarCache()
+        val viewModel = avatarVm(repo, cache = cache)
+        viewModel.loadProfile(); advanceUntilIdle()
+        assertEquals(0, cache.cleared)
+
+        viewModel.logout(); advanceUntilIdle()
+
+        assertEquals(1, cache.cleared)
     }
 
     @Test
