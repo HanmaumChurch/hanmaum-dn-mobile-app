@@ -7,6 +7,10 @@ Neue Einträge oben anfügen.
 
 | Datum | Frage | Entscheidung | Begründung (kurz) | Issue |
 |---|---|---|---|---|
+| 2026-12-09 | Form der 소개-Seite | Übersicht mit großen Karten untereinander, jede öffnet eine eigene Seite | Weitere Inhalte kommen als Karten dazu | #336 |
+| 2026-12-09 | 사역 im 빠른 메뉴 auf 홈 | Bleibt und öffnet die 사역-Liste | Direkter Weg bleibt erhalten | #336 |
+| 2026-12-09 | Reiter 사역 in 나의 신청 확인하기 | Entfällt, nur 양육 bleibt | Für 사역 gibt es keine Anmeldung | #336 |
+| 2026-12-09 | 사역-Selbstanmeldung | Entfällt ganz, auch in Server und Web | Funktion wird nicht angeboten | #336 |
 | 2026-12-07 | Wie erfahren Mitglieder von einem App-Update? | Nur Hinweis in der App beim Öffnen, kein externer Push | Antwort 1B | #337 |
 | 2026-12-07 | RSVP-Pushes: auch bei neuem Event und an Mitglieder ohne Antwort? | Beides ja | Heute nur Terminänderung und Erinnerung an 미정 | #337 |
 | 2026-12-07 | Was zählt der Badge an App-Icon und Glocke? | Ungelesene Benachrichtigungen; Öffnen der Liste setzt nicht zurück | Beide Zahlen gleich | #337 |
