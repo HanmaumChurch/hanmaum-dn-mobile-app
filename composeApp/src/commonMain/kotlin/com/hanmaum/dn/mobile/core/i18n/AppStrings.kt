@@ -603,6 +603,42 @@ interface AppStrings {
     val nurtureOptionConfirmation: String
     val nurtureOptionBaptism: String
     val nurtureOptionUnbaptized: String
+
+    // 단기 사역 (#327). Never "섬김의 기회".
+    val serveTitle: String
+    val participationServeHeadline: String
+    val participationServeCaption: String
+    val serveEmpty: String
+    /** 403 on 단기 사역, like [attendanceCheckInNotAllowed] for the check-in. */
+    val serveNotAllowed: String
+    val serveCategoryCleaning: String
+    val serveCategoryWorship: String
+    val serveCategoryService: String
+    val serveCategoryOther: String
+    val serveOpenToAll: String
+    val serveQualificationRequired: String
+    val serveTime: String
+    val servePlace: String
+    val serveContact: String
+    val serveSpots: String
+    val serveEligibility: String
+    val serveDescription: String
+    val serveRegister: String
+    val serveRegistering: String
+    val serveRegistered: String
+    val serveRegisteredBody: String
+    val serveFull: String
+    val serveFullBody: String
+    val serveStarted: String
+    val serveStartedBody: String
+    val serveRegisterFailed: String
+    val serveRefreshFailed: String
+    val serveNotFound: String
+    val serveBackToList: String
+    /** Signed up of capacity, e.g. "8/12명". */
+    fun serveCount(count: Long, capacity: Int): String
+    /** [date] from [nurtureMonthDay], [weekday] an entry of [dayHeaders], [time] "HH:mm". */
+    fun serveDateTime(date: String, weekday: String, time: String): String
 }
 
 object EnStrings : AppStrings {
@@ -1108,6 +1144,37 @@ object EnStrings : AppStrings {
     override val nurtureOptionConfirmation = "Confirmation"
     override val nurtureOptionBaptism = "Baptism"
     override val nurtureOptionUnbaptized = "Not baptized"
+    override val serveTitle = "Short-term serving"
+    override val participationServeHeadline = "Where hands are needed"
+    override val participationServeCaption = "Lend a hand for a short while, right where it is needed."
+    override val serveEmpty = "No short-term serving is open right now."
+    override val serveNotAllowed = "Your account cannot use short-term serving right now. Please contact your group leader or an admin."
+    override val serveCategoryCleaning = "Cleaning"
+    override val serveCategoryWorship = "Worship"
+    override val serveCategoryService = "Service"
+    override val serveCategoryOther = "Other"
+    override val serveOpenToAll = "Anyone"
+    override val serveQualificationRequired = "Qualification needed"
+    override val serveTime = "When"
+    override val servePlace = "Where"
+    override val serveContact = "Contact"
+    override val serveSpots = "Spots"
+    override val serveEligibility = "Who can join"
+    override val serveDescription = "Details"
+    override val serveRegister = "Sign up"
+    override val serveRegistering = "Signing up…"
+    override val serveRegistered = "You're signed up"
+    override val serveRegisteredBody = "You're on the list. For any change, please contact the person in charge."
+    override val serveFull = "Full"
+    override val serveFullBody = "All spots are taken."
+    override val serveStarted = "Sign-up closed"
+    override val serveStartedBody = "It has already started, so you can no longer sign up."
+    override val serveRegisterFailed = "We couldn't sign you up. Please try again."
+    override val serveRefreshFailed = "Couldn't load the latest status."
+    override val serveNotFound = "This short-term serving no longer exists."
+    override val serveBackToList = "Back to list"
+    override fun serveCount(count: Long, capacity: Int) = "$count/$capacity"
+    override fun serveDateTime(date: String, weekday: String, time: String) = "$weekday, $date · $time"
 }
 
 object KoStrings : AppStrings {
@@ -1610,6 +1677,37 @@ object KoStrings : AppStrings {
     override val nurtureOptionConfirmation = "입교"
     override val nurtureOptionBaptism = "세례"
     override val nurtureOptionUnbaptized = "미세례"
+    override val serveTitle = "단기 사역"
+    override val participationServeHeadline = "손이 필요한 자리"
+    override val participationServeCaption = "짧은 시간, 필요한 자리에서 함께 섬겨요."
+    override val serveEmpty = "지금 모집 중인 단기 사역이 없습니다."
+    override val serveNotAllowed = "단기 사역을 이용할 수 없는 계정 상태입니다. 담당 순장이나 관리자에게 문의하세요."
+    override val serveCategoryCleaning = "청소·정리"
+    override val serveCategoryWorship = "찬양·예배"
+    override val serveCategoryService = "나눔·봉사"
+    override val serveCategoryOther = "기타"
+    override val serveOpenToAll = "누구나"
+    override val serveQualificationRequired = "자격 필요"
+    override val serveTime = "일시"
+    override val servePlace = "장소"
+    override val serveContact = "담당자"
+    override val serveSpots = "인원"
+    override val serveEligibility = "참여 조건"
+    override val serveDescription = "내용"
+    override val serveRegister = "참여하기"
+    override val serveRegistering = "신청 중…"
+    override val serveRegistered = "참여 신청 완료"
+    override val serveRegisteredBody = "신청이 완료되었습니다. 변경이 필요하면 담당자에게 문의하세요."
+    override val serveFull = "마감"
+    override val serveFullBody = "모든 자리가 찼습니다."
+    override val serveStarted = "신청 종료"
+    override val serveStartedBody = "이미 시작되어 신청할 수 없습니다."
+    override val serveRegisterFailed = "신청하지 못했습니다. 다시 시도해 주세요."
+    override val serveRefreshFailed = "최신 상태를 불러오지 못했습니다."
+    override val serveNotFound = "찾을 수 없는 단기 사역입니다."
+    override val serveBackToList = "목록으로"
+    override fun serveCount(count: Long, capacity: Int) = "$count/${capacity}명"
+    override fun serveDateTime(date: String, weekday: String, time: String) = "$date ($weekday) $time"
 }
 
 /** The string set for [locale]; for code that runs outside Compose, where [LocalStrings] is unavailable. */

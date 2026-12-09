@@ -85,7 +85,6 @@ fun HomeScreen(
     onProfileClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onNurtureClick: () -> Unit,
-    onServeClick: () -> Unit,
     onAttendanceClick: () -> Unit,
     onCommunityClick: () -> Unit,
     onBulletinClick: () -> Unit,
@@ -148,7 +147,6 @@ fun HomeScreen(
 
             QuickMenuRow(
                 onNurtureClick = onNurtureClick,
-                onServeClick = onServeClick,
                 onFloorPlanClick = onFloorPlanClick,
                 onAttendanceClick = onAttendanceClick,
                 onCommunityClick = onCommunityClick,
@@ -299,7 +297,6 @@ private fun HomeHeader(
 @Composable
 private fun QuickMenuRow(
     onNurtureClick: () -> Unit,
-    onServeClick: () -> Unit,
     onFloorPlanClick: () -> Unit,
     onAttendanceClick: () -> Unit,
     onCommunityClick: () -> Unit,
@@ -310,7 +307,6 @@ private fun QuickMenuRow(
     val entries = listOf(
         LocalStrings.current.bulletin.title to onBulletinClick,
         strings.nurtureTitle to onNurtureClick,
-        strings.ministryDetailTitle to onServeClick,
         strings.floorPlanTitle to onFloorPlanClick,
         strings.navAttendance to onAttendanceClick,
         strings.communityTitle to onCommunityClick,
