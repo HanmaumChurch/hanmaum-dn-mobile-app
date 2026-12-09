@@ -630,6 +630,8 @@ interface AppStrings {
     val serveRegister: String
     val serveRegistering: String
     val serveRegistered: String
+    /** The short badge on a list row, not the sentence in the detail. */
+    val serveRegisteredBadge: String
     val serveFull: String
     val serveStarted: String
     val serveRegisterFailed: String
@@ -1174,6 +1176,7 @@ object EnStrings : AppStrings {
     override val serveRegister = "Sign up"
     override val serveRegistering = "Signing up…"
     override val serveRegistered = "You're signed up"
+    override val serveRegisteredBadge = "Signed up"
     override val serveFull = "Full"
     override val serveStarted = "Already started"
     override val serveRegisterFailed = "We couldn't sign you up. Please check your connection."
@@ -1711,6 +1714,7 @@ object KoStrings : AppStrings {
     override val serveRegister = "신청하기"
     override val serveRegistering = "신청 중…"
     override val serveRegistered = "신청이 완료되었어요"
+    override val serveRegisteredBadge = "신청 완료"
     override val serveFull = "마감"
     override val serveStarted = "이미 시작되었어요"
     override val serveRegisterFailed = "신청하지 못했어요. 연결을 확인해 주세요."

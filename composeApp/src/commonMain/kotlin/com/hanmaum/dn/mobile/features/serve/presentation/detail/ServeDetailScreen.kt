@@ -35,13 +35,13 @@ import com.hanmaum.dn.mobile.core.presentation.components.DnPrimaryButton
 import com.hanmaum.dn.mobile.core.presentation.components.DnTintedButton
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
-import com.hanmaum.dn.mobile.core.presentation.theme.DnCardShape
+import com.hanmaum.dn.mobile.core.presentation.theme.DnInnerShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
+import com.hanmaum.dn.mobile.features.ministry.presentation.detail.DetailActionBar
 import com.hanmaum.dn.mobile.features.ministry.presentation.detail.DetailFacts
 import com.hanmaum.dn.mobile.features.ministry.presentation.detail.DetailHero
 import com.hanmaum.dn.mobile.features.ministry.presentation.detail.DetailSection
-import com.hanmaum.dn.mobile.features.serve.domain.model.ServeEligibility
 import com.hanmaum.dn.mobile.features.serve.domain.model.ServeOpportunityDetail
 import com.hanmaum.dn.mobile.features.serve.presentation.ServeFormat
 import com.hanmaum.dn.mobile.features.training.presentation.components.NurtureMessageCard
@@ -125,55 +125,61 @@ private fun DetailContent(
     val c = DnTheme.colors
     val strings = LocalStrings.current
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp),
-    ) {
-        Spacer(Modifier.height(18.dp))
-        DetailHero(
-            icon = DnIcons.Users,
-            container = c.limeDim,
-            ink = c.limeInk,
-            eyebrow = ServeFormat.category(strings, detail.category) ?: strings.serveTitle,
-            name = detail.title,
-        )
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+        ) {
+            Spacer(Modifier.height(18.dp))
+            DetailHero(
+                icon = DnIcons.Calendar,
+                container = c.blueDim,
+                ink = c.limeInk,
+                eyebrow = ServeFormat.category(strings, detail.category) ?: strings.serveTitle,
+                name = detail.title,
+            )
 
-        Spacer(Modifier.height(20.dp))
-        DetailFacts(
-            rows = listOf(
-                Triple(DnIcons.Calendar, strings.serveTime, ServeFormat.startsAt(strings, detail.startsAt)),
-                Triple(DnIcons.MapPin, strings.servePlace, detail.location),
-                Triple(DnIcons.User, strings.serveContact, detail.contactPerson),
-                Triple(DnIcons.Users, strings.serveSpots, state.confirmedCount
-                    ?.let { strings.serveCount(it, detail.capacity) }
-                    ?: strings.serveCountUnavailable),
-                Triple(DnIcons.UserCheck, strings.serveEligibility, ServeFormat.eligibility(strings, detail.eligibility)),
-            ),
-        )
+            Spacer(Modifier.height(20.dp))
+            DetailFacts(
+                rows = listOf(
+                    Triple(DnIcons.Clock, strings.serveTime, ServeFormat.startsAt(strings, detail.startsAt)),
+                    Triple(DnIcons.MapPin, strings.servePlace, detail.location),
+                    Triple(DnIcons.User, strings.serveContact, detail.contactPerson),
+                    Triple(
+                        DnIcons.Users,
+                        strings.serveSpots,
+                        state.confirmedCount?.let { strings.serveCount(it, detail.capacity) }
+                            ?: strings.serveCountUnavailable,
+                    ),
+                    Triple(
+                        DnIcons.UserCheck,
+                        strings.serveEligibility,
+                        ServeFormat.eligibility(strings, detail.eligibility),
+                    ),
+                ),
+            )
 
-        // 자격 필요 says what is needed; it informs and does not block the sign-up.
-        if (detail.eligibility == ServeEligibility.QUALIFICATION_REQUIRED) {
-            detail.qualificationText?.let {
-                Spacer(Modifier.height(12.dp))
-                Notice(icon = DnIcons.AlertTriangle, title = strings.serveQualificationRequired, body = it)
+            detail.description?.let {
+                Spacer(Modifier.height(22.dp))
+                DetailSection(title = strings.serveDescription, body = it)
             }
+
+            // Clears the fixed action bar.
+            Spacer(Modifier.height(150.dp))
         }
 
-        detail.description?.let {
-            Spacer(Modifier.height(22.dp))
-            DetailSection(title = strings.serveDescription, body = it)
+        DetailActionBar(Modifier.align(Alignment.BottomCenter)) {
+            SignUpArea(state = state, onRegister = onRegister, onRefresh = onRefresh)
         }
-
-        Spacer(Modifier.height(22.dp))
-        SignUpArea(state = state, onRegister = onRegister, onRefresh = onRefresh)
-
-        Spacer(Modifier.height(60.dp))
     }
 }
 
-/** The sign-up in the priority of [ServeDetailUiState.action]: registered → started → full → open. */
+/**
+ * The sign-up in the priority of [ServeDetailUiState.action]: registered → started → full → open.
+ * Every state lives in the button itself; a failure adds one red box above it.
+ */
 @Composable
 private fun SignUpArea(
     state: ServeDetailUiState,
@@ -182,73 +188,77 @@ private fun SignUpArea(
 ) {
     val c = DnTheme.colors
     val strings = LocalStrings.current
+    val cta = Modifier.fillMaxWidth()
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        when (state.action) {
-            ServeAction.REGISTERED ->
-                Notice(icon = DnIcons.Check, title = strings.serveRegistered, positive = true)
-
-            ServeAction.STARTED ->
-                DnPrimaryButton(label = strings.serveStarted, onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth())
-
-            ServeAction.FULL ->
-                DnPrimaryButton(label = strings.serveFull, onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth())
-
-            ServeAction.OPEN, null -> {
-                DnPrimaryButton(
-                    label = when {
-                        state.isRegistering -> strings.serveRegistering
-                        state.registerFailed -> strings.retry
-                        else -> strings.serveRegister
-                    },
-                    leading = if (state.isRegistering) DnIcons.Hourglass else DnIcons.UserCheck,
-                    onClick = onRegister,
-                    enabled = state.canRegister,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (state.registerFailed) {
-                    Text(strings.serveRegisterFailed, style = DnTheme.typography.caption, color = c.red)
-                }
-            }
+        val failure = when {
+            state.refreshFailed -> strings.serveRefreshFailed
+            state.registerFailed -> strings.serveRegisterFailed
+            else -> null
         }
+        failure?.let { ErrorBox(it) }
 
-        if (state.refreshFailed) {
-            Text(strings.serveRefreshFailed, style = DnTheme.typography.caption, color = c.textSecondary)
-            DnPrimaryButton(label = strings.retry, onClick = onRefresh, modifier = Modifier.fillMaxWidth())
+        when {
+            state.refreshFailed ->
+                DnPrimaryButton(label = strings.retry, onClick = onRefresh, modifier = cta)
+
+            state.action == ServeAction.REGISTERED -> DnTintedButton(
+                label = strings.serveRegistered,
+                onClick = {},
+                modifier = cta,
+                tint = c.limeInk,
+                container = c.limeDim,
+                icon = DnIcons.Check,
+                enabled = false,
+                showBorder = false,
+                iconSize = 18.dp,
+            )
+
+            state.action == ServeAction.STARTED -> DnTintedButton(
+                label = strings.serveStarted,
+                onClick = {},
+                modifier = cta,
+                tint = c.blue,
+                container = c.blueDim,
+                icon = DnIcons.Clock,
+                enabled = false,
+                showBorder = false,
+                iconSize = 18.dp,
+            )
+
+            state.action == ServeAction.FULL ->
+                DnPrimaryButton(label = strings.serveFull, onClick = {}, enabled = false, modifier = cta)
+
+            else -> DnPrimaryButton(
+                label = when {
+                    state.isRegistering -> strings.serveRegistering
+                    state.registerFailed -> strings.retry
+                    else -> strings.serveRegister
+                },
+                leading = if (state.isRegistering) DnIcons.Hourglass else DnIcons.UserCheck,
+                onClick = onRegister,
+                enabled = state.canRegister,
+                modifier = cta,
+            )
         }
     }
 }
 
 @Composable
-private fun Notice(
-    icon: ImageVector,
-    title: String,
-    body: String? = null,
-    positive: Boolean = false,
-) {
+private fun ErrorBox(message: String) {
     val c = DnTheme.colors
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(DnCardShape)
-            .background(c.surface, DnCardShape)
-            .border(1.dp, if (positive) c.lime else c.strokeSubtle, DnCardShape)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .clip(DnInnerShape)
+            .background(c.redDim, DnInnerShape)
+            .border(1.dp, c.red, DnInnerShape)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(if (positive) c.limeDim else c.amberDim),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, null, tint = if (positive) c.limeInk else c.amber, modifier = Modifier.size(15.dp))
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = DnTheme.typography.captionStrong, color = c.textPrimary)
-            body?.let { Text(it, style = DnTheme.typography.caption, color = c.textSecondary) }
-        }
+        Icon(DnIcons.AlertTriangle, null, tint = c.red, modifier = Modifier.size(16.dp))
+        Text(message, style = DnTheme.typography.caption, color = c.red)
     }
 }
 
