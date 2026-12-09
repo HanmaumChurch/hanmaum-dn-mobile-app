@@ -386,3 +386,16 @@ Operation (Upload/Delete) ihr eigenes „unverändert"-Ergebnis.
 
 - **Mistake:** Der Android-Foto-Picker wartete auf ein `CompletableDeferred` in `remember { }`. Bei Activity-Neuerstellung (Drehen, Dark Mode, Sprache) bei offenem Picker lieferte der Launcher das Ergebnis an die neue Composition, dort war das Deferred `null`: Foto verworfen, ViewModel-Job hing in `Picking`.
 - **Rule:** Ein Callback, auf den ein ViewModel-Job wartet, liefert in einen Holder, der die Recreation überlebt (`viewModel { }` im selben Store). Offene Warteschlangen schließt `onCleared`, nicht `onDispose` – `onDispose` läuft auch bei der Recreation und würde das Ergebnis wieder verwerfen.
+
+## Owner-Transfer betrifft alle Verwendungen und ausführbaren Abfragen
+
+**2026-12-03 · PR #326, B1/S1.** `github_owner` wurde als reiner Board-Schlüssel
+behandelt, obwohl Skills ihn auch für persönliche Rückfragen und Merge-Erwähnungen
+verwenden. Vor einer Owner-Umstellung alle Verwendungen und Vorlagen suchen,
+Board-Owner vom menschlichen Empfänger trennen und die Kombination aus Org-Board
+und persönlichem Login prüfen. Bis dahin bleibt die Umstellung gesperrt.
+
+Eine Transfer-Inventur beginnt mit einer repo-weiten Suche nach altem Owner und
+Project-Nummer, einschließlich ausführbarer Befehlsvorlagen. Bei GraphQL reicht
+Textersatz nicht: `user`/`organization` und der zugehörige Ergebnispfad müssen zum
+Ziel passen. Konkrete Fundstellen und lesende Nachprüfungen im Runbook nennen.

@@ -52,7 +52,7 @@ for the first App Store release and is published by hand at launch.
      for `v0.9.0-st`: the PROD draft picked up #239 and the ST draft did not.
      Check the draft's `updated_at` and the job log:
      ```bash
-     gh api repos/SJinKim/hanmaum-dn-mobile-app/releases --jq '.[] | select(.draft) | "\(.tag_name) \(.updated_at)"'
+     gh api repos/HanmaumChurch/hanmaum-dn-mobile-app/releases --jq '.[] | select(.draft) | "\(.tag_name) \(.updated_at)"'
      gh run view <id> --log | grep -P "^draft-staging\t" | grep "##\[error\]"
      ```
      Re-run the drafter. If it keeps failing, edit the note by hand, using the PR
