@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -21,10 +22,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
@@ -34,8 +40,10 @@ import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnPrimaryButton
 import com.hanmaum.dn.mobile.core.presentation.components.DnTintedButton
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
+import com.hanmaum.dn.mobile.core.presentation.components.dnPressable
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import com.hanmaum.dn.mobile.core.presentation.theme.DnInnerShape
+import com.hanmaum.dn.mobile.core.presentation.theme.DnPillShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
 import com.hanmaum.dn.mobile.features.ministry.presentation.detail.DetailActionBar
@@ -124,6 +132,8 @@ private fun DetailContent(
 ) {
     val c = DnTheme.colors
     val strings = LocalStrings.current
+    val density = LocalDensity.current
+    var overlayHeight by remember { mutableIntStateOf(0) }
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -153,12 +163,13 @@ private fun DetailContent(
                         state.confirmedCount?.let { strings.serveCount(it, detail.capacity) }
                             ?: strings.serveCountUnavailable,
                     ),
-                    Triple(
-                        DnIcons.UserCheck,
-                        strings.serveEligibility,
-                        ServeFormat.eligibility(strings, detail.eligibility),
-                    ),
                 ),
+            )
+
+            Spacer(Modifier.height(22.dp))
+            DetailSection(
+                title = strings.serveEligibility,
+                body = ServeFormat.eligibility(strings, detail.eligibility, detail.qualificationText),
             )
 
             detail.description?.let {
@@ -166,42 +177,43 @@ private fun DetailContent(
                 DetailSection(title = strings.serveDescription, body = it)
             }
 
-            // Clears the fixed action bar.
-            Spacer(Modifier.height(150.dp))
+            // Clears the overlay below, whatever its height: banner, font scale, system inset.
+            Spacer(Modifier.height(with(density) { overlayHeight.toDp() } + 8.dp))
         }
 
-        DetailActionBar(Modifier.align(Alignment.BottomCenter)) {
-            SignUpArea(state = state, onRegister = onRegister, onRefresh = onRefresh)
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .onSizeChanged { overlayHeight = it.height },
+        ) {
+            if (state.refreshFailed) {
+                RefreshFailedBanner(onRetry = onRefresh, modifier = Modifier.padding(horizontal = 20.dp))
+            }
+            DetailActionBar(topPadding = if (state.refreshFailed) 10.dp else 20.dp) {
+                SignUpArea(state = state, onRegister = onRegister)
+            }
         }
     }
 }
 
 /**
  * The sign-up in the priority of [ServeDetailUiState.action]: registered → started → full → open.
- * Every state lives in the button itself; a failure adds one red box above it.
+ * Every state lives in the button itself; a failed sign-up adds one red box above it. A failed
+ * reload is [RefreshFailedBanner]'s job, so the confirmed state stays on the button.
  */
 @Composable
 private fun SignUpArea(
     state: ServeDetailUiState,
     onRegister: () -> Unit,
-    onRefresh: () -> Unit,
 ) {
     val c = DnTheme.colors
     val strings = LocalStrings.current
     val cta = Modifier.fillMaxWidth()
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        val failure = when {
-            state.refreshFailed -> strings.serveRefreshFailed
-            state.registerFailed -> strings.serveRegisterFailed
-            else -> null
-        }
-        failure?.let { ErrorBox(it) }
+        if (state.registerFailed && !state.refreshFailed) ErrorBox(strings.serveRegisterFailed)
 
         when {
-            state.refreshFailed ->
-                DnPrimaryButton(label = strings.retry, onClick = onRefresh, modifier = cta)
-
             state.action == ServeAction.REGISTERED -> DnTintedButton(
                 label = strings.serveRegistered,
                 onClick = {},
@@ -226,8 +238,13 @@ private fun SignUpArea(
                 iconSize = 18.dp,
             )
 
-            state.action == ServeAction.FULL ->
-                DnPrimaryButton(label = strings.serveFull, onClick = {}, enabled = false, modifier = cta)
+            state.action == ServeAction.FULL -> DnPrimaryButton(
+                label = strings.serveFull,
+                onClick = {},
+                enabled = false,
+                modifier = cta,
+                disabledContent = c.textSecondary,
+            )
 
             else -> DnPrimaryButton(
                 label = when {
@@ -240,6 +257,40 @@ private fun SignUpArea(
                 enabled = state.canRegister,
                 modifier = cta,
             )
+        }
+    }
+}
+
+/** The reload failed: says so above the action bar and offers the reload on its own. */
+@Composable
+private fun RefreshFailedBanner(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    val c = DnTheme.colors
+    val strings = LocalStrings.current
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(c.surface, DnInnerShape)
+            .border(1.dp, c.red, DnInnerShape)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(DnIcons.AlertTriangle, null, tint = c.red, modifier = Modifier.size(18.dp))
+        Text(
+            strings.serveRefreshFailed,
+            style = DnTheme.typography.caption,
+            color = c.textPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        Box(
+            Modifier
+                .dnPressable(shape = DnPillShape, onClick = onRetry)
+                .background(c.surface3, DnPillShape)
+                .heightIn(min = 44.dp)
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(strings.retry, style = DnTheme.typography.captionStrong, color = c.textPrimary)
         }
     }
 }

@@ -38,8 +38,14 @@ internal object ServeFormat {
         ServeCategory.UNKNOWN -> null
     }
 
-    fun eligibility(strings: AppStrings, eligibility: ServeEligibility): String = when (eligibility) {
+    /** The 참여 자격 text. [qualificationText] is the server's concrete requirement, if it sent one. */
+    fun eligibility(
+        strings: AppStrings,
+        eligibility: ServeEligibility,
+        qualificationText: String?,
+    ): String = when (eligibility) {
         ServeEligibility.OPEN_TO_ALL -> strings.serveOpenToAll
-        ServeEligibility.QUALIFICATION_REQUIRED -> strings.serveQualificationRequired
+        ServeEligibility.QUALIFICATION_REQUIRED ->
+            listOfNotNull(strings.serveQualificationRequired, qualificationText).joinToString(" · ")
     }
 }

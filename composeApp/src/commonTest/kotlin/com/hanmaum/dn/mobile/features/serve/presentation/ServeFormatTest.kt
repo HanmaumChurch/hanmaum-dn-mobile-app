@@ -3,6 +3,7 @@ package com.hanmaum.dn.mobile.features.serve.presentation
 import com.hanmaum.dn.mobile.core.i18n.EnStrings
 import com.hanmaum.dn.mobile.core.i18n.KoStrings
 import com.hanmaum.dn.mobile.features.serve.domain.model.ServeCategory
+import com.hanmaum.dn.mobile.features.serve.domain.model.ServeEligibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -38,6 +39,25 @@ class ServeFormatTest {
     fun anUnknownCategoryHasNoLabel() {
         assertNull(ServeFormat.category(KoStrings, ServeCategory.UNKNOWN))
         assertEquals("청소·정리", ServeFormat.category(KoStrings, ServeCategory.CLEANING))
+    }
+
+    @Test
+    fun aRequiredQualificationShowsTheServerText() {
+        assertEquals(
+            "자격 필요 · 안전 교육을 받은 분만 참여해 주세요.",
+            ServeFormat.eligibility(KoStrings, ServeEligibility.QUALIFICATION_REQUIRED, "안전 교육을 받은 분만 참여해 주세요."),
+        )
+    }
+
+    @Test
+    fun aRequiredQualificationWithoutTextKeepsTheLabel() {
+        assertEquals("자격 필요", ServeFormat.eligibility(KoStrings, ServeEligibility.QUALIFICATION_REQUIRED, null))
+    }
+
+    @Test
+    fun anOpenOpportunitySaysAnyoneCanJoin() {
+        assertEquals("누구나 참여할 수 있어요.", ServeFormat.eligibility(KoStrings, ServeEligibility.OPEN_TO_ALL, null))
+        assertEquals("Anyone can join.", ServeFormat.eligibility(EnStrings, ServeEligibility.OPEN_TO_ALL, null))
     }
 
     @Test
