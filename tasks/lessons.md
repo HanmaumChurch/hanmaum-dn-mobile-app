@@ -382,3 +382,17 @@ Eine Transfer-Inventur beginnt mit einer repo-weiten Suche nach altem Owner und
 Project-Nummer, einschließlich ausführbarer Befehlsvorlagen. Bei GraphQL reicht
 Textersatz nicht: `user`/`organization` und der zugehörige Ergebnispfad müssen zum
 Ziel passen. Konkrete Fundstellen und lesende Nachprüfungen im Runbook nennen.
+
+## Eine widerlegte Zahl nicht als aktuell zeigen
+
+**PR #348, Review Punkt 4.** Nach der Ablehnung „voll" und fehlgeschlagenem
+Neuladen stand die alte Zahl (11/12) neben 마감. Widerspricht der Server den
+geladenen Daten, gelten abgeleitete Werte erst nach einem erfolgreichen Neuladen
+wieder; ein Test prüft den **angezeigten** Wert, nicht nur den Zustand.
+
+## `ui`-Tickets nicht ohne Figma-Zugriff bauen
+
+**PR #348.** Ohne Figma-MCP entstand die UI aus vorhandenen Komponenten und
+selbst formulierten Texten und wich in Aufbau, Zuständen und Texten von den
+abgenommenen Frames ab. Fehlt der Zugriff, das **vor dem PR** im Ticket melden;
+Layout und Texte nicht nachempfinden.

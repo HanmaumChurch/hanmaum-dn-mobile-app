@@ -95,6 +95,8 @@ internal fun NurtureMessageCard(
     icon: ImageVector,
     message: String,
     modifier: Modifier = Modifier,
+    /** A second, quieter line under [message]. */
+    body: String? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
     val c = DnTheme.colors
@@ -115,6 +117,14 @@ internal fun NurtureMessageCard(
             color = c.textPrimary,
             textAlign = TextAlign.Center,
         )
+        body?.let {
+            Text(
+                it,
+                style = DnTheme.typography.caption,
+                color = c.textSecondary,
+                textAlign = TextAlign.Center,
+            )
+        }
         action?.invoke()
     }
 }
