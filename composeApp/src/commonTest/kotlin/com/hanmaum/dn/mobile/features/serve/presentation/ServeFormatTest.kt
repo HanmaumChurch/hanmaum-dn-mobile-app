@@ -13,19 +13,25 @@ class ServeFormatTest {
     @Test
     fun winterTimeIsUtcPlusOne() {
         // Monday 14 December 2026, 09:00 UTC = 10:00 in Berlin (CET).
-        assertEquals("12월 14일 (월) 10:00", ServeFormat.startsAt(KoStrings, Instant.parse("2026-12-14T09:00:00Z")))
+        assertEquals("12월 14일 (월) 오전 10:00", ServeFormat.startsAt(KoStrings, Instant.parse("2026-12-14T09:00:00Z")))
     }
 
     @Test
     fun summerTimeIsUtcPlusTwo() {
         // 5 July 2026 is a Sunday; 08:30 UTC = 10:30 in Berlin (CEST).
-        assertEquals("7월 5일 (일) 10:30", ServeFormat.startsAt(KoStrings, Instant.parse("2026-07-05T08:30:00Z")))
+        assertEquals("7월 5일 (일) 오전 10:30", ServeFormat.startsAt(KoStrings, Instant.parse("2026-07-05T08:30:00Z")))
     }
 
     @Test
     fun theDateFollowsBerlinAcrossMidnight() {
         // 23:30 UTC on Saturday is already Sunday 00:30 in Berlin.
-        assertEquals("Sun, 12/13 · 00:30", ServeFormat.startsAt(EnStrings, Instant.parse("2026-12-12T23:30:00Z")))
+        assertEquals("Sun, 12/13 · 12:30 AM", ServeFormat.startsAt(EnStrings, Instant.parse("2026-12-12T23:30:00Z")))
+    }
+
+    @Test
+    fun noonAndAfternoonReadAsPm() {
+        assertEquals("12월 14일 (월) 오후 12:00", ServeFormat.startsAt(KoStrings, Instant.parse("2026-12-14T11:00:00Z")))
+        assertEquals("12월 14일 (월) 오후 7:05", ServeFormat.startsAt(KoStrings, Instant.parse("2026-12-14T18:05:00Z")))
     }
 
     @Test

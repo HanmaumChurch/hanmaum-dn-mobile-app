@@ -37,9 +37,15 @@ internal fun ServeList(
 
     when {
         state.isLoading -> NurtureListSkeleton(edge)
-        state.isForbidden -> NurtureMessageCard(DnIcons.Lock, strings.serveNotAllowed, edge)
-        state.hasError -> DnErrorState(onRetry = onRetry)
-        state.opportunities.isEmpty() -> NurtureMessageCard(DnIcons.Users, strings.serveEmpty, edge)
+        state.isForbidden ->
+            NurtureMessageCard(DnIcons.Lock, strings.serveNotAllowed, edge, body = strings.serveNotAllowedBody)
+        state.hasError -> DnErrorState(
+            onRetry = onRetry,
+            title = strings.serveLoadFailed,
+            body = strings.serveLoadFailedBody,
+        )
+        state.opportunities.isEmpty() ->
+            NurtureMessageCard(DnIcons.Calendar, strings.serveEmpty, edge, body = strings.serveEmptyBody)
         else -> LazyColumn(
             state = listState,
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 60.dp),
@@ -59,6 +65,8 @@ internal fun ServeList(
                     meta = ServeFormat.startsAt(strings, opportunity.startsAt),
                     badge = { ServeCountBadge(opportunity) },
                     onClick = { onOpportunityClick(opportunity.publicId) },
+                    nameMaxLines = Int.MAX_VALUE,
+                    descriptionMaxLines = Int.MAX_VALUE,
                 )
             }
         }

@@ -2,7 +2,6 @@ package com.hanmaum.dn.mobile.features.serve.presentation.detail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,10 +32,10 @@ import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnPrimaryButton
+import com.hanmaum.dn.mobile.core.presentation.components.DnTintedButton
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import com.hanmaum.dn.mobile.core.presentation.theme.DnCardShape
-import com.hanmaum.dn.mobile.core.presentation.theme.DnPillShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
 import com.hanmaum.dn.mobile.features.ministry.presentation.detail.DetailFacts
@@ -84,19 +83,27 @@ fun ServeDetailScreen(
                     icon = DnIcons.AlertTriangle,
                     message = strings.serveNotFound,
                     modifier = edge,
+                    body = strings.serveNotFoundBody,
                     action = {
-                        DnPrimaryButton(
+                        DnTintedButton(
                             label = strings.serveBackToList,
                             onClick = onBackClick,
                             modifier = Modifier.fillMaxWidth(),
+                            tint = DnTheme.colors.textPrimary,
+                            container = DnTheme.colors.surface2,
+                            showBorder = false,
                         )
                     },
                 )
                 state.problem == ServeDetailProblem.FORBIDDEN ->
-                    NurtureMessageCard(DnIcons.Lock, strings.serveNotAllowed, edge)
+                    NurtureMessageCard(DnIcons.Lock, strings.serveNotAllowed, edge, body = strings.serveNotAllowedBody)
                 state.isLoading -> DetailSkeleton()
                 state.problem == ServeDetailProblem.FAILED || detail == null ->
-                    DnErrorState(onRetry = viewModel::load)
+                    DnErrorState(
+                        onRetry = viewModel::load,
+                        title = strings.serveLoadFailed,
+                        body = strings.serveLoadFailedBody,
+                    )
                 else -> DetailContent(
                     state = state,
                     detail = detail,
@@ -139,7 +146,9 @@ private fun DetailContent(
                 Triple(DnIcons.Calendar, strings.serveTime, ServeFormat.startsAt(strings, detail.startsAt)),
                 Triple(DnIcons.MapPin, strings.servePlace, detail.location),
                 Triple(DnIcons.User, strings.serveContact, detail.contactPerson),
-                Triple(DnIcons.Users, strings.serveSpots, strings.serveCount(detail.registrationCount, detail.capacity)),
+                Triple(DnIcons.Users, strings.serveSpots, state.confirmedCount
+                    ?.let { strings.serveCount(it, detail.capacity) }
+                    ?: strings.serveCountUnavailable),
                 Triple(DnIcons.UserCheck, strings.serveEligibility, ServeFormat.eligibility(strings, detail.eligibility)),
             ),
         )
@@ -177,22 +186,22 @@ private fun SignUpArea(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         when (state.action) {
             ServeAction.REGISTERED ->
-                Notice(icon = DnIcons.Check, title = strings.serveRegistered, body = strings.serveRegisteredBody, positive = true)
+                Notice(icon = DnIcons.Check, title = strings.serveRegistered, positive = true)
 
-            ServeAction.STARTED -> {
+            ServeAction.STARTED ->
                 DnPrimaryButton(label = strings.serveStarted, onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth())
-                Text(strings.serveStartedBody, style = DnTheme.typography.caption, color = c.textSecondary)
-            }
 
-            ServeAction.FULL -> {
+            ServeAction.FULL ->
                 DnPrimaryButton(label = strings.serveFull, onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth())
-                Text(strings.serveFullBody, style = DnTheme.typography.caption, color = c.textSecondary)
-            }
 
             ServeAction.OPEN, null -> {
                 DnPrimaryButton(
-                    label = if (state.isRegistering) strings.serveRegistering else strings.serveRegister,
-                    leading = DnIcons.UserCheck,
+                    label = when {
+                        state.isRegistering -> strings.serveRegistering
+                        state.registerFailed -> strings.retry
+                        else -> strings.serveRegister
+                    },
+                    leading = if (state.isRegistering) DnIcons.Hourglass else DnIcons.UserCheck,
                     onClick = onRegister,
                     enabled = state.canRegister,
                     modifier = Modifier.fillMaxWidth(),
@@ -204,27 +213,8 @@ private fun SignUpArea(
         }
 
         if (state.refreshFailed) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    strings.serveRefreshFailed,
-                    style = DnTheme.typography.caption,
-                    color = c.textSecondary,
-                    modifier = Modifier.weight(1f),
-                )
-                Box(
-                    Modifier
-                        .clip(DnPillShape)
-                        .border(1.dp, c.strokeStrong, DnPillShape)
-                        .clickable(onClick = onRefresh)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                ) {
-                    Text(strings.retry, style = DnTheme.typography.captionStrong, color = c.textPrimary)
-                }
-            }
+            Text(strings.serveRefreshFailed, style = DnTheme.typography.caption, color = c.textSecondary)
+            DnPrimaryButton(label = strings.retry, onClick = onRefresh, modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -233,7 +223,7 @@ private fun SignUpArea(
 private fun Notice(
     icon: ImageVector,
     title: String,
-    body: String,
+    body: String? = null,
     positive: Boolean = false,
 ) {
     val c = DnTheme.colors
@@ -257,7 +247,7 @@ private fun Notice(
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = DnTheme.typography.captionStrong, color = c.textPrimary)
-            Text(body, style = DnTheme.typography.caption, color = c.textSecondary)
+            body?.let { Text(it, style = DnTheme.typography.caption, color = c.textSecondary) }
         }
     }
 }

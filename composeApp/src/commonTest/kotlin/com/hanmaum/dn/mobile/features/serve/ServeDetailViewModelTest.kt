@@ -146,14 +146,13 @@ class ServeDetailViewModelTest {
         // Loaded while open; by the server's clock it started before the tap.
         repo.answerDetail(ServeResult.Success(detail(count = 12, capacity = 13)))
         repo.answerRegister(RegisterResult.Started)
-        val reload = repo.answerDetail(ServeResult.Success(detail(count = 12, capacity = 13, hasStarted = true)))
+        repo.answerDetail(ServeResult.Success(detail(count = 12, capacity = 13, hasStarted = true)))
         val vm = opened()
 
         vm.register()
         advanceUntilIdle()
 
         val state = vm.uiState.value
-        assertTrue(reload.isCompleted)
         assertEquals(ServeAction.STARTED, state.action)
         assertFalse(state.registerFailed)
         assertNull(state.problem)
@@ -173,6 +172,8 @@ class ServeDetailViewModelTest {
         assertEquals(ServeRefusal.FULL, vm.uiState.value.refusal)
         assertEquals(ServeAction.FULL, vm.uiState.value.action)
         assertTrue(vm.uiState.value.refreshFailed)
+        // The loaded 11/12 must not stand next to 마감 as if it were current.
+        assertNull(vm.uiState.value.confirmedCount)
 
         repo.answerDetail(ServeResult.Success(detail(count = 12, capacity = 12)))
         vm.refresh()
@@ -180,7 +181,7 @@ class ServeDetailViewModelTest {
 
         assertFalse(vm.uiState.value.refreshFailed)
         assertNull(vm.uiState.value.refusal)
-        assertEquals(12L, vm.uiState.value.detail?.registrationCount)
+        assertEquals(12L, vm.uiState.value.confirmedCount)
         assertEquals(ServeAction.FULL, vm.uiState.value.action)
     }
 

@@ -16,13 +16,16 @@ import kotlin.time.Instant
  */
 internal object ServeFormat {
 
-    /** "12월 14일 (일) 10:00" */
+    /** "12월 14일 (월) 오전 10:00" */
     fun startsAt(strings: AppStrings, instant: Instant, zone: TimeZone = ChurchTimeZone): String {
         val local = instant.toLocalDateTime(zone)
         val date = strings.nurtureMonthDay(local.month.ordinal + 1, local.day)
         // dayHeaders starts on Sunday; DayOfWeek.ordinal starts on Monday.
         val weekday = strings.dayHeaders[(local.dayOfWeek.ordinal + 1) % 7]
-        val time = "${local.hour.toString().padStart(2, '0')}:${local.minute.toString().padStart(2, '0')}"
+        // 12-hour clock: midnight and noon both read as 12.
+        val hour = (local.hour + 11) % 12 + 1
+        val clock = "$hour:${local.minute.toString().padStart(2, '0')}"
+        val time = strings.serveTimeOfDay(isPm = local.hour >= 12, clock = clock)
         return strings.serveDateTime(date, weekday, time)
     }
 

@@ -4,8 +4,9 @@ import kotlinx.serialization.Serializable
 
 /**
  * Wire shapes of hanmaum-dn-server's ServeOpportunitySummaryResponse and
- * ServeOpportunityDetailResponse (features/serve/api/v1/dto/ServeDtos.kt). Enums and the
- * instant stay strings here so one unknown value cannot fail the whole list.
+ * ServeOpportunityDetailResponse (features/serve/api/v1/dto/ServeDtos.kt). Enums stay
+ * strings here so one unknown value cannot fail the whole list. The instant is parsed by the
+ * repository; a malformed one is a broken answer and fails the read.
  */
 @Serializable
 data class ServeOpportunitySummaryResponse(

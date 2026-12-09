@@ -51,6 +51,13 @@ data class ServeDetailUiState(
             }
         }
 
+    /**
+     * The count that may be shown as current. A refusal contradicts the loaded count until a
+     * reload brings a new detail, so it is null while that reload runs or after it failed.
+     */
+    val confirmedCount: Long?
+        get() = detail?.registrationCount?.takeIf { refusal == null && !refreshFailed }
+
     val canRegister: Boolean get() = action == ServeAction.OPEN && !isRegistering && problem == null
 }
 

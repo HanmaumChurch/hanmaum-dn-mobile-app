@@ -235,6 +235,9 @@ internal fun ParticipationRow(
     meta: String?,
     badge: (@Composable () -> Unit)?,
     onClick: () -> Unit,
+    /** 단기 사역 wraps its texts instead of cutting them off; the 양육 rows keep the limits. */
+    nameMaxLines: Int = 1,
+    descriptionMaxLines: Int = 2,
 ) {
     val c = DnTheme.colors
     Row(
@@ -267,7 +270,7 @@ internal fun ParticipationRow(
                     name,
                     style = DnTheme.typography.captionStrong,
                     color = c.textPrimary,
-                    maxLines = 1,
+                    maxLines = nameMaxLines,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
@@ -278,7 +281,7 @@ internal fun ParticipationRow(
                     it,
                     style = DnTheme.typography.caption,
                     color = c.textSecondary,
-                    maxLines = 2,
+                    maxLines = descriptionMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

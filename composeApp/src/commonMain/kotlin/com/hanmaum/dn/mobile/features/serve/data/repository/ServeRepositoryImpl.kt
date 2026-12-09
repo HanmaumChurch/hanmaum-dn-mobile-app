@@ -92,9 +92,14 @@ class ServeRepositoryImpl(
 
     private fun <T> ApiResponse<T>.successData(): T? = data.takeIf { success }
 
-    private suspend fun HttpResponse.problemCode(): String? = runCatching {
+    /** Null for a body that is no problem document. Cancellation is passed on. */
+    private suspend fun HttpResponse.problemCode(): String? = try {
         problemJson.decodeFromString<ServeProblem>(bodyAsText()).code
-    }.getOrNull()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
 
     /** The fields of hanmaum-dn-server's ServeProblem this app reads. */
     @Serializable

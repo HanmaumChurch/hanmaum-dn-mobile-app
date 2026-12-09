@@ -128,6 +128,15 @@ class ServeRepositoryImplTest {
     }
 
     @Test
+    fun aSuccessWithoutDataIsAFailure() = runTest {
+        val repository = ServeRepositoryImpl(mockClient("""{"success":true}"""))
+
+        assertEquals(ServeResult.Failed, repository.getOpportunities())
+        assertEquals(ServeResult.Failed, repository.getOpportunity("o1"))
+        assertEquals(RegisterResult.Failed, repository.register("o1"))
+    }
+
+    @Test
     fun theDetailMapsNullableFieldsAndTheOwnSignUp() = runTest {
         var seen: HttpRequestData? = null
         val result = ServeRepositoryImpl(mockClient(detailJson) { seen = it }).getOpportunity("o1")
