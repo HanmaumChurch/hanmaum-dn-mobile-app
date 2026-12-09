@@ -364,11 +364,28 @@ veralteten Branch gearbeitet (6 Commits hinter `origin/main`) und nicht nachgese
 `gh pr list --state merged --search "<issue-nr>"` bzw. `git log origin/main --grep`.
 Ist es schon gebaut, wird Figma an den Code angeglichen, nicht umgekehrt.
 
+## Zustand beim Neuaufbau vollständig mitnehmen; „einmal pro X" mit stabilem Schlüssel
+
+**2026-11-01.** Review #315: `saveProfile` baute `Success(...)` neu und kopierte nur
+`avatarActivity` zurück. `avatarPreview` und `isOffline` gingen verloren, der
+Retry-Button des Fotos war danach tot. Die URL-Erneuerung war „einmal pro URL"
+geschützt, aber jede Erneuerung liefert eine neue URL, also nie begrenzt. Nach
+`reconcile` war „unverändert" beim Löschen ein stiller Erfolg statt ein Fehlschlag.
+
+**Regel:** Zustand aus dem *aktuellen* State per `copy` ableiten (nicht aus dem Stand
+vor dem Request). Einmal-Schutz mit Schlüssel, der pro Versuch gleich bleibt
+(Cache-Key/Version), nie mit presigned URL. Nach Server-Abgleich braucht jede
+Operation (Upload/Delete) ihr eigenes „unverändert"-Ergebnis.
 
 ## Migrate response envelopes through compatible consumers first
 
 - **Mistake:** A server response wrapped in ApiResponse cannot be decoded by clients expecting a raw list or location DTO; a list fallback can hide this as an empty screen.
 - **Rule:** Before a response-envelope rollout, release a client that accepts both wire formats at the affected repository boundaries. Test both formats and reject failed envelopes, missing data and HTTP errors. Record the actual client release as the prerequisite for server rollout; merge alone is insufficient.
+
+## ActivityResult-Callbacks nicht an die Composition binden
+
+- **Mistake:** Der Android-Foto-Picker wartete auf ein `CompletableDeferred` in `remember { }`. Bei Activity-Neuerstellung (Drehen, Dark Mode, Sprache) bei offenem Picker lieferte der Launcher das Ergebnis an die neue Composition, dort war das Deferred `null`: Foto verworfen, ViewModel-Job hing in `Picking`.
+- **Rule:** Ein Callback, auf den ein ViewModel-Job wartet, liefert in einen Holder, der die Recreation überlebt (`viewModel { }` im selben Store). Offene Warteschlangen schließt `onCleared`, nicht `onDispose` – `onDispose` läuft auch bei der Recreation und würde das Ergebnis wieder verwerfen.
 
 ## Owner-Transfer betrifft alle Verwendungen und ausführbaren Abfragen
 
@@ -382,3 +399,8 @@ Eine Transfer-Inventur beginnt mit einer repo-weiten Suche nach altem Owner und
 Project-Nummer, einschließlich ausführbarer Befehlsvorlagen. Bei GraphQL reicht
 Textersatz nicht: `user`/`organization` und der zugehörige Ergebnispfad müssen zum
 Ziel passen. Konkrete Fundstellen und lesende Nachprüfungen im Runbook nennen.
+
+## Ein offener Zwischenzustand hat genau eine Auflösung
+
+- **Mistake:** `loadProfile()` setzte „Ergebnis unklar“ auf `Idle`, behielt aber die Vorschau: Das lokale Bild lag mit „noch nicht gespeichert“ über dem Server-Avatar. Der Vergleich „hat sich etwas geändert“ nutzte außerdem die angezeigte Version, die sich während des offenen Zustands weiterbewegen kann.
+- **Rule:** Jeder Weg, der einen Zwischenzustand (`Uncertain`) auflöst, geht durch dieselbe Funktion, die auch die Begleitdaten (Vorschau, temporäre Datei) auflöst. Den Ausgangswert für den Vergleich beim Start der Aktion merken, nicht später aus dem State lesen.
