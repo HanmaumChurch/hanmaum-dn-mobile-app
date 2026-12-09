@@ -399,3 +399,8 @@ Eine Transfer-Inventur beginnt mit einer repo-weiten Suche nach altem Owner und
 Project-Nummer, einschließlich ausführbarer Befehlsvorlagen. Bei GraphQL reicht
 Textersatz nicht: `user`/`organization` und der zugehörige Ergebnispfad müssen zum
 Ziel passen. Konkrete Fundstellen und lesende Nachprüfungen im Runbook nennen.
+
+## Ein offener Zwischenzustand hat genau eine Auflösung
+
+- **Mistake:** `loadProfile()` setzte „Ergebnis unklar“ auf `Idle`, behielt aber die Vorschau: Das lokale Bild lag mit „noch nicht gespeichert“ über dem Server-Avatar. Der Vergleich „hat sich etwas geändert“ nutzte außerdem die angezeigte Version, die sich während des offenen Zustands weiterbewegen kann.
+- **Rule:** Jeder Weg, der einen Zwischenzustand (`Uncertain`) auflöst, geht durch dieselbe Funktion, die auch die Begleitdaten (Vorschau, temporäre Datei) auflöst. Den Ausgangswert für den Vergleich beim Start der Aktion merken, nicht später aus dem State lesen.

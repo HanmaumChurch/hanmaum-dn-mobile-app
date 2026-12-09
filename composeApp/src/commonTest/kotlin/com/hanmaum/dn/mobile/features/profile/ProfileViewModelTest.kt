@@ -1,5 +1,6 @@
 package com.hanmaum.dn.mobile.features.profile
 
+import com.hanmaum.dn.mobile.core.i18n.UiMessage
 import com.hanmaum.dn.mobile.core.domain.model.MemberStatus
 import com.hanmaum.dn.mobile.features.consent.FakeConsentSession
 import com.hanmaum.dn.mobile.features.login.domain.model.IdentityStatus
@@ -38,6 +39,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 
 private class FakeMemberRepository : MemberRepository {
@@ -67,6 +69,8 @@ private class FakeMemberRepository : MemberRepository {
     )
 
     var lastUpdate: UpdateArgs? = null
+    /** When set, a PATCH waits here and then fails. */
+    var failingUpdateGate: CompletableDeferred<Unit>? = null
 
     /** Queued answers for getMyProfile; empty means "the stored profile". */
     val profileResults = ArrayDeque<Result<MemberResponse>>()
@@ -99,6 +103,10 @@ private class FakeMemberRepository : MemberRepository {
         lastUpdate = UpdateArgs(
             phoneNumber, birthDate, street, houseNumber, zipCode, city, identityStatus, workOrSchool,
         )
+        failingUpdateGate?.let {
+            it.await()
+            return Result.failure(OfflineException())
+        }
         // Mirror backend PATCH semantics: null keeps the old value.
         profile = profile.copy(
             phoneNumber = phoneNumber ?: profile.phoneNumber,
@@ -713,8 +721,14 @@ class ProfileViewModelTest {
         viewModel.confirmAvatarDelete(); advanceUntilIdle()
 
         val state = success(viewModel)
-        assertEquals(AvatarActivity.Failed(ProfileImageFailure.STORAGE_UNAVAILABLE, canRetry = false), state.avatarActivity)
+        assertEquals(AvatarActivity.Failed(ProfileImageFailure.STORAGE_UNAVAILABLE, canRetry = true), state.avatarActivity)
         assertEquals(2L, state.avatar?.version)
+
+        repo.deleteResult = null
+        viewModel.retryAvatarUpload(); advanceUntilIdle()
+
+        assertEquals(2, repo.deleteCalls)
+        assertNull(success(viewModel).avatar)
     }
 
     @Test
@@ -776,6 +790,108 @@ class ProfileViewModelTest {
         viewModel.recheckAvatar(); advanceUntilIdle()
 
         assertEquals(AvatarActivity.Failed(ProfileImageFailure.NETWORK, canRetry = true), success(viewModel).avatarActivity)
+    }
+
+    /** Upload cut off after it started, and the question about it unanswered too. */
+    private fun TestScope.uncertainUpload(
+        repo: FakeMemberRepository,
+        prepared: FakePreparedImage,
+    ): ProfileViewModel {
+        withPhoto(repo)
+        val viewModel = avatarVm(repo, FakePreparer { ProfileImagePreparation.Ready(prepared) })
+        viewModel.loadProfile(); advanceUntilIdle()
+        repo.uploadResults += Result.failure(ProfileImageException(ProfileImageFailure.NETWORK))
+        repo.profileResults += Result.failure(OfflineException())
+        viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        assertEquals(AvatarActivity.Uncertain, success(viewModel).avatarActivity)
+        return viewModel
+    }
+
+    @Test
+    fun reloadingAfterAnUnknownOutcomeShowsTheStoredPhotoWithoutPreview() = runTest(dispatcher) {
+        val repo = FakeMemberRepository()
+        val prepared = FakePreparedImage()
+        val viewModel = uncertainUpload(repo, prepared)
+        withPhoto(repo, version = 3)
+
+        viewModel.loadProfile(); advanceUntilIdle()
+
+        val state = success(viewModel)
+        assertEquals(AvatarActivity.Idle, state.avatarActivity)
+        assertEquals(3L, state.avatar?.version)
+        assertNull(state.avatarPreview)
+        assertTrue(prepared.released)
+    }
+
+    @Test
+    fun reloadingAfterAnUnknownOutcomeOffersTheUploadAgainWhenNothingWasStored() = runTest(dispatcher) {
+        val repo = FakeMemberRepository()
+        val prepared = FakePreparedImage()
+        val viewModel = uncertainUpload(repo, prepared)
+
+        viewModel.loadProfile(); advanceUntilIdle()
+
+        val state = success(viewModel)
+        assertEquals(AvatarActivity.Failed(ProfileImageFailure.NETWORK, canRetry = true), state.avatarActivity)
+        assertEquals(2L, state.avatar?.version)
+        assertSame(prepared, state.avatarPreview)
+        viewModel.retryAvatarUpload(); advanceUntilIdle()
+        assertEquals(3L, success(viewModel).avatar?.version)
+        assertTrue(prepared.released)
+    }
+
+    @Test
+    fun reloadingAfterAnUnknownDeleteOffersTheDeleteAgainWhenThePhotoIsStillThere() = runTest(dispatcher) {
+        val repo = FakeMemberRepository().also { withPhoto(it) }
+        repo.deleteResult = Result.failure(ProfileImageException(ProfileImageFailure.NETWORK))
+        val viewModel = avatarVm(repo)
+        viewModel.loadProfile(); advanceUntilIdle()
+        repo.profileResults += Result.failure(OfflineException())
+        viewModel.requestAvatarDelete()
+        viewModel.confirmAvatarDelete(); advanceUntilIdle()
+
+        viewModel.loadProfile(); advanceUntilIdle()
+
+        assertEquals(AvatarActivity.Failed(ProfileImageFailure.NETWORK, canRetry = true), success(viewModel).avatarActivity)
+    }
+
+    @Test
+    fun aRecheckAfterTheConnectionRetryStillSeesTheStoredPhoto() = runTest(dispatcher) {
+        val repo = FakeMemberRepository()
+        val prepared = FakePreparedImage()
+        val viewModel = uncertainUpload(repo, prepared)
+        withPhoto(repo, version = 3)
+        viewModel.retryConnection(); advanceUntilIdle()
+
+        viewModel.recheckAvatar(); advanceUntilIdle()
+
+        val state = success(viewModel)
+        assertEquals(AvatarActivity.Idle, state.avatarActivity)
+        assertNull(state.avatarPreview)
+        assertTrue(prepared.released)
+    }
+
+    @Test
+    fun aFailedSaveKeepsThePhotoOutcomeSettledWhileItRan() = runTest(dispatcher) {
+        val repo = FakeMemberRepository()
+        val prepared = FakePreparedImage()
+        val viewModel = uncertainUpload(repo, prepared)
+        viewModel.startEditing()
+        viewModel.updateCity("Bonn")
+        repo.failingUpdateGate = CompletableDeferred()
+        viewModel.saveProfile(); advanceUntilIdle()
+        withPhoto(repo, version = 3)
+        viewModel.recheckAvatar(); advanceUntilIdle()
+
+        repo.failingUpdateGate!!.complete(Unit); advanceUntilIdle()
+
+        val state = success(viewModel)
+        assertEquals(UiMessage.SAVE_PROFILE_FAILED, state.saveError)
+        assertFalse(state.isSaving)
+        assertEquals("Bonn", state.editCity)
+        assertEquals(AvatarActivity.Idle, state.avatarActivity)
+        assertEquals(3L, state.avatar?.version)
+        assertNull(state.avatarPreview, "a released preview never comes back")
     }
 
     @Test

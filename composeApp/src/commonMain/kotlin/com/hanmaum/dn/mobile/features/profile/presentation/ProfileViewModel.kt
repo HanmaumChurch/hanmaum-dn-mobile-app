@@ -98,10 +98,11 @@ class ProfileViewModel(
                     val merged = keepNewerAvatar(now.profile, fresh)
                     evictIfReplaced(now.profile, merged)
                     _uiState.value = ProfileUiState.Success(merged).copy(
-                        avatarActivity = now.avatarActivity.takeUnless { it is AvatarActivity.Uncertain }
-                            ?: AvatarActivity.Idle,
+                        avatarActivity = now.avatarActivity,
                         avatarPreview = now.avatarPreview,
                     )
+                    // This answer also settles an open photo outcome, preview included.
+                    if (now.avatarActivity is AvatarActivity.Uncertain) settleOutcome(avatarOperation, fresh)
                 },
                 onFailure = { error ->
                     if (!hadData) {
@@ -267,8 +268,9 @@ class ProfileViewModel(
                             isOffline = now?.isOffline ?: false,
                         )
                 },
-                onFailure = { err ->
-                    _uiState.value = current.copy(isSaving = false, saveError = UiMessage.SAVE_PROFILE_FAILED)
+                onFailure = {
+                    // Onto the current state: the photo may have settled while the PATCH ran.
+                    edit { it.copy(isSaving = false, saveError = UiMessage.SAVE_PROFILE_FAILED) }
                 },
             )
         }
@@ -278,8 +280,13 @@ class ProfileViewModel(
 
     private var avatarJob: Job? = null
 
-    /** What the open outcome belongs to, so a recheck judges "unchanged" the right way. */
+    /**
+     * What an open outcome belongs to: the action and the version it started
+     * from. The shown version can move on while the outcome is still open, so it
+     * cannot tell later whether the action changed anything.
+     */
     private var lastActionWasDelete = false
+    private var versionBeforeAction = 0L
 
     /**
      * Bumped by every new photo action, cancel and logout. A callback or a
@@ -371,7 +378,7 @@ class ProfileViewModel(
         val op = ++avatarOperation
         releasePreview()
         if (reachedServer) {
-            reconcile(op, versionBefore = current.profile.profileImageVersion)
+            reconcile(op)
         } else {
             setAvatar(op, AvatarActivity.Idle)
         }
@@ -381,7 +388,7 @@ class ProfileViewModel(
     fun recheckAvatar() {
         val current = _uiState.value as? ProfileUiState.Success ?: return
         if (current.avatarActivity !is AvatarActivity.Uncertain) return
-        reconcile(++avatarOperation, versionBefore = current.profile.profileImageVersion, deleting = lastActionWasDelete)
+        reconcile(++avatarOperation)
     }
 
     /**
@@ -423,7 +430,7 @@ class ProfileViewModel(
         lastActionWasDelete = true
         releasePreview()
         val op = ++avatarOperation
-        val versionBefore = current.profile.profileImageVersion
+        versionBeforeAction = current.profile.profileImageVersion
         setAvatar(op, AvatarActivity.Deleting)
         avatarJob = viewModelScope.launch {
             memberRepository.deleteProfileImage().fold(
@@ -435,9 +442,9 @@ class ProfileViewModel(
                 onFailure = { error ->
                     val failure = (error as? ProfileImageException)?.failure ?: ProfileImageFailure.UNKNOWN
                     if (failure == ProfileImageFailure.NETWORK) {
-                        reconcile(op, versionBefore, deleting = true)
+                        reconcile(op)
                     } else {
-                        setAvatar(op, AvatarActivity.Failed(failure, canRetry = false))
+                        setAvatar(op, AvatarActivity.Failed(failure, canRetry = failure in RETRYABLE))
                     }
                 },
             )
@@ -463,7 +470,7 @@ class ProfileViewModel(
     }
 
     private suspend fun upload(op: Long, image: PreparedProfileImage) {
-        val versionBefore = (_uiState.value as? ProfileUiState.Success)?.profile?.profileImageVersion ?: 0L
+        versionBeforeAction = (_uiState.value as? ProfileUiState.Success)?.profile?.profileImageVersion ?: 0L
         var started = false
         setAvatar(op, AvatarActivity.Uploading(0, image.byteLength))
         val result = memberRepository.uploadProfileImage(image) { sent, total ->
@@ -482,7 +489,7 @@ class ProfileViewModel(
                 val failure = (error as? ProfileImageException)?.failure ?: ProfileImageFailure.UNKNOWN
                 when {
                     // Bytes left the device: the server may have stored them.
-                    failure == ProfileImageFailure.NETWORK && started -> reconcile(op, versionBefore)
+                    failure == ProfileImageFailure.NETWORK && started -> reconcile(op)
                     failure in RETRYABLE -> setAvatar(op, AvatarActivity.Failed(failure, canRetry = true))
                     else -> {
                         releasePreview()
@@ -494,34 +501,17 @@ class ProfileViewModel(
     }
 
     /**
-     * Reads the profile to learn what the server kept. A higher version means
-     * the photo was stored after all. A GET can still miss a commit that
-     * lands later, which is why the next profile entry loads again.
-     *
-     * "Unchanged" means different things: after an upload the member can try
-     * again with the kept file; after a delete the photo is still there, so
-     * the removal failed and is offered again.
+     * Reads the profile to learn what the server kept. A GET can still miss a
+     * commit that lands later, which is why the next profile entry loads again.
      */
-    private fun reconcile(op: Long, versionBefore: Long, deleting: Boolean = false) {
+    private fun reconcile(op: Long) {
         setAvatar(op, AvatarActivity.Reconciling)
         viewModelScope.launch {
             memberRepository.getMyProfile().fold(
                 onSuccess = { fresh ->
                     if (op != avatarOperation) return@fold
                     applyConfirmed(fresh)
-                    val state = _uiState.value as? ProfileUiState.Success
-                    val preview = state?.avatarPreview
-                    when {
-                        deleting && state?.avatar != null && fresh.profileImageVersion <= versionBefore ->
-                            setAvatar(op, AvatarActivity.Failed(ProfileImageFailure.NETWORK, canRetry = true))
-                        fresh.profileImageVersion > versionBefore || deleting -> {
-                            releasePreview()
-                            setAvatar(op, AvatarActivity.Idle)
-                        }
-                        preview != null ->
-                            setAvatar(op, AvatarActivity.Failed(ProfileImageFailure.NETWORK, canRetry = true))
-                        else -> setAvatar(op, AvatarActivity.Idle)
-                    }
+                    settleOutcome(op, fresh)
                 },
                 onFailure = { error ->
                     if (op != avatarOperation) return@fold
@@ -530,6 +520,26 @@ class ProfileViewModel(
                     }
                 },
             )
+        }
+    }
+
+    /**
+     * Closes an open outcome with a server answer already applied to the state.
+     * A higher version means the action reached the server after all.
+     *
+     * "Unchanged" means different things: after an upload the member can try
+     * again with the kept file; after a delete the photo is still there, so
+     * the removal failed and is offered again.
+     */
+    private fun settleOutcome(op: Long, fresh: MemberResponse) {
+        val state = _uiState.value as? ProfileUiState.Success ?: return
+        val changed = fresh.profileImageVersion > versionBeforeAction
+        val canRepeat = if (lastActionWasDelete) state.avatar != null else state.avatarPreview != null
+        if (!changed && canRepeat) {
+            setAvatar(op, AvatarActivity.Failed(ProfileImageFailure.NETWORK, canRetry = true))
+        } else {
+            releasePreview()
+            setAvatar(op, AvatarActivity.Idle)
         }
     }
 
