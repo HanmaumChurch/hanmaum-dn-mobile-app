@@ -279,7 +279,7 @@ android {
         versionCode = 1
         // Marketing version tracks the iOS release line (latest tag: v0.5.0). Betas
         // ship on 0.x; 1.0.0 is the first production release. Keep in sync on each tag.
-        versionName = "0.10.0"
+        versionName = "0.11.0"
         buildConfigField("String", "PRIVACY_POLICY_URL", "\"${envProps["PRIVACY_POLICY_URL"] ?: ""}\"")
         buildConfigField("String", "GOOGLE_CALENDAR_ID",      "\"${envProps["GOOGLE_CALENDAR_ID"] ?: ""}\"")
         buildConfigField("String", "GOOGLE_CALENDAR_API_KEY", "\"${envProps["GOOGLE_CALENDAR_API_KEY"] ?: ""}\"")

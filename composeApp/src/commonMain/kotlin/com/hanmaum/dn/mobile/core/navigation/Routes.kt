@@ -39,9 +39,9 @@ import kotlinx.serialization.Serializable
 @Serializable object SettingsRoute
 
 /**
- * 양육 and 사역 share one screen with a segmented toggle; the tab decides
- * which list opens. Two quick-menu chips on Home point at the same route
- * with different tabs.
+ * 양육 and 단기 사역 share one screen with a segmented toggle; the tab decides
+ * which list opens. [TAB_SERVE] is the 단기 사역 tab (#327); Home's quick menu
+ * opens only [TAB_NURTURE].
  */
 @Serializable data class ParticipationRoute(val tab: String = TAB_NURTURE) {
     companion object {
@@ -51,6 +51,9 @@ import kotlinx.serialization.Serializable
 }
 
 @Serializable data class NurtureDetailRoute(val publicId: String)
+
+/** 단기 사역 detail; only the public id travels, everything else is read fresh from the server. */
+@Serializable data class ServeDetailRoute(val publicId: String)
 
 /**
  * 프로필 → 나의 신청 확인하기: what the member has applied for, 양육 and 사역 in one
