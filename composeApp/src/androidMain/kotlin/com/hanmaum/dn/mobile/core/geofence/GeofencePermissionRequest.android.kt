@@ -16,8 +16,8 @@ import androidx.compose.runtime.LaunchedEffect
 internal fun foregroundPermissions(sdk: Int): List<String> = buildList {
     add(Manifest.permission.ACCESS_FINE_LOCATION)
     if (sdk == Build.VERSION_CODES.Q) add(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-    // The attendance notification is the geofence's only purpose, so ask for it here.
-    if (sdk >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+    // POST_NOTIFICATIONS is no longer asked here: the app asks once at startup (#338),
+    // and a member who said no there must not get the question again from this flow.
 }
 
 /** API 30+ asks for background location on its own, once foreground location is granted. */

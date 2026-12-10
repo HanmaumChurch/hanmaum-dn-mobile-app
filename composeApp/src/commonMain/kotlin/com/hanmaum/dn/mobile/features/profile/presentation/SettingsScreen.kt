@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,6 +49,7 @@ import com.hanmaum.dn.mobile.core.i18n.AppLocale
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
+import com.hanmaum.dn.mobile.core.presentation.components.DnTintedButton
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import com.hanmaum.dn.mobile.core.presentation.theme.DnCardShape
@@ -57,7 +59,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
-import com.hanmaum.dn.mobile.core.notification.NotificationService
 import com.hanmaum.dn.mobile.core.security.rememberBiometricVault
 import com.hanmaum.dn.mobile.features.notification.presentation.NotificationSettingsViewModel
 import org.koin.compose.koinInject
@@ -377,25 +378,71 @@ private fun FaceIdSwitchRow(keepSignedIn: Boolean) {
  * The push opt-out, carried over from the pre-redesign settings screen.
  *
  * Its own composable because it owns a ViewModel the rest of the screen has no
- * use for. When the OS permission is missing the toggle stays visible but the
- * description says why flipping it will not help — hiding the row instead
- * would leave a member who denied the prompt with no explanation.
+ * use for. When the OS permission is missing the toggle stays visible but
+ * disabled, and the same card says why and offers the way to the system settings
+ * — hiding the row instead would leave a member who denied the prompt with no
+ * explanation. While the OS state is still being read, no hint shows (#338).
  */
 @Composable
 private fun PushSwitchRow() {
+    val c = DnTheme.colors
     val strings = LocalStrings.current
     val settingsVm: NotificationSettingsViewModel = koinViewModel()
     val pushState by settingsVm.uiState.collectAsState()
-    val notificationService = koinInject<NotificationService>()
-    val permitted = remember { notificationService.isNotificationPermissionGranted() }
 
     LaunchedEffect(Unit) { settingsVm.load() }
+    // Allowing notifications happens in the system settings, and coming back from
+    // there resumes the app, so the OS state is read on every resume.
+    LifecycleResumeEffect(Unit) {
+        settingsVm.refreshPermission()
+        onPauseOrDispose { }
+    }
 
-    SwitchRow(
-        label = strings.settingsPushToggle,
-        description = if (permitted) strings.settingsPushDesc else strings.settingsPushPermissionHint,
-        checked = pushState.pushEnabled,
-        onChange = settingsVm::onToggle,
-        enabled = permitted,
-    )
+    Column {
+        SwitchRow(
+            label = strings.settingsPushToggle,
+            description = strings.settingsPushDesc,
+            checked = pushState.pushEnabled,
+            onChange = settingsVm::onToggle,
+            enabled = pushState.toggleEnabled,
+        )
+        if (pushState.showPermissionHint) {
+            RowDivider()
+            Column(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                // Icon and title carry "off", so the state never rests on colour alone.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(DnIcons.Bell, null, tint = c.red, modifier = Modifier.size(18.dp))
+                    Text(
+                        strings.settingsPushPermissionOffTitle,
+                        style = DnTheme.typography.bodyStrong,
+                        color = c.textPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                DnTintedButton(
+                    label = strings.settingsPushOpenSystemSettings,
+                    onClick = settingsVm::openSystemSettings,
+                    tint = c.textPrimary,
+                    container = c.surface2,
+                    borderColor = c.strokeStrong,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                )
+            }
+        }
+        if (pushState.saveFailed) {
+            Text(
+                strings.settingsPushSaveFailed,
+                style = DnTheme.typography.caption,
+                color = c.red,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            )
+        }
+    }
 }

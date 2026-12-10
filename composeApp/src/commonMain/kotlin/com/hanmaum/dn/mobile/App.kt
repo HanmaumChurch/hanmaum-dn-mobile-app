@@ -39,6 +39,7 @@ import com.hanmaum.dn.mobile.core.i18n.ProvideAppLanguage
 import com.hanmaum.dn.mobile.core.navigation.*
 import com.hanmaum.dn.mobile.core.notification.NotificationDestination
 import com.hanmaum.dn.mobile.core.notification.NotificationRouter
+import com.hanmaum.dn.mobile.core.push.StartupNotificationPermission
 import com.hanmaum.dn.mobile.core.presentation.components.BottomNavBar
 import com.hanmaum.dn.mobile.features.events.presentation.EventRsvpHost
 import com.hanmaum.dn.mobile.features.pending.screen.RejectedScreen
@@ -81,6 +82,10 @@ fun App() {
         // from the app it replaced (#225).
         val installationGuard = koinInject<InstallationGuard>()
         remember { installationGuard.enforce() }
+
+        // The one place the notification dialog is asked from, once per installation and
+        // outside language selection, login and navigation, so no screen asks again (#338).
+        StartupNotificationPermission()
 
         val languageViewModel = koinViewModel<LanguageViewModel>()
         val languageState by languageViewModel.uiState.collectAsState()

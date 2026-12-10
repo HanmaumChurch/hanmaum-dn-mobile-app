@@ -9,11 +9,8 @@ import kotlin.test.assertTrue
 class GeofencePermissionsTest {
 
     @Test
-    fun android13BatchAsksNotificationsWithoutBackgroundLocation() {
-        assertEquals(
-            listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.POST_NOTIFICATIONS),
-            foregroundPermissions(33),
-        )
+    fun android13BatchAsksLocationOnlyWithoutNotifications() {
+        assertEquals(listOf(Manifest.permission.ACCESS_FINE_LOCATION), foregroundPermissions(33))
         assertTrue(needsSeparateBackgroundRequest(33))
     }
 

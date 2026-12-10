@@ -4,6 +4,16 @@ interface PushManager {
     /** Wire value for registerDeviceToken: "ANDROID" or "IOS". */
     val platform: String
     suspend fun currentToken(): String?
-    fun isPermissionGranted(): Boolean
-    suspend fun requestPermission(): Boolean
+
+    /**
+     * Whether the OS currently lets this app show notifications. Read only, it never
+     * asks; asking is [NotificationPermissionRequest]'s job, once per installation.
+     */
+    suspend fun isPermissionGranted(): Boolean
+
+    /**
+     * Opens the app's notification page in the system settings. iOS has no such page
+     * before it was ever asked, so there the system dialog is shown instead.
+     */
+    suspend fun openNotificationSettings()
 }

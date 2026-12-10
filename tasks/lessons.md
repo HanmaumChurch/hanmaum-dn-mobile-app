@@ -396,3 +396,11 @@ wieder; ein Test prüft den **angezeigten** Wert, nicht nur den Zustand.
 selbst formulierten Texten und wich in Aufbau, Zuständen und Texten von den
 abgenommenen Frames ab. Fehlt der Zugriff, das **vor dem PR** im Ticket melden;
 Layout und Texte nicht nachempfinden.
+
+## Optimistic Updates: Erfolg und Fehler nach derselben Regel
+
+**PR #358, Review Punkt 2.** Bei mehreren laufenden Speichervorgängen fasste der
+Erfolgszweig die UI erst nach dem letzten an, der Fehlerzweig sofort. Ein früher
+Fehler ließ den Schalter springen und die Fehlerzeile trotz gespeichertem Wert
+stehen. Nur der letzte Vorgang der Warteschlange setzt Wert und Fehler; ein Test
+prüft auch den Zwischenstand.

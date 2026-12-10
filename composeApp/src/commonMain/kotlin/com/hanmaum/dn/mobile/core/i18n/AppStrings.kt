@@ -236,7 +236,9 @@ interface AppStrings {
     val pushPrimingBody: String
     val pushPrimingEnable: String
     val settingsPushToggle: String
-    val settingsPushPermissionHint: String
+    val settingsPushPermissionOffTitle: String
+    val settingsPushOpenSystemSettings: String
+    val settingsPushSaveFailed: String
     // Profile screen
     val profileLogout: String
     val profileTimeTogether: String
@@ -881,7 +883,9 @@ object EnStrings : AppStrings {
     override val pushPrimingBody = "We'll notify you when something new is posted"
     override val pushPrimingEnable = "Turn on notifications"
     override val settingsPushToggle = "Push notifications"
-    override val settingsPushPermissionHint = "Allow notifications in system settings"
+    override val settingsPushPermissionOffTitle = "Notifications are off"
+    override val settingsPushOpenSystemSettings = "Open phone settings"
+    override val settingsPushSaveFailed = "Couldn't save. Please try again."
     override val profileLogout = "Logout"
     override val profileTimeTogether = "Time together"
     override val profileQtRecord = "Quiet time"
@@ -1422,7 +1426,9 @@ object KoStrings : AppStrings {
     override val pushPrimingBody = "새로운 공지가 올라오면 알려드릴게요"
     override val pushPrimingEnable = "알림 켜기"
     override val settingsPushToggle = "푸시 알림"
-    override val settingsPushPermissionHint = "기기 설정에서 알림을 허용해주세요"
+    override val settingsPushPermissionOffTitle = "알림이 꺼져 있습니다"
+    override val settingsPushOpenSystemSettings = "휴대폰 설정 열기"
+    override val settingsPushSaveFailed = "저장하지 못했습니다. 다시 시도해주세요"
     override val profileLogout = "로그아웃"
     override val profileTimeTogether = "함께한 시간"
     override val profileQtRecord = "QT 기록"

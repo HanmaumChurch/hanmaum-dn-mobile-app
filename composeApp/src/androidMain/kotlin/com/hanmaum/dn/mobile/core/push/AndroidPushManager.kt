@@ -1,24 +1,17 @@
 package com.hanmaum.dn.mobile.core.push
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessaging
-import com.hanmaum.dn.mobile.core.domain.repository.LocaleRepository
-import com.hanmaum.dn.mobile.core.notification.NotificationService
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
-class AndroidPushManager(
-    context: Context,
-    private val notificationService: NotificationService,
-    localeRepository: LocaleRepository,
-) : PushManager {
+class AndroidPushManager(private val context: Context) : PushManager {
     override val platform: String = "ANDROID"
-
-    init {
-        // Background pushes are rendered by FCM itself; the channel from the manifest
-        // meta-data must already exist or Android falls back to a misc channel.
-        ensureAnnouncementChannel(context, localeRepository)
-    }
 
     override suspend fun currentToken(): String? = suspendCancellableCoroutine { cont ->
         try {
@@ -31,9 +24,19 @@ class AndroidPushManager(
         }
     }
 
-    override fun isPermissionGranted(): Boolean = notificationService.isNotificationPermissionGranted()
+    // Covers both the API 33+ runtime permission and the per-app switch that API 24–32
+    // members can turn off in the system settings without any dialog.
+    override suspend fun isPermissionGranted(): Boolean =
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
 
-    // The real POST_NOTIFICATIONS dialog needs an Activity and runs through the
-    // NotificationPermissionRequest composable; this only reports current state.
-    override suspend fun requestPermission(): Boolean = isPermissionGranted()
+    override suspend fun openNotificationSettings() {
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        } else {
+            // API 24–25 have no notification page of their own; app details carries the switch.
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        }
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
 }
