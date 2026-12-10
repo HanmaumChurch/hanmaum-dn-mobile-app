@@ -49,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.hanmaum.dn.mobile.features.announcement.domain.model.Announcement
 import com.hanmaum.dn.mobile.features.events.presentation.EventRsvpViewModel
 import com.hanmaum.dn.mobile.features.events.presentation.components.EventRsvpSheet
 
@@ -56,7 +57,8 @@ import com.hanmaum.dn.mobile.features.events.presentation.components.EventRsvpSh
  * 소식 detail.
  *
  * The hero image was dropped from the design — the article opens straight
- * into its content. The key-facts block shows the date and any place or contact supplied.
+ * into its content. The key-facts block shows any place or contact supplied,
+ * and is left out when there is neither.
  */
 @Composable
 fun AnnouncementDetailScreen(
@@ -137,17 +139,11 @@ fun AnnouncementDetailScreen(
 
                         Text(item.body, style = DnTheme.typography.body, color = c.textSecondary)
 
-                        Spacer(Modifier.height(20.dp))
-                        KeyFacts(
-                            rows = listOfNotNull(
-                                Triple(DnIcons.Calendar, strings.labelWhen, formatRange(item.startAt, item.endAt, strings)),
-                                // No row rather than a dash: most announcements name no place.
-                                item.location?.let { Triple(DnIcons.MapPin, strings.nurturePlace, it) },
-                                item.contact?.takeIf { it.isNotBlank() }?.let {
-                                    Triple(DnIcons.Mail, strings.rejectedContactLabel, it)
-                                },
-                            )
-                        )
+                        val facts = item.keyFacts(strings)
+                        if (facts.isNotEmpty()) {
+                            Spacer(Modifier.height(20.dp))
+                            KeyFacts(rows = facts)
+                        }
 
                         // Only for an EVENT announcement whose RSVP window is
                         // open right now — otherwise the button would promise
@@ -232,7 +228,7 @@ private fun AuthorRow() {
 }
 
 /**
- * The block people look at first on an announcement: when, where, who to ask.
+ * The block people look at first on an announcement: where, who to ask.
  * Blue because it informs rather than asks for an action.
  */
 @Composable
@@ -269,8 +265,17 @@ internal fun KeyFacts(rows: List<Triple<ImageVector, String, String>>) {
     }
 }
 
-private fun formatRange(startAt: String, endAt: String?, strings: AppStrings): String {
-    val start = strings.displayDate(startAt)
-    val end = endAt?.let(strings::displayDate)
-    return if (end == null || end == start) start else "$start – $end"
-}
+/**
+ * Rows for the key-facts block: place and contact, each only when set.
+ *
+ * No date row: startAt/endAt are the 게시 기간 (when the announcement is
+ * visible), not when the announced thing happens. Shown as "일시" they read
+ * as the event date — wrong for an announcement made weeks ahead (HDN-356).
+ * The publish date already sits in the header.
+ */
+internal fun Announcement.keyFacts(strings: AppStrings): List<Triple<ImageVector, String, String>> =
+    listOfNotNull(
+        // No row rather than a dash: most announcements name no place.
+        location?.takeIf { it.isNotBlank() }?.let { Triple(DnIcons.MapPin, strings.nurturePlace, it) },
+        contact?.takeIf { it.isNotBlank() }?.let { Triple(DnIcons.Mail, strings.rejectedContactLabel, it) },
+    )
