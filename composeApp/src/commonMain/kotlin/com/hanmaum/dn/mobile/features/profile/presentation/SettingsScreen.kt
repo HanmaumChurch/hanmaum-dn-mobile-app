@@ -407,16 +407,31 @@ private fun PushSwitchRow() {
             enabled = pushState.toggleEnabled,
         )
         if (pushState.showPermissionHint) {
+            RowDivider()
             Column(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                Modifier.fillMaxWidth().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(strings.settingsPushPermissionHint, style = DnTheme.typography.caption, color = c.textSecondary)
+                // Icon and title carry "off", so the state never rests on colour alone.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(DnIcons.Bell, null, tint = c.red, modifier = Modifier.size(18.dp))
+                    Text(
+                        strings.settingsPushPermissionOffTitle,
+                        style = DnTheme.typography.bodyStrong,
+                        color = c.textPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 DnTintedButton(
                     label = strings.settingsPushOpenSystemSettings,
                     onClick = settingsVm::openSystemSettings,
-                    tint = c.lime,
-                    container = c.limeDim,
+                    tint = c.textPrimary,
+                    container = c.surface2,
+                    borderColor = c.strokeStrong,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
                 )
             }

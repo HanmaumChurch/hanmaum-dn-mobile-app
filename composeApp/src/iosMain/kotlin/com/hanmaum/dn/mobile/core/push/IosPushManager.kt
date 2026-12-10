@@ -24,7 +24,12 @@ class IosPushManager : PushManager {
 
     override suspend fun isPermissionGranted(): Boolean = authorizationStatus().allowsAlerts()
 
-    override fun openNotificationSettings() {
+    override suspend fun openNotificationSettings() {
+        // The process can die between the once-per-install claim and the dialog.
+        if (authorizationStatus() == UNAuthorizationStatusNotDetermined) {
+            requestNotificationPermissionIfUndetermined()
+            return
+        }
         val app = UIApplication.sharedApplication
         val target = NSURL.URLWithString(UIApplicationOpenNotificationSettingsURLString)
             ?.takeIf { app.canOpenURL(it) }

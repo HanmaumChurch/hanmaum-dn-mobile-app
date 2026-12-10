@@ -3,6 +3,7 @@ package com.hanmaum.dn.mobile.core.presentation.components
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -272,13 +273,16 @@ fun DnTintedButton(
     shape: androidx.compose.ui.graphics.Shape = DnPillShape,
     showBorder: Boolean = true,
     iconSize: androidx.compose.ui.unit.Dp = 20.dp,
+    /** Differs from [tint] on the neutral secondary button. */
+    borderColor: Color = tint,
+    contentPadding: PaddingValues = PaddingValues(vertical = 16.dp, horizontal = 24.dp),
 ) {
     Row(
         modifier
             .dnPressable(enabled = enabled, shape = shape, onClick = onClick)
             .background(container, shape)
-            .then(if (showBorder) Modifier.border(1.dp, tint, shape) else Modifier)
-            .padding(vertical = 16.dp, horizontal = 24.dp),
+            .then(if (showBorder) Modifier.border(1.dp, borderColor, shape) else Modifier)
+            .padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {

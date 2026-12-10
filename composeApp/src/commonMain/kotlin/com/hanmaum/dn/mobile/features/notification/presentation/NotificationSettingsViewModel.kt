@@ -83,17 +83,22 @@ class NotificationSettingsViewModel(
             saveMutex.withLock {
                 val result = repository.setPushEnabled(enabled)
                 pendingSaves--
-                result
-                    .onSuccess {
-                        confirmedPushEnabled = enabled
-                        if (pendingSaves == 0) _uiState.update { it.copy(pushEnabled = confirmedPushEnabled) }
+                if (result.isSuccess) confirmedPushEnabled = enabled
+                // Only the last save in the queue speaks for the switch: an earlier
+                // outcome, good or bad, is already overtaken by the next toggle.
+                if (pendingSaves == 0) {
+                    _uiState.update {
+                        it.copy(pushEnabled = confirmedPushEnabled, saveFailed = result.isFailure)
                     }
-                    .onFailure {
-                        _uiState.update { it.copy(pushEnabled = confirmedPushEnabled, saveFailed = true) }
-                    }
+                }
             }
         }
     }
 
-    fun openSystemSettings() = pushManager.openNotificationSettings()
+    fun openSystemSettings() {
+        viewModelScope.launch {
+            pushManager.openNotificationSettings()
+            refreshPermission()
+        }
+    }
 }

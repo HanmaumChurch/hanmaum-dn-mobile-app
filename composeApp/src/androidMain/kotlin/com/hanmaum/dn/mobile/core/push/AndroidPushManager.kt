@@ -29,7 +29,7 @@ class AndroidPushManager(private val context: Context) : PushManager {
     override suspend fun isPermissionGranted(): Boolean =
         NotificationManagerCompat.from(context).areNotificationsEnabled()
 
-    override fun openNotificationSettings() {
+    override suspend fun openNotificationSettings() {
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)

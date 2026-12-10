@@ -94,7 +94,7 @@ private class FakePushManager(private val token: String?) : PushManager {
     override val platform: String = "ANDROID"
     override suspend fun currentToken(): String? = token
     override suspend fun isPermissionGranted(): Boolean = true
-    override fun openNotificationSettings() = Unit
+    override suspend fun openNotificationSettings() = Unit
 }
 
 class HomeViewModelTest {

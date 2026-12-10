@@ -52,7 +52,6 @@ private class FakeNotificationService : NotificationService {
     var notificationCount = 0
     var lastTitle: String? = null
     var lastBody: String? = null
-    override fun isNotificationPermissionGranted() = true
     override fun showAttendanceNotification(title: String, body: String) {
         notificationCount++
         lastTitle = title

@@ -7,7 +7,9 @@ import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationPage
 import com.russhwolf.settings.MapSettings
 import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -31,6 +33,7 @@ class NotificationSettingsViewModelTest {
         var failSetPush = false
         /** Failures to apply to the next saves in order, then success. */
         val saveOutcomes = ArrayDeque<Boolean>()
+        var saveDurationMillis = 0L
 
         override suspend fun getNotifications(page: Int) =
             Result.success(NotificationPage(emptyList(), hasNext = false))
@@ -43,6 +46,7 @@ class NotificationSettingsViewModelTest {
         override suspend fun getPushEnabled() = Result.success(pushEnabled)
         override suspend fun setPushEnabled(enabled: Boolean): Result<Unit> {
             setPushEnabledCalls += enabled
+            delay(saveDurationMillis)
             val fail = saveOutcomes.removeFirstOrNull()?.not() ?: failSetPush
             return if (fail) Result.failure(RuntimeException("boom")) else Result.success(Unit)
         }
@@ -55,7 +59,11 @@ class NotificationSettingsViewModelTest {
         var settingsOpened = 0
         override suspend fun currentToken(): String? = null
         override suspend fun isPermissionGranted(): Boolean = granted
-        override fun openNotificationSettings() { settingsOpened++ }
+        var grantedByOpening: Boolean? = null
+        override suspend fun openNotificationSettings() {
+            settingsOpened++
+            grantedByOpening?.let { granted = it }
+        }
     }
 
     private val dispatcher = StandardTestDispatcher()
@@ -181,7 +189,34 @@ class NotificationSettingsViewModelTest {
     @Test
     fun `settings button opens the system notification settings`() = runTest(dispatcher) {
         val vm = viewModel(FakeNotificationRepository())
-        vm.openSystemSettings()
+        vm.openSystemSettings(); advanceUntilIdle()
         assertEquals(1, push.settingsOpened)
+    }
+
+    @Test
+    fun `a dialog answered from the settings button hides the hint`() = runTest(dispatcher) {
+        push.granted = false
+        push.grantedByOpening = true
+        val vm = viewModel(FakeNotificationRepository())
+        vm.refreshPermission(); advanceUntilIdle()
+        vm.openSystemSettings(); advanceUntilIdle()
+        assertFalse(vm.uiState.value.showPermissionHint)
+    }
+
+    @Test
+    fun `an early failure is ignored while later saves are still queued`() = runTest(dispatcher) {
+        val repo = FakeNotificationRepository().apply {
+            saveOutcomes.addAll(listOf(false, true, true))
+            saveDurationMillis = 100
+        }
+        val vm = viewModel(repo)
+        vm.load(); advanceUntilIdle()
+        vm.onToggle(false); vm.onToggle(true); vm.onToggle(false)
+        advanceTimeBy(150) // first save has failed, the other two are still queued
+        assertFalse(vm.uiState.value.pushEnabled)
+        assertFalse(vm.uiState.value.saveFailed)
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.pushEnabled)
+        assertFalse(vm.uiState.value.saveFailed)
     }
 }
