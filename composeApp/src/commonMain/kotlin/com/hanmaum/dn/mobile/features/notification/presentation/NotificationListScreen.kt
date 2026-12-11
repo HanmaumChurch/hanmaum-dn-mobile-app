@@ -18,7 +18,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -37,6 +36,8 @@ import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.foundation.layout.statusBarsPadding
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
+import com.hanmaum.dn.mobile.core.presentation.components.DnConfirmDialog
+import com.hanmaum.dn.mobile.core.presentation.components.DnDropdownMenuItem
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
@@ -68,44 +69,48 @@ fun NotificationListScreen(
     LaunchedEffect(shouldLoadMore) { if (shouldLoadMore) viewModel.loadMore() }
 
     var menuOpen by remember { mutableStateOf(false) }
+    var confirmDeleteAll by remember { mutableStateOf(false) }
     val c = DnTheme.colors
 
     DnBackground(glows = DnGlows.information()) {
       Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Box {
-            DnTopBar(
-                title = strings.notificationsTitle,
-                onBack = onBack,
-                actionIcon = DnIcons.More,
-                actionDescription = strings.moreOptions,
-                onAction = if (state.items.isNotEmpty()) ({ menuOpen = true }) else null,
+        DnTopBar(
+            title = strings.notificationsTitle,
+            onBack = onBack,
+            actionIcon = DnIcons.More,
+            actionDescription = strings.moreOptions,
+            onAction = if (state.items.isNotEmpty()) ({ menuOpen = true }) else null,
+            menuExpanded = menuOpen,
+            onMenuDismiss = { menuOpen = false },
+        ) {
+            DnDropdownMenuItem(
+                label = strings.notificationsReadAll,
+                enabled = !state.allRead,
+                onClick = {
+                    menuOpen = false
+                    viewModel.onReadAll()
+                },
             )
-            // A popup anchors to its parent's bounds, not to its own modifier. The
-            // empty Box at the bar's bottom-right edge (inset by the bar's 20 dp
-            // padding) is that anchor, so the menu drops right under the button.
-            Box(Modifier.align(Alignment.BottomEnd).padding(end = 20.dp)) {
-                DropdownMenu(
-                    expanded = menuOpen,
-                    onDismissRequest = { menuOpen = false },
-                    shape = RectangleShape,
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(strings.notificationsReadAll, color = c.textPrimary) },
-                        enabled = !state.allRead,
-                        onClick = {
-                            menuOpen = false
-                            viewModel.onReadAll()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(strings.notificationsDeleteAll, color = c.red) },
-                        onClick = {
-                            menuOpen = false
-                            viewModel.deleteAll()
-                        },
-                    )
-                }
-            }
+            DnDropdownMenuItem(
+                label = strings.notificationsDeleteAll,
+                destructive = true,
+                onClick = {
+                    menuOpen = false
+                    confirmDeleteAll = true
+                },
+            )
+        }
+        if (confirmDeleteAll) {
+            DnConfirmDialog(
+                title = strings.notificationsDeleteAllTitle,
+                body = strings.notificationsDeleteAllBody,
+                confirmLabel = strings.notificationsDelete,
+                onConfirm = {
+                    confirmDeleteAll = false
+                    viewModel.deleteAll()
+                },
+                onDismiss = { confirmDeleteAll = false },
+            )
         }
       Column(modifier = Modifier.fillMaxSize()) {
         val error = state.error

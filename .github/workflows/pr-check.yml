@@ -33,6 +33,15 @@ jobs:
             exit 1
           fi
 
+      - name: Check that menus and alerts use the shared components
+        run: |
+          # Material's DropdownMenu takes the theme's pill shape and cuts into
+          # its labels; DnDropdownMenu and DnConfirmDialog carry the app's look.
+          if grep -rnE '(^|[^A-Za-z])(DropdownMenu|DropdownMenuItem|AlertDialog)\(' ./composeApp/src --include='*.kt' | grep -v '/components/DnOverlays.kt:'; then
+            echo "Use DnDropdownMenu / DnDropdownMenuItem / DnConfirmDialog from core/presentation/components/DnOverlays.kt."
+            exit 1
+          fi
+
       - name: Run Lint & Formatting
         run: ./gradlew lint
 
