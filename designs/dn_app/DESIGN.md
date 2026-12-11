@@ -73,11 +73,10 @@ Also enforced in review — see `CLAUDE.md` §7 for the full checklist.
 - **A literal colour, `dp`, radius or font size in a screen file is a review
   failure.** If a value is missing from the scale, extend the scale.
 - Sections separate by a surface-token shift. No 1 px dividers, no shadows.
-- Menus and confirm dialogs come from `components/DnOverlays.kt`:
-  `DnDropdownMenu` (opaque `surface`, `inner` radius, labels well clear of
-  the curve), opened from `DnTopBar`'s `menu` slot so it drops right under
-  its button; `DnConfirmDialog` before anything that cannot be undone. CI
-  rejects Material's `DropdownMenu` and `AlertDialog` anywhere else.
+- Menus come from `components/DnOverlays.kt`: `DnDropdownMenu` (opaque
+  `surface`, `inner` radius, labels well clear of the curve), opened from
+  `DnTopBar`'s `menu` slot so it drops right under its button. CI rejects
+  Material's `DropdownMenu` anywhere else.
 - Every animation is `spring()` (`AppMotion`); opacity-only fades may be a
   short `tween`. Press feedback is a scale change, never colour alone.
 - Back is a chevron-left with a 44 dp target, and system swipe-back must pop

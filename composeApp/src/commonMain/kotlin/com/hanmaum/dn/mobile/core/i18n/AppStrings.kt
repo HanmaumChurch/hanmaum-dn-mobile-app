@@ -215,8 +215,6 @@ interface AppStrings {
     val notificationsEmpty: String
     val notificationsReadAll: String
     val notificationsDeleteAll: String
-    val notificationsDeleteAllTitle: String
-    val notificationsDeleteAllBody: String
     val notificationsDelete: String
     val moreOptions: String
     val notificationsToday: String
@@ -866,8 +864,6 @@ object EnStrings : AppStrings {
     override val notificationsEmpty = "You'll see notifications here when they arrive"
     override val notificationsReadAll = "Mark all read"
     override val notificationsDeleteAll = "Delete all"
-    override val notificationsDeleteAllTitle = "Delete all notifications?"
-    override val notificationsDeleteAllBody = "Deleted notifications cannot be restored."
     override val notificationsDelete = "Delete"
     override val moreOptions = "More options"
     override val notificationsToday = "Today"
@@ -1411,8 +1407,6 @@ object KoStrings : AppStrings {
     override val notificationsEmpty = "알림이 오면 여기에 표시됩니다"
     override val notificationsReadAll = "모두 읽음"
     override val notificationsDeleteAll = "모두 삭제"
-    override val notificationsDeleteAllTitle = "알림을 모두 삭제할까요?"
-    override val notificationsDeleteAllBody = "삭제한 알림은 다시 복구할 수 없습니다."
     override val notificationsDelete = "삭제"
     override val moreOptions = "더 보기"
     override val notificationsToday = "오늘"

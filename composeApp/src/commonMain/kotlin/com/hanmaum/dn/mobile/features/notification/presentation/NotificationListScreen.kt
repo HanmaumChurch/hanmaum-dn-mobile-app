@@ -36,7 +36,6 @@ import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.foundation.layout.statusBarsPadding
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
-import com.hanmaum.dn.mobile.core.presentation.components.DnConfirmDialog
 import com.hanmaum.dn.mobile.core.presentation.components.DnDropdownMenuItem
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
@@ -69,7 +68,6 @@ fun NotificationListScreen(
     LaunchedEffect(shouldLoadMore) { if (shouldLoadMore) viewModel.loadMore() }
 
     var menuOpen by remember { mutableStateOf(false) }
-    var confirmDeleteAll by remember { mutableStateOf(false) }
     val c = DnTheme.colors
 
     DnBackground(glows = DnGlows.information()) {
@@ -96,20 +94,8 @@ fun NotificationListScreen(
                 destructive = true,
                 onClick = {
                     menuOpen = false
-                    confirmDeleteAll = true
-                },
-            )
-        }
-        if (confirmDeleteAll) {
-            DnConfirmDialog(
-                title = strings.notificationsDeleteAllTitle,
-                body = strings.notificationsDeleteAllBody,
-                confirmLabel = strings.notificationsDelete,
-                onConfirm = {
-                    confirmDeleteAll = false
                     viewModel.deleteAll()
                 },
-                onDismiss = { confirmDeleteAll = false },
             )
         }
       Column(modifier = Modifier.fillMaxSize()) {
