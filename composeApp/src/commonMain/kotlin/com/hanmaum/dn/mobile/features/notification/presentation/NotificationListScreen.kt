@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -71,7 +72,6 @@ fun NotificationListScreen(
 
     DnBackground(glows = DnGlows.information()) {
       Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        // The overflow menu anchors to the bar, so both live in one Box.
         Box {
             DnTopBar(
                 title = strings.notificationsTitle,
@@ -80,26 +80,31 @@ fun NotificationListScreen(
                 actionDescription = strings.moreOptions,
                 onAction = if (state.items.isNotEmpty()) ({ menuOpen = true }) else null,
             )
-            DropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-                modifier = Modifier.align(Alignment.TopEnd),
-            ) {
-                DropdownMenuItem(
-                    text = { Text(strings.notificationsReadAll, color = c.textPrimary) },
-                    enabled = !state.allRead,
-                    onClick = {
-                        menuOpen = false
-                        viewModel.onReadAll()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(strings.notificationsDeleteAll, color = c.red) },
-                    onClick = {
-                        menuOpen = false
-                        viewModel.deleteAll()
-                    },
-                )
+            // A popup anchors to its parent's bounds, not to its own modifier. The
+            // empty Box at the bar's bottom-right edge (inset by the bar's 20 dp
+            // padding) is that anchor, so the menu drops right under the button.
+            Box(Modifier.align(Alignment.BottomEnd).padding(end = 20.dp)) {
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    shape = RectangleShape,
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(strings.notificationsReadAll, color = c.textPrimary) },
+                        enabled = !state.allRead,
+                        onClick = {
+                            menuOpen = false
+                            viewModel.onReadAll()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(strings.notificationsDeleteAll, color = c.red) },
+                        onClick = {
+                            menuOpen = false
+                            viewModel.deleteAll()
+                        },
+                    )
+                }
             }
         }
       Column(modifier = Modifier.fillMaxSize()) {
