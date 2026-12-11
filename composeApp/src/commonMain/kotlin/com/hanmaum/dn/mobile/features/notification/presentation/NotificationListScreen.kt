@@ -36,6 +36,7 @@ import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.foundation.layout.statusBarsPadding
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
+import com.hanmaum.dn.mobile.core.presentation.components.DnDropdownMenuItem
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
@@ -71,36 +72,31 @@ fun NotificationListScreen(
 
     DnBackground(glows = DnGlows.information()) {
       Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        // The overflow menu anchors to the bar, so both live in one Box.
-        Box {
-            DnTopBar(
-                title = strings.notificationsTitle,
-                onBack = onBack,
-                actionIcon = DnIcons.More,
-                actionDescription = strings.moreOptions,
-                onAction = if (state.items.isNotEmpty()) ({ menuOpen = true }) else null,
+        DnTopBar(
+            title = strings.notificationsTitle,
+            onBack = onBack,
+            actionIcon = DnIcons.More,
+            actionDescription = strings.moreOptions,
+            onAction = if (state.items.isNotEmpty()) ({ menuOpen = true }) else null,
+            menuExpanded = menuOpen,
+            onMenuDismiss = { menuOpen = false },
+        ) {
+            DnDropdownMenuItem(
+                label = strings.notificationsReadAll,
+                enabled = !state.allRead,
+                onClick = {
+                    menuOpen = false
+                    viewModel.onReadAll()
+                },
             )
-            DropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-                modifier = Modifier.align(Alignment.TopEnd),
-            ) {
-                DropdownMenuItem(
-                    text = { Text(strings.notificationsReadAll, color = c.textPrimary) },
-                    enabled = !state.allRead,
-                    onClick = {
-                        menuOpen = false
-                        viewModel.onReadAll()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(strings.notificationsDeleteAll, color = c.red) },
-                    onClick = {
-                        menuOpen = false
-                        viewModel.deleteAll()
-                    },
-                )
-            }
+            DnDropdownMenuItem(
+                label = strings.notificationsDeleteAll,
+                destructive = true,
+                onClick = {
+                    menuOpen = false
+                    viewModel.deleteAll()
+                },
+            )
         }
       Column(modifier = Modifier.fillMaxSize()) {
         val error = state.error
