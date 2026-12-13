@@ -37,6 +37,11 @@ class IosPushManager : PushManager {
             ?: return
         app.openURL(target, options = emptyMap<Any?, Any>(), completionHandler = null)
     }
+
+    override fun syncAppIconBadge(unseenCount: Int) {
+        UNUserNotificationCenter.currentNotificationCenter()
+            .setBadgeCount(unseenCount.coerceAtLeast(0).toLong(), withCompletionHandler = null)
+    }
 }
 
 /** Asks only while iOS has no decision on record; otherwise reports the recorded one. */

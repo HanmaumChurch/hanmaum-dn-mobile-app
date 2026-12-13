@@ -128,7 +128,11 @@ class HomeViewModel(
     fun loadUnseenCount() {
         viewModelScope.launch {
             notificationRepository.getUnseenCount()
-                .onSuccess { count -> _uiState.update { it.copy(unseenCount = count) } }
+                .onSuccess { count ->
+                    _uiState.update { it.copy(unseenCount = count) }
+                    // The icon keeps the number of the last push until the app lowers it.
+                    pushManager.syncAppIconBadge(count)
+                }
             // onFailure: keep the previous count; the badge is best-effort.
         }
     }

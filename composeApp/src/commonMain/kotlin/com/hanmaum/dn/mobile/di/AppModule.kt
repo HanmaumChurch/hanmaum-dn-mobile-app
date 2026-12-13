@@ -216,6 +216,6 @@ val appModule = module {
     single<NotificationRepository> { NotificationRepositoryImpl(get()) }
     single<PushPreferences> { PushPreferencesImpl(Settings()) }
     single { NotificationPermissionPrompt(get()) }
-    viewModel { NotificationListViewModel(get()) }
+    viewModel { NotificationListViewModel(get(), get()) }
     viewModel { NotificationSettingsViewModel(get(), get(), get()) }
 }
