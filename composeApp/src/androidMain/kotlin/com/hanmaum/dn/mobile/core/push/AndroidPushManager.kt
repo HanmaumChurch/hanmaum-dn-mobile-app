@@ -1,5 +1,6 @@
 package com.hanmaum.dn.mobile.core.push
 
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -38,5 +39,15 @@ class AndroidPushManager(private val context: Context) : PushManager {
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
         }
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    // The launcher badge counts what is in the shade. Only the push channel is cleared:
+    // the attendance reminder is not a notification of the list and stays.
+    override fun syncAppIconBadge(unseenCount: Int) {
+        if (unseenCount > 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.activeNotifications
+            .filter { it.notification.channelId == ANNOUNCEMENT_CHANNEL_ID }
+            .forEach { manager.cancel(it.tag, it.id) }
     }
 }
