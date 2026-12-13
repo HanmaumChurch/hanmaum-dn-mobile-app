@@ -42,11 +42,15 @@ private class FakeNotificationRepository : NotificationRepository {
     var deleteAllCalls = 0
     var failList = false
     var failDelete = false
+    var failMarkAllSeen = false
 
     override suspend fun getNotifications(page: Int) =
         if (failList) Result.failure(RuntimeException("boom")) else Result.success(pages.getValue(page))
     override suspend fun getUnseenCount() = Result.success(0)
-    override suspend fun markAllSeen(): Result<Unit> { markAllSeenCalls++; return Result.success(Unit) }
+    override suspend fun markAllSeen(): Result<Unit> {
+        markAllSeenCalls++
+        return if (failMarkAllSeen) Result.failure(RuntimeException("boom")) else Result.success(Unit)
+    }
     override suspend fun markRead(publicId: String): Result<Unit> { markReadIds += publicId; return Result.success(Unit) }
     override suspend fun markAllRead(): Result<Unit> { markAllReadCalls++; return Result.success(Unit) }
     override suspend fun delete(publicId: String): Result<Unit> =
@@ -83,6 +87,15 @@ class NotificationListViewModelTest {
         assertTrue(vm.uiState.value.hasNext)
         assertEquals(1, repo.markAllSeenCalls)
         assertEquals(listOf(0), push.badges)
+    }
+
+    @Test
+    fun `a failed mark-seen leaves the app icon alone`() = runTest(dispatcher) {
+        val repo = FakeNotificationRepository().apply { failMarkAllSeen = true }
+        val vm = NotificationListViewModel(repo, push)
+        vm.load(); advanceUntilIdle()
+        assertEquals(1, repo.markAllSeenCalls)
+        assertEquals(emptyList(), push.badges)
     }
 
     @Test
