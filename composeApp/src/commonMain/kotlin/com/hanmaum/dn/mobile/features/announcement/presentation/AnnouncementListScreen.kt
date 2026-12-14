@@ -37,7 +37,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.compose.SubcomposeAsyncImage
+import coil3.request.ImageRequest
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnChip
@@ -149,7 +151,7 @@ private fun NewsRow(item: Announcement, onClick: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AnnouncementImage(item.imageUrl, Modifier.size(92.dp), cornerRadius = 20.dp)
+            AnnouncementImage(item, Modifier.size(92.dp), cornerRadius = 20.dp)
 
             Column(
                 Modifier.weight(1f),
@@ -224,20 +226,38 @@ private fun NewsRow(item: Announcement, onClick: () -> Unit) {
  */
 @Composable
 internal fun AnnouncementImage(
-    imageUrl: String?,
+    item: Announcement,
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 20.dp,
     label: String? = null,
+    detail: Boolean = false,
 ) {
+    val imageUrl = item.coverUrl(detail)
     if (imageUrl == null) {
         DnImagePlaceholder(modifier, cornerRadius = cornerRadius, label = label)
         return
     }
     val shape = RoundedCornerShape(cornerRadius)
-    AsyncImage(
-        model = imageUrl,
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
+    val request = ImageRequest.Builder(LocalPlatformContext.current)
+        .data(imageUrl)
+        .apply {
+            item.coverCacheKey(detail)?.let {
+                memoryCacheKey(it)
+                diskCacheKey(it)
+            }
+        }
+        .build()
+    SubcomposeAsyncImage(
+        model = request,
+        contentDescription = label,
+        contentScale = if (detail) ContentScale.FillWidth else ContentScale.Crop,
+        error = {
+            DnImagePlaceholder(
+                if (detail) Modifier.fillMaxWidth().height(120.dp) else Modifier.fillMaxSize(),
+                cornerRadius = cornerRadius,
+                label = label,
+            )
+        },
         modifier = modifier
             .clip(shape)
             .background(DnTheme.colors.surface2, shape),
