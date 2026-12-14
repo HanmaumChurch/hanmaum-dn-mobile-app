@@ -26,6 +26,7 @@ import com.hanmaum.dn.mobile.core.domain.repository.ThemeRepository
 import com.hanmaum.dn.mobile.core.domain.repository.TokenStorage
 import com.hanmaum.dn.mobile.core.network.ConsentRequiredSignal
 import com.hanmaum.dn.mobile.core.network.createHttpClient
+import com.hanmaum.dn.mobile.core.push.NotificationPermissionPrompt
 import com.hanmaum.dn.mobile.core.push.PushPreferences
 import com.hanmaum.dn.mobile.core.push.PushPreferencesImpl
 import com.russhwolf.settings.Settings
@@ -69,6 +70,10 @@ import com.hanmaum.dn.mobile.features.ministry.data.repository.MinistryRepositor
 import com.hanmaum.dn.mobile.features.ministry.domain.repository.MinistryRepository
 import com.hanmaum.dn.mobile.features.ministry.presentation.detail.MinistryDetailViewModel
 import com.hanmaum.dn.mobile.features.ministry.presentation.list.MinistryListViewModel
+import com.hanmaum.dn.mobile.features.serve.data.repository.ServeRepositoryImpl
+import com.hanmaum.dn.mobile.features.serve.domain.repository.ServeRepository
+import com.hanmaum.dn.mobile.features.serve.presentation.detail.ServeDetailViewModel
+import com.hanmaum.dn.mobile.features.serve.presentation.list.ServeListViewModel
 import com.hanmaum.dn.mobile.features.training.data.repository.TrainingRepositoryImpl
 import com.hanmaum.dn.mobile.features.training.domain.repository.TrainingRepository
 import com.hanmaum.dn.mobile.features.training.presentation.detail.TrainingDetailViewModel
@@ -174,6 +179,11 @@ val appModule = module {
     viewModel { MyApplicationsViewModel(get()) }
     viewModel { (publicId: String) -> TrainingDetailViewModel(publicId, get()) }
 
+    // 단기 사역 (#327)
+    single<ServeRepository> { ServeRepositoryImpl(get()) }
+    viewModel { ServeListViewModel(get(), get()) }
+    viewModel { (publicId: String) -> ServeDetailViewModel(publicId, get(), get()) }
+
     // Attendance
     single<AttendanceRepository> { AttendanceRepositoryImpl(get()) }
     viewModel { AttendanceViewModel(get(), get(), get(), get(), get()) }
@@ -208,6 +218,7 @@ val appModule = module {
     // Notification
     single<NotificationRepository> { NotificationRepositoryImpl(get()) }
     single<PushPreferences> { PushPreferencesImpl(Settings()) }
-    viewModel { NotificationListViewModel(get()) }
-    viewModel { NotificationSettingsViewModel(get()) }
+    single { NotificationPermissionPrompt(get()) }
+    viewModel { NotificationListViewModel(get(), get()) }
+    viewModel { NotificationSettingsViewModel(get(), get(), get()) }
 }

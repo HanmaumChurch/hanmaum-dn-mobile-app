@@ -3,8 +3,10 @@ package com.hanmaum.dn.mobile.core.presentation.components
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -62,6 +64,11 @@ fun DnGlassIconButton(
 /**
  * Top bar: back on the left, title centred, one action on the right.
  * Present on every screen except Home, which has its own greeting header.
+ *
+ * Pass [menu] when the action opens an overflow menu. It is anchored to the
+ * action button, so it drops right under it, right-aligned. Don't place a
+ * menu next to the bar yourself: it would anchor to the whole bar and open at
+ * the left edge.
  */
 @Composable
 fun DnTopBar(
@@ -71,6 +78,9 @@ fun DnTopBar(
     actionIcon: ImageVector? = DnIcons.More,
     actionDescription: String? = null,
     onAction: (() -> Unit)? = null,
+    menuExpanded: Boolean = false,
+    onMenuDismiss: () -> Unit = {},
+    menu: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val strings = LocalStrings.current
     Row(
@@ -91,7 +101,12 @@ fun DnTopBar(
             color = DnTheme.colors.textPrimary,
         )
         if (actionIcon != null && onAction != null) {
-            DnGlassIconButton(actionIcon, actionDescription, onAction)
+            Box {
+                DnGlassIconButton(actionIcon, actionDescription, onAction)
+                if (menu != null) {
+                    DnDropdownMenu(expanded = menuExpanded, onDismissRequest = onMenuDismiss, content = menu)
+                }
+            }
         } else {
             Box(Modifier.size(44.dp))
         }
@@ -272,13 +287,16 @@ fun DnTintedButton(
     shape: androidx.compose.ui.graphics.Shape = DnPillShape,
     showBorder: Boolean = true,
     iconSize: androidx.compose.ui.unit.Dp = 20.dp,
+    /** Differs from [tint] on the neutral secondary button. */
+    borderColor: Color = tint,
+    contentPadding: PaddingValues = PaddingValues(vertical = 16.dp, horizontal = 24.dp),
 ) {
     Row(
         modifier
             .dnPressable(enabled = enabled, shape = shape, onClick = onClick)
             .background(container, shape)
-            .then(if (showBorder) Modifier.border(1.dp, tint, shape) else Modifier)
-            .padding(vertical = 16.dp, horizontal = 24.dp),
+            .then(if (showBorder) Modifier.border(1.dp, borderColor, shape) else Modifier)
+            .padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {

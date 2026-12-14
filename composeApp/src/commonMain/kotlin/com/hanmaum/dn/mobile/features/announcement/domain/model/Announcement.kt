@@ -17,7 +17,17 @@ data class Announcement(
     val location: String? = null,
     val contact: String? = null,
     val tags: List<String> = emptyList(),
+    val thumbnailUrl: String? = null,
+    val imageVersion: String? = null,
 ) {
+    fun coverUrl(detail: Boolean): String? =
+        if (detail) imageUrl else thumbnailUrl ?: imageUrl
+
+    fun coverCacheKey(detail: Boolean): String? = imageVersion?.let {
+        val variant = if (detail || thumbnailUrl == null) "full" else "thumbnail"
+        "announcement/$id/$it/$variant"
+    }
+
     fun getAnnouncementCategoryColor(): Long {
         return when(category) {
             "MINISTRY" -> 0xFFE65100 // Orange

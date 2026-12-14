@@ -39,6 +39,9 @@ fun DnErrorState(
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
     onGoHome: (() -> Unit)? = null,
+    /** A screen with approved wording of its own passes it; the rest keep the app-wide text. */
+    title: String? = null,
+    body: String? = null,
 ) {
     val c = DnTheme.colors
     val strings = LocalStrings.current
@@ -62,14 +65,14 @@ fun DnErrorState(
 
         Spacer(Modifier.height(24.dp))
         Text(
-            strings.errorTitle,
+            title ?: strings.errorTitle,
             style = DnTheme.typography.titleLg,
             color = c.textPrimary,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            strings.errorBody,
+            body ?: strings.errorBody,
             style = DnTheme.typography.body,
             color = c.textSecondary,
             textAlign = TextAlign.Center,

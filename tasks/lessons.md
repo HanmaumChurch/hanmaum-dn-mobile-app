@@ -404,3 +404,30 @@ Ziel passen. Konkrete Fundstellen und lesende Nachprüfungen im Runbook nennen.
 
 - **Mistake:** `loadProfile()` setzte „Ergebnis unklar“ auf `Idle`, behielt aber die Vorschau: Das lokale Bild lag mit „noch nicht gespeichert“ über dem Server-Avatar. Der Vergleich „hat sich etwas geändert“ nutzte außerdem die angezeigte Version, die sich während des offenen Zustands weiterbewegen kann.
 - **Rule:** Jeder Weg, der einen Zwischenzustand (`Uncertain`) auflöst, geht durch dieselbe Funktion, die auch die Begleitdaten (Vorschau, temporäre Datei) auflöst. Den Ausgangswert für den Vergleich beim Start der Aktion merken, nicht später aus dem State lesen.
+
+## Eine widerlegte Zahl nicht als aktuell zeigen
+
+**PR #348, Review Punkt 4.** Nach der Ablehnung „voll" und fehlgeschlagenem
+Neuladen stand die alte Zahl (11/12) neben 마감. Widerspricht der Server den
+geladenen Daten, gelten abgeleitete Werte erst nach einem erfolgreichen Neuladen
+wieder; ein Test prüft den **angezeigten** Wert, nicht nur den Zustand.
+
+## `ui`-Tickets nicht ohne Figma-Zugriff bauen
+
+**PR #348.** Ohne Figma-MCP entstand die UI aus vorhandenen Komponenten und
+selbst formulierten Texten und wich in Aufbau, Zuständen und Texten von den
+abgenommenen Frames ab. Fehlt der Zugriff, das **vor dem PR** im Ticket melden;
+Layout und Texte nicht nachempfinden.
+
+## Optimistic Updates: Erfolg und Fehler nach derselben Regel
+
+**PR #358, Review Punkt 2.** Bei mehreren laufenden Speichervorgängen fasste der
+Erfolgszweig die UI erst nach dem letzten an, der Fehlerzweig sofort. Ein früher
+Fehler ließ den Schalter springen und die Fehlerzeile trotz gespeichertem Wert
+stehen. Nur der letzte Vorgang der Warteschlange setzt Wert und Fehler; ein Test
+prüft auch den Zwischenstand.
+
+### Übersetzungen für Bildzustände (#350)
+
+- **Mistake**: Ein Default-Getter mit Sprachabfrage verdeckte fehlende Übersetzungen und enthielt eine nicht auswählbare Sprache.
+- **Rule**: Neue Texte als Pflichtfeld in AppStrings deklarieren, in jeder unterstützten Sprache implementieren und im Vollständigkeitstest prüfen.

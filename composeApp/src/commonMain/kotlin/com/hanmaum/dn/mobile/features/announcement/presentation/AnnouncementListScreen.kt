@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,7 +38,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.compose.SubcomposeAsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnChip
@@ -47,6 +51,7 @@ import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnScrollEdge
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
+import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
 import com.hanmaum.dn.mobile.core.presentation.theme.DnCardShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
@@ -149,7 +154,7 @@ private fun NewsRow(item: Announcement, onClick: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AnnouncementImage(item.imageUrl, Modifier.size(92.dp), cornerRadius = 20.dp)
+            AnnouncementImage(item, Modifier.size(92.dp), cornerRadius = 20.dp)
 
             Column(
                 Modifier.weight(1f),
@@ -224,22 +229,69 @@ private fun NewsRow(item: Announcement, onClick: () -> Unit) {
  */
 @Composable
 internal fun AnnouncementImage(
-    imageUrl: String?,
+    item: Announcement,
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 20.dp,
     label: String? = null,
+    detail: Boolean = false,
 ) {
+    val imageUrl = item.coverUrl(detail)
     if (imageUrl == null) {
         DnImagePlaceholder(modifier, cornerRadius = cornerRadius, label = label)
         return
     }
     val shape = RoundedCornerShape(cornerRadius)
-    AsyncImage(
-        model = imageUrl,
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
+    val request = ImageRequest.Builder(LocalPlatformContext.current)
+        .data(imageUrl)
+        .crossfade(180)
+        .apply {
+            item.coverCacheKey(detail)?.let {
+                memoryCacheKey(it)
+                diskCacheKey(it)
+            }
+        }
+        .build()
+    SubcomposeAsyncImage(
+        model = request,
+        contentDescription = label,
+        contentScale = if (detail) ContentScale.FillWidth else ContentScale.Crop,
+        loading = { AnnouncementImageState(detail, failed = false, showLabel = false) },
+        error = { AnnouncementImageState(detail, failed = true, showLabel = label != null) },
         modifier = modifier
             .clip(shape)
             .background(DnTheme.colors.surface2, shape),
     )
+}
+
+internal val AnnouncementImageStripHeight = 120.dp
+
+/** HDN-350: the parent supplies the clip and surface. Only a missing URL uses a dashed border. */
+@Composable
+private fun AnnouncementImageState(detail: Boolean, failed: Boolean, showLabel: Boolean) {
+    val size = when {
+        !detail -> Modifier.fillMaxSize()
+        failed -> Modifier.fillMaxWidth().height(AnnouncementImageStripHeight)
+        else -> Modifier.fillMaxWidth().aspectRatio(4f / 3f)
+    }
+    Box(size, contentAlignment = Alignment.Center) {
+        if (failed) {
+            val message = LocalStrings.current.announcementImageUnavailable
+            val color = DnTheme.colors.textSecondary
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = DnIcons.Image,
+                    contentDescription = if (showLabel) null else message,
+                    tint = color,
+                    modifier = Modifier.size(AppSpacing.lg),
+                )
+                if (showLabel) {
+                    Text(message, style = DnTheme.typography.caption, color = color)
+                }
+            }
+        }
+    }
 }

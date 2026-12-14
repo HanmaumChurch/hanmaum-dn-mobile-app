@@ -39,6 +39,7 @@ import com.hanmaum.dn.mobile.core.i18n.ProvideAppLanguage
 import com.hanmaum.dn.mobile.core.navigation.*
 import com.hanmaum.dn.mobile.core.notification.NotificationDestination
 import com.hanmaum.dn.mobile.core.notification.NotificationRouter
+import com.hanmaum.dn.mobile.core.push.StartupNotificationPermission
 import com.hanmaum.dn.mobile.core.presentation.components.BottomNavBar
 import com.hanmaum.dn.mobile.features.events.presentation.EventRsvpHost
 import com.hanmaum.dn.mobile.features.pending.screen.RejectedScreen
@@ -64,6 +65,7 @@ import com.hanmaum.dn.mobile.features.login.presentation.RegisterScreen
 import com.hanmaum.dn.mobile.features.login.screen.LoginScreen
 import com.hanmaum.dn.mobile.features.ministry.presentation.detail.MinistryDetailScreen
 import com.hanmaum.dn.mobile.features.ministry.presentation.list.ParticipationScreen
+import com.hanmaum.dn.mobile.features.serve.presentation.detail.ServeDetailScreen
 import com.hanmaum.dn.mobile.features.training.presentation.detail.NurtureDetailScreen
 import com.hanmaum.dn.mobile.features.training.presentation.myapplications.MyApplicationsScreen
 import com.hanmaum.dn.mobile.features.pending.screen.PendingScreen
@@ -80,6 +82,10 @@ fun App() {
         // from the app it replaced (#225).
         val installationGuard = koinInject<InstallationGuard>()
         remember { installationGuard.enforce() }
+
+        // The one place the notification dialog is asked from, once per installation and
+        // outside language selection, login and navigation, so no screen asks again (#338).
+        StartupNotificationPermission()
 
         val languageViewModel = koinViewModel<LanguageViewModel>()
         val languageState by languageViewModel.uiState.collectAsState()
@@ -274,9 +280,6 @@ fun App() {
                             onNurtureClick = {
                                 navController.navigate(ParticipationRoute(ParticipationRoute.TAB_NURTURE))
                             },
-                            onServeClick = {
-                                navController.navigate(ParticipationRoute(ParticipationRoute.TAB_SERVE))
-                            },
                             onAttendanceClick = { navController.navigate(AttendanceRoute) },
                             onCommunityClick = { navController.navigate(CommunityRoute) },
                             onBulletinClick = { navController.navigate(BulletinRoute) },
@@ -371,11 +374,30 @@ fun App() {
                         ParticipationScreen(
                             initialTab = route.tab,
                             onBackClick = { navController.popBackStack() },
-                            onMinistryClick = { publicId ->
-                                navController.navigate(MinistryDetailRoute(publicId = publicId))
+                            onServeClick = { publicId ->
+                                navController.navigate(ServeDetailRoute(publicId = publicId))
                             },
                             onNurtureClick = { publicId ->
                                 navController.navigate(NurtureDetailRoute(publicId = publicId))
+                            },
+                            // popUpTo(0): a PENDING member has no Home to go back to.
+                            onNavigateToPending = {
+                                navController.navigate(PendingRoute) {
+                                    popUpTo(0) { inclusive = true }
+                                }
+                            },
+                        )
+                    }
+
+                    consentProtectedComposable<ServeDetailRoute>(consentViewModel, onConsentSignedOut) { backStackEntry ->
+                        val route: ServeDetailRoute = backStackEntry.toRoute()
+                        ServeDetailScreen(
+                            publicId = route.publicId,
+                            onBackClick = { navController.popBackStack() },
+                            onNavigateToPending = {
+                                navController.navigate(PendingRoute) {
+                                    popUpTo(0) { inclusive = true }
+                                }
                             },
                         )
                     }

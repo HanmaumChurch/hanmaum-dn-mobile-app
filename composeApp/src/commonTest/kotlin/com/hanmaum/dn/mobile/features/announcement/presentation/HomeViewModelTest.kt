@@ -96,10 +96,12 @@ private class FakeVerseRepository(
 }
 
 private class FakePushManager(private val token: String?) : PushManager {
+    val badges = mutableListOf<Int>()
     override val platform: String = "ANDROID"
     override suspend fun currentToken(): String? = token
-    override fun isPermissionGranted(): Boolean = true
-    override suspend fun requestPermission(): Boolean = true
+    override suspend fun isPermissionGranted(): Boolean = true
+    override suspend fun openNotificationSettings() = Unit
+    override fun syncAppIconBadge(unseenCount: Int) { badges += unseenCount }
 }
 
 class HomeViewModelTest {
@@ -130,10 +132,21 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `the app icon follows the unseen count`() = runTest(dispatcher) {
+        val push = FakePushManager(token = null)
+        val notifications = FakeNotificationRepository(unseen = 0)
+        val vm = vm(notifications = notifications, push = push)
+        vm.loadUnseenCount(); advanceUntilIdle()
+        assertEquals(listOf(0), push.badges)
+    }
+
+    @Test
     fun `unseen count failure keeps zero`() = runTest(dispatcher) {
-        val vm = vm(notifications = FakeNotificationRepository(failCount = true))
+        val push = FakePushManager(token = null)
+        val vm = vm(notifications = FakeNotificationRepository(failCount = true), push = push)
         vm.loadAnnouncements(); advanceUntilIdle()
         assertEquals(0, vm.uiState.value.unseenCount)
+        assertEquals(emptyList(), push.badges)
     }
 
     @Test
