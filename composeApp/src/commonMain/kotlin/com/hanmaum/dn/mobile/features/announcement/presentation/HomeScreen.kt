@@ -366,7 +366,7 @@ private fun NewsCarousel(
                     item,
                     Modifier
                         .fillMaxWidth()
-                        .height(120.dp),
+                        .height(AnnouncementImageStripHeight),
                     cornerRadius = 18.dp,
                     label = strings.imageDescription,
                 )

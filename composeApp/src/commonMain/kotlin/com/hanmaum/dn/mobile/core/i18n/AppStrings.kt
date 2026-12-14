@@ -62,6 +62,12 @@ interface AppStrings {
     val churchOffice: String
     val authorAdmin: String
     val imageDescription: String
+    val announcementImageUnavailable: String
+        get() = when (languageTag.substringBefore('-')) {
+            "ko" -> "이미지를 불러올 수 없음"
+            "de" -> "Bild konnte nicht geladen werden"
+            else -> "Image could not be loaded"
+        }
     val nextService: String
     val nothingScheduled: String
     val attendanceThisMonth: String

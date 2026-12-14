@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnChip
@@ -240,6 +242,7 @@ internal fun AnnouncementImage(
     val shape = RoundedCornerShape(cornerRadius)
     val request = ImageRequest.Builder(LocalPlatformContext.current)
         .data(imageUrl)
+        .crossfade(180)
         .apply {
             item.coverCacheKey(detail)?.let {
                 memoryCacheKey(it)
@@ -251,15 +254,43 @@ internal fun AnnouncementImage(
         model = request,
         contentDescription = label,
         contentScale = if (detail) ContentScale.FillWidth else ContentScale.Crop,
-        error = {
-            DnImagePlaceholder(
-                if (detail) Modifier.fillMaxWidth().height(120.dp) else Modifier.fillMaxSize(),
-                cornerRadius = cornerRadius,
-                label = label,
-            )
-        },
+        loading = { AnnouncementImageState(detail, failed = false, showLabel = false) },
+        error = { AnnouncementImageState(detail, failed = true, showLabel = label != null) },
         modifier = modifier
             .clip(shape)
             .background(DnTheme.colors.surface2, shape),
     )
+}
+
+internal val AnnouncementImageStripHeight = 120.dp
+
+/** HDN-350: the parent supplies the clip and surface. Only a missing URL uses a dashed border. */
+@Composable
+private fun AnnouncementImageState(detail: Boolean, failed: Boolean, showLabel: Boolean) {
+    val size = when {
+        !detail -> Modifier.fillMaxSize()
+        failed -> Modifier.fillMaxWidth().height(AnnouncementImageStripHeight)
+        else -> Modifier.fillMaxWidth().aspectRatio(4f / 3f)
+    }
+    Box(size, contentAlignment = Alignment.Center) {
+        if (failed) {
+            val message = LocalStrings.current.announcementImageUnavailable
+            val color = DnTheme.colors.textSecondary
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = DnIcons.Image,
+                    contentDescription = if (showLabel) null else message,
+                    tint = color,
+                    modifier = Modifier.size(24.dp),
+                )
+                if (showLabel) {
+                    Text(message, style = DnTheme.typography.caption, color = color)
+                }
+            }
+        }
+    }
 }

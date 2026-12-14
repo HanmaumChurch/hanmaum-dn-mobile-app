@@ -7,6 +7,12 @@ import kotlin.test.assertTrue
 class AppStringsTest {
 
     @Test
+    fun localizedImageFailure() {
+        assertEquals("이미지를 불러올 수 없음", KoStrings.announcementImageUnavailable)
+        assertEquals("Image could not be loaded", EnStrings.announcementImageUnavailable)
+    }
+
+    @Test
     fun `EnStrings has non-blank values for all keys`() {
         val s = EnStrings
         assertTrue(s.retry.isNotBlank())
