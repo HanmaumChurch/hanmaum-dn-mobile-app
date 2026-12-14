@@ -15,6 +15,7 @@ class AppStringsTest {
     @Test
     fun `EnStrings has non-blank values for all keys`() {
         val s = EnStrings
+        assertTrue(s.announcementImageUnavailable.isNotBlank())
         assertTrue(s.retry.isNotBlank())
         assertTrue(s.save.isNotBlank())
         assertTrue(s.cancel.isNotBlank())
@@ -33,6 +34,7 @@ class AppStringsTest {
     @Test
     fun `KoStrings has non-blank values for all keys`() {
         val s = KoStrings
+        assertTrue(s.announcementImageUnavailable.isNotBlank())
         assertTrue(s.retry.isNotBlank())
         assertTrue(s.save.isNotBlank())
         assertTrue(s.back.isNotBlank())

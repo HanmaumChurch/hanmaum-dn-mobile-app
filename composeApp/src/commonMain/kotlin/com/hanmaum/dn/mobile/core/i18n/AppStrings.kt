@@ -63,11 +63,6 @@ interface AppStrings {
     val authorAdmin: String
     val imageDescription: String
     val announcementImageUnavailable: String
-        get() = when (languageTag.substringBefore('-')) {
-            "ko" -> "이미지를 불러올 수 없음"
-            "de" -> "Bild konnte nicht geladen werden"
-            else -> "Image could not be loaded"
-        }
     val nextService: String
     val nothingScheduled: String
     val attendanceThisMonth: String
@@ -717,6 +712,7 @@ object EnStrings : AppStrings {
     override val churchOffice = "Church office"
     override val authorAdmin = "Administrator"
     override val imageDescription = "Image"
+    override val announcementImageUnavailable = "Image could not be loaded"
     override val nextService = "Next service"
     override val nothingScheduled = "Not scheduled"
     override val attendanceThisMonth = "Attendance this month"
@@ -1260,6 +1256,7 @@ object KoStrings : AppStrings {
     override val churchOffice = "교회 사무실"
     override val authorAdmin = "관리자"
     override val imageDescription = "이미지"
+    override val announcementImageUnavailable = "이미지를 불러올 수 없음"
     override val nextService = "다음 예배"
     override val nothingScheduled = "예정 없음"
     override val attendanceThisMonth = "이번 달 출석"

@@ -51,6 +51,7 @@ import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnScrollEdge
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
+import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
 import com.hanmaum.dn.mobile.core.presentation.theme.DnCardShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
@@ -278,14 +279,14 @@ private fun AnnouncementImageState(detail: Boolean, failed: Boolean, showLabel: 
             val color = DnTheme.colors.textSecondary
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     imageVector = DnIcons.Image,
                     contentDescription = if (showLabel) null else message,
                     tint = color,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(AppSpacing.lg),
                 )
                 if (showLabel) {
                     Text(message, style = DnTheme.typography.caption, color = color)
