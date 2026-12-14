@@ -2,6 +2,7 @@ package com.hanmaum.dn.mobile.features.serve
 
 import com.hanmaum.dn.mobile.core.domain.model.MemberStatus
 import com.hanmaum.dn.mobile.features.member.data.model.MemberResponse
+import com.hanmaum.dn.mobile.features.member.domain.model.PreparedProfileImage
 import com.hanmaum.dn.mobile.features.member.domain.repository.MemberRepository
 import com.hanmaum.dn.mobile.features.serve.domain.model.RegisterResult
 import com.hanmaum.dn.mobile.features.serve.domain.model.ServeCategory
@@ -93,8 +94,15 @@ class FakeMembers : MemberRepository {
     }
 
     override suspend fun updateMyProfile(
-        phoneNumber: String?, profileImageUrl: String?, birthDate: String?,
+        phoneNumber: String?, birthDate: String?,
         street: String?, houseNumber: String?, zipCode: String?, city: String?,
         identityStatus: String?, workOrSchool: String?,
     ): Result<MemberResponse> = getMyProfile()
+
+    override suspend fun uploadProfileImage(
+        image: PreparedProfileImage,
+        onProgress: (sent: Long, total: Long?) -> Unit,
+    ): Result<MemberResponse> = getMyProfile()
+
+    override suspend fun deleteProfileImage(): Result<MemberResponse> = getMyProfile()
 }
