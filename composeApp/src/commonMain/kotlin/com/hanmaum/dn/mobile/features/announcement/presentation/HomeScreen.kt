@@ -363,10 +363,10 @@ private fun NewsCarousel(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 AnnouncementImage(
-                    item.imageUrl,
+                    item,
                     Modifier
                         .fillMaxWidth()
-                        .height(120.dp),
+                        .height(AnnouncementImageStripHeight),
                     cornerRadius = 18.dp,
                     label = strings.imageDescription,
                 )

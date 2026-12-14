@@ -404,3 +404,8 @@ Erfolgszweig die UI erst nach dem letzten an, der Fehlerzweig sofort. Ein frühe
 Fehler ließ den Schalter springen und die Fehlerzeile trotz gespeichertem Wert
 stehen. Nur der letzte Vorgang der Warteschlange setzt Wert und Fehler; ein Test
 prüft auch den Zwischenstand.
+
+### Übersetzungen für Bildzustände (#350)
+
+- **Mistake**: Ein Default-Getter mit Sprachabfrage verdeckte fehlende Übersetzungen und enthielt eine nicht auswählbare Sprache.
+- **Rule**: Neue Texte als Pflichtfeld in AppStrings deklarieren, in jeder unterstützten Sprache implementieren und im Vollständigkeitstest prüfen.

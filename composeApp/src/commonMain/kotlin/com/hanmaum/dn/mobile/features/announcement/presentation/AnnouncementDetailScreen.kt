@@ -137,6 +137,10 @@ fun AnnouncementDetailScreen(
                         )
                         Spacer(Modifier.height(20.dp))
 
+                        if (item.imageUrl != null) {
+                            AnnouncementImage(item, Modifier.fillMaxWidth(), detail = true, label = strings.imageDescription)
+                            Spacer(Modifier.height(20.dp))
+                        }
                         Text(item.body, style = DnTheme.typography.body, color = c.textSecondary)
 
                         val facts = item.keyFacts(strings)
