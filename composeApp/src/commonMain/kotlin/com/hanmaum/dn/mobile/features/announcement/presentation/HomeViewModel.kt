@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 
 data class HomeUiState(
     val isLoading: Boolean = false,
@@ -32,6 +33,7 @@ data class HomeUiState(
     val error: String? = null,
     val unseenCount: Int = 0,
     /** Greeting name in the header; null until the profile call returns. */
+    val avatar: com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar? = null,
     val memberName: String? = null,
     /**
      * Today's passage, or null when there is none to show — no plan entry for
@@ -137,11 +139,22 @@ class HomeViewModel(
         }
     }
 
-    private fun loadMember() {
-        viewModelScope.launch {
-            memberRepository.getMyProfile()
-                .onSuccess { member -> _uiState.update { it.copy(memberName = "${member.lastName} ${member.firstName}") } }
-            // onFailure: the header simply greets without a name.
+    private var memberLoad: kotlinx.coroutines.Job? = null
+
+    fun clearMember() {
+        memberLoad?.cancel()
+        _uiState.update { it.copy(memberName = null, avatar = null) }
+    }
+
+    fun loadMember() {
+        clearMember()
+        memberLoad = viewModelScope.launch {
+            val member = memberRepository.getMyProfile().getOrNull() ?: return@launch
+            if (!kotlinx.coroutines.currentCoroutineContext().isActive) return@launch
+            val avatar = member.profileImageUrl?.let {
+                com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar(member.publicId, member.profileImageVersion, it)
+            }
+            _uiState.update { it.copy(memberName = "${member.lastName} ${member.firstName}", avatar = avatar) }
         }
     }
 
@@ -255,7 +268,6 @@ class HomeViewModel(
     fun loadAnnouncements() {
         registerTokenIfNeeded()
         loadUnseenCount()
-        loadMember()
         loadVerses()
         loadVerseRecords()
         viewModelScope.launch {

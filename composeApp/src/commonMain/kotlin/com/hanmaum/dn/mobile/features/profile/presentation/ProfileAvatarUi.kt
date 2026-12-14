@@ -70,6 +70,7 @@ internal fun ProfileAvatarImage(
     onLoadFailed: (ProfileAvatar, Int?) -> Unit,
     modifier: Modifier = Modifier,
     dimmed: Boolean = false,
+    description: String? = null,
 ) {
     val c = DnTheme.colors
     val strings = LocalStrings.current
@@ -81,7 +82,7 @@ internal fun ProfileAvatarImage(
             .background(c.surface2)
             .border(1.5.dp, c.strokeStrong, DnPillShape)
             .semantics {
-                contentDescription = if (avatar != null || preview != null) strings.profilePhoto else strings.profilePhotoNone
+                contentDescription = description ?: if (avatar != null || preview != null) strings.profilePhoto else strings.profilePhotoNone
             },
         contentAlignment = Alignment.Center,
     ) {

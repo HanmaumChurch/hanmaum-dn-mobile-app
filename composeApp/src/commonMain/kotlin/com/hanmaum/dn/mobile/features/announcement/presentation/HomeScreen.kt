@@ -111,7 +111,8 @@ fun HomeScreen(
     // be re-read on the way back — otherwise Home keeps showing a stale count.
     LifecycleResumeEffect(Unit) {
         viewModel.loadUnseenCount()
-        onPauseOrDispose { }
+        viewModel.loadMember()
+        onPauseOrDispose { viewModel.clearMember() }
     }
 
     val attendanceViewModel: AttendanceViewModel = koinViewModel()
@@ -138,6 +139,7 @@ fun HomeScreen(
         ) {
             HomeHeader(
                 memberName = state.memberName,
+                avatar = state.avatar,
                 onProfileClick = onProfileClick,
                 onNotificationsClick = onNotificationsClick,
                 unseenCount = state.unseenCount,
@@ -231,6 +233,7 @@ fun HomeScreen(
 
 @Composable
 private fun HomeHeader(
+    avatar: com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar?,
     memberName: String?,
     onProfileClick: () -> Unit,
     onNotificationsClick: () -> Unit,
@@ -246,16 +249,16 @@ private fun HomeHeader(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // the avatar is how you reach the profile now that it left the dock
-        Box(
-            Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(percent = 50))
-                .background(c.surface2)
-                .border(1.5.dp, c.strokeStrong, RoundedCornerShape(percent = 50))
-                .clickable(onClick = onProfileClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(DnIcons.User, strings.navProfile, tint = c.textPrimary, modifier = Modifier.size(22.dp))
+        androidx.compose.runtime.key(avatar?.cacheKey) {
+            com.hanmaum.dn.mobile.features.profile.presentation.ProfileAvatarImage(
+                avatar = avatar,
+                preview = null,
+                loader = org.koin.compose.koinInject(),
+                size = 44.dp,
+                description = strings.navProfile,
+                onLoadFailed = { _, _ -> },
+                modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickable(onClick = onProfileClick),
+            )
         }
 
         Column(Modifier.weight(1f)) {
