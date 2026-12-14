@@ -477,7 +477,13 @@ class ProfileViewModelTest {
         val viewModel = avatarVm(repo)
         viewModel.loadProfile(); advanceUntilIdle()
 
-        viewModel.pickAvatar(FakePicker { ProfileImagePick.Cancelled }); advanceUntilIdle()
+        var calls = 0
+        val picker = FakePicker { calls++; ProfileImagePick.Cancelled }
+        repeat(3) {
+            viewModel.pickAvatar(picker)
+            advanceUntilIdle()
+        }
+        assertEquals(3, calls)
 
         val state = success(viewModel)
         assertEquals(AvatarActivity.Idle, state.avatarActivity)

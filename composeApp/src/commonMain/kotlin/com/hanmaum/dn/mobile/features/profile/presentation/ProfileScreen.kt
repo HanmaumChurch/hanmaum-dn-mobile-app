@@ -394,11 +394,20 @@ private fun ProfileEditContent(
         )
     }
     var showPhotoSheet by rememberSaveable { mutableStateOf(false) }
+    var pickAfterDismiss by remember { mutableStateOf(false) }
+    if (pickAfterDismiss && !showPhotoSheet) {
+        LaunchedEffect(picker) {
+            // Let Compose dispose the modal window before presenting the native picker.
+            androidx.compose.runtime.withFrameNanos { }
+            pickAfterDismiss = false
+            viewModel.pickAvatar(picker)
+        }
+    }
     if (showPhotoSheet) {
         AvatarActionSheet(
             onChoose = {
                 showPhotoSheet = false
-                viewModel.pickAvatar(picker)
+                pickAfterDismiss = true
             },
             onRemove = {
                 showPhotoSheet = false

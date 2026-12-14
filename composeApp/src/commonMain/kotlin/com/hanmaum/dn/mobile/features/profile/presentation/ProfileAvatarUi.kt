@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import kotlinx.coroutines.launch
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -339,14 +340,21 @@ internal fun AvatarActionSheet(
 ) {
     val c = DnTheme.colors
     val strings = LocalStrings.current
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.surface) {
+    val sheet = androidx.compose.material3.rememberModalBottomSheetState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = c.surface) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 26.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(strings.profilePhoto, style = DnTheme.typography.title, color = c.textPrimary)
             Spacer(Modifier.height(8.dp))
-            SheetAction(DnIcons.Image, strings.profilePhotoChoose, c.textPrimary, onChoose)
+            SheetAction(DnIcons.Image, strings.profilePhotoChoose, c.textPrimary) {
+                scope.launch {
+                    sheet.hide()
+                    if (!sheet.isVisible) onChoose()
+                }
+            }
             SheetAction(DnIcons.Trash, strings.profilePhotoRemove, c.red, onRemove)
             SheetAction(DnIcons.X, strings.cancel, c.textSecondary, onDismiss)
         }
