@@ -18,7 +18,12 @@ import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.get
 import io.ktor.client.request.patch
+import com.hanmaum.dn.mobile.features.profile.domain.CropSquare
+import com.hanmaum.dn.mobile.features.profile.domain.ProfileDraftRepository
+import io.ktor.client.request.parameter
+import io.ktor.client.request.post
 import io.ktor.client.request.put
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
@@ -32,7 +37,7 @@ private const val PROFILE_IMAGE_PATH = "members/me/profile-image"
 
 class MemberRepositoryImpl(
     private val client: HttpClient
-) : MemberRepository {
+) : MemberRepository, ProfileDraftRepository {
 
     override suspend fun getMyProfile(): Result<MemberResponse> {
         return try {
@@ -95,26 +100,53 @@ class MemberRepositoryImpl(
         image: PreparedProfileImage,
         onProgress: (sent: Long, total: Long?) -> Unit,
     ): Result<MemberResponse> = profileImageCall {
-        client.put(PROFILE_IMAGE_PATH) {
-            // Ktor writes the multipart Content-Type with its boundary itself.
-            // The provider re-opens the file on every write, so a 401 replay
-            // after a token refresh sends the whole image again.
-            setBody(
-                MultiPartFormDataContent(
-                    formData {
-                        append(
-                            "file",
-                            InputProvider(image.byteLength) { image.open() },
-                            Headers.build {
-                                append(HttpHeaders.ContentType, ContentType.Image.JPEG.toString())
-                                append(HttpHeaders.ContentDisposition, "filename=\"profile.jpg\"")
-                            },
-                        )
-                    },
-                ),
-            )
-            onUpload { sent, total -> onProgress(sent, total) }
+        client.put(PROFILE_IMAGE_PATH) { photoBody(image, onProgress) }
+    }
+
+    @OptIn(kotlin.uuid.ExperimentalUuidApi::class)
+    override suspend fun create(image: PreparedProfileImage, progress: (Long, Long?) -> Unit): Result<String> =
+        profileImageCall<String> {
+            client.post("$PROFILE_IMAGE_PATH/drafts") { photoBody(image, progress) }
+        }.mapCatching { id -> kotlin.uuid.Uuid.parse(id).toString() }
+
+    override suspend fun confirm(id: String, square: CropSquare): Result<MemberResponse> =
+        profileImageCall {
+            client.put("$PROFILE_IMAGE_PATH/drafts/$id") {
+                parameter("left", square.left)
+                parameter("top", square.top)
+                parameter("size", square.size)
+            }
         }
+
+    override suspend fun discard(id: String): Result<Unit> = try {
+        val response = client.delete("$PROFILE_IMAGE_PATH/drafts/$id")
+        if (response.status == HttpStatusCode.NoContent) Result.success(Unit)
+        else failure(profileImageFailure(response.status.value, null))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        failure(ProfileImageFailure.NETWORK)
+    }
+
+    private fun HttpRequestBuilder.photoBody(image: PreparedProfileImage, onProgress: (Long, Long?) -> Unit) {
+        // Ktor writes the multipart Content-Type with its boundary itself.
+        // The provider re-opens the file on every write, so a 401 replay
+        // after a token refresh sends the whole image again.
+        setBody(
+            MultiPartFormDataContent(
+                formData {
+                    append(
+                        "file",
+                        InputProvider(image.byteLength) { image.open() },
+                        Headers.build {
+                            append(HttpHeaders.ContentType, ContentType.Image.JPEG.toString())
+                            append(HttpHeaders.ContentDisposition, "filename=\"profile.jpg\"")
+                        },
+                    )
+                },
+            ),
+        )
+        onUpload { sent, total -> onProgress(sent, total) }
     }
 
     override suspend fun deleteProfileImage(): Result<MemberResponse> =
@@ -125,7 +157,7 @@ class MemberRepositoryImpl(
      * `success == true` and a body. Nothing is logged — a stack trace or a
      * server message could carry a signed URL.
      */
-    private suspend fun profileImageCall(send: suspend () -> HttpResponse): Result<MemberResponse> {
+    private suspend inline fun <reified T : Any> profileImageCall(send: () -> HttpResponse): Result<T> {
         val response = try {
             send()
         } catch (e: CancellationException) {
@@ -144,7 +176,7 @@ class MemberRepositoryImpl(
             return failure(profileImageFailure(response.status.value, code))
         }
         val member = try {
-            response.body<ApiResponse<MemberResponse>>().takeIf { it.success }?.data
+            response.body<ApiResponse<T>>().takeIf { it.success }?.data
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -153,7 +185,7 @@ class MemberRepositoryImpl(
         return member?.let { Result.success(it) } ?: failure(ProfileImageFailure.UNKNOWN)
     }
 
-    private fun failure(kind: ProfileImageFailure): Result<MemberResponse> =
+    private fun <T> failure(kind: ProfileImageFailure): Result<T> =
         Result.failure(ProfileImageException(kind))
 }
 

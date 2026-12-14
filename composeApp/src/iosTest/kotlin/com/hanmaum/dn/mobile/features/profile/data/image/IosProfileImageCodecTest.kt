@@ -154,15 +154,15 @@ class IosProfileImageCodecTest {
     private fun assertBlue(rgb: Triple<Int, Int, Int>) = assertTrue(rgb.third > 200 && rgb.first < 60, "not blue: $rgb")
 
     @Test
-    fun aLandscapeJpegBecomesA512SquareWithoutMetadata() = runTest {
+    fun aLandscapeDraftKeepsBothSidesWithoutMetadata() = runTest {
         val out = prepare(fixture(1200, 800, "public.jpeg"))
         val (image, props) = load(out)
 
-        assertEquals(PROFILE_IMAGE_EDGE, CGImageGetWidth(image).toInt())
-        assertEquals(PROFILE_IMAGE_EDGE, CGImageGetHeight(image).toInt())
-        // The centre crop keeps both halves: red on the left, blue on the right.
+        assertEquals(1200, CGImageGetWidth(image).toInt())
+        assertEquals(800, CGImageGetHeight(image).toInt())
+        // The draft keeps both halves: red on the left, blue on the right.
         assertRed(pixel(image, 40, 256))
-        assertBlue(pixel(image, 470, 256))
+        assertBlue(pixel(image, 710, 256))
         assertNull(props.objectForKey(key(kCGImagePropertyOrientation)))
         val exif = props.objectForKey(key(kCGImagePropertyExifDictionary)) as? NSDictionary
         assertNull(exif?.objectForKey("UserComment"), "nothing from the original's EXIF survives")
@@ -175,7 +175,7 @@ class IosProfileImageCodecTest {
         val (image, props) = load(prepare(fixture(1200, 800, "public.jpeg", orientation = 6)))
 
         assertRed(pixel(image, 256, 40))
-        assertBlue(pixel(image, 256, 470))
+        assertBlue(pixel(image, 256, 710))
         val tiff = props.objectForKey(key(kCGImagePropertyTIFFDictionary)) as? NSDictionary
         val orientation = (props.objectForKey(key(kCGImagePropertyOrientation)) as? NSNumber)?.intValue
             ?: (tiff?.objectForKey(key(kCGImagePropertyOrientation)) as? NSNumber)?.intValue
@@ -188,7 +188,7 @@ class IosProfileImageCodecTest {
         val (image, _) = load(prepare(fixture(1200, 800, "public.jpeg", orientation = 2)))
 
         assertBlue(pixel(image, 40, 256))
-        assertRed(pixel(image, 470, 256))
+        assertRed(pixel(image, 710, 256))
         CGImageRelease(image)
     }
 
@@ -197,7 +197,7 @@ class IosProfileImageCodecTest {
         val (image, _) = load(prepare(fixture(1200, 800, "public.jpeg", orientation = 8)))
 
         assertBlue(pixel(image, 256, 40))
-        assertRed(pixel(image, 256, 470))
+        assertRed(pixel(image, 256, 710))
         CGImageRelease(image)
     }
 
@@ -214,16 +214,16 @@ class IosProfileImageCodecTest {
     fun aLargeOriginalIsPreparedWithinTheLimit() = runTest {
         val (image, props) = load(prepare(fixture(6000, 4000, "public.jpeg")))
 
-        assertEquals(PROFILE_IMAGE_EDGE, (props.objectForKey(key(kCGImagePropertyPixelWidth)) as NSNumber).intValue)
+        assertEquals(3072, (props.objectForKey(key(kCGImagePropertyPixelWidth)) as NSNumber).intValue)
         assertEquals(PROFILE_IMAGE_EDGE, (props.objectForKey(key(kCGImagePropertyPixelHeight)) as NSNumber).intValue)
         CGImageRelease(image)
     }
 
     @Test
-    fun aSmallImageIsScaledUpTo512() = runTest {
+    fun aSmallImageIsNotEnlarged() = runTest {
         val (image, _) = load(prepare(fixture(200, 300, "public.jpeg")))
 
-        assertEquals(PROFILE_IMAGE_EDGE, CGImageGetWidth(image).toInt())
+        assertEquals(200, CGImageGetWidth(image).toInt())
         CGImageRelease(image)
     }
 

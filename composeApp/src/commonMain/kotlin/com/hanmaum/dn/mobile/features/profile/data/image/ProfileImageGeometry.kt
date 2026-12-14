@@ -7,14 +7,6 @@ import kotlin.math.roundToInt
 /** Longest edge any decode may produce, so a panorama never becomes a huge bitmap. */
 internal const val MAX_DECODE_EDGE = 4096
 
-internal data class SquareCrop(val left: Int, val top: Int, val size: Int)
-
-/** The centred square of a width × height image. */
-internal fun centreSquareCrop(width: Int, height: Int): SquareCrop {
-    val size = min(width, height)
-    return SquareCrop(left = (width - size) / 2, top = (height - size) / 2, size = size)
-}
-
 /**
  * The size to decode at so the short edge just covers [edge], keeping the
  * aspect ratio and capping the long edge at [MAX_DECODE_EDGE]. A source that

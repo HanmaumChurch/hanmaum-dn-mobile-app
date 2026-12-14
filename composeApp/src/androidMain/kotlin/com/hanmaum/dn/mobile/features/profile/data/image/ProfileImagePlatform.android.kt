@@ -63,7 +63,7 @@ actual fun rememberProfileImagePicker(): ProfileImagePicker {
     return remember(launcher, pending) {
         object : ProfileImagePicker {
             override suspend fun pick(): ProfileImagePick {
-                val deferred = pending.begin() ?: return ProfileImagePick.Cancelled
+                val deferred = pending.begin() ?: return ProfileImagePick.Unreadable
                 return try {
                     launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     deferred.await()?.let { ProfileImagePick.Selected(AndroidPickedProfileImage(it)) }

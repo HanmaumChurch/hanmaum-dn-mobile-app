@@ -1,5 +1,7 @@
 package com.hanmaum.dn.mobile.features.profile
 
+import com.hanmaum.dn.mobile.features.profile.domain.CropSquare
+import com.hanmaum.dn.mobile.features.profile.domain.ProfileDraftRepository
 import com.hanmaum.dn.mobile.core.i18n.UiMessage
 import com.hanmaum.dn.mobile.core.domain.model.MemberStatus
 import com.hanmaum.dn.mobile.features.consent.FakeConsentSession
@@ -42,7 +44,30 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 
-private class FakeMemberRepository : MemberRepository {
+private class FakeMemberRepository : MemberRepository, ProfileDraftRepository {
+    var discarded = 0
+    var draft: PreparedProfileImage? = null
+    var creates = 0
+    var createFailure: ProfileImageFailure? = null
+    override suspend fun create(image: PreparedProfileImage, progress: (Long, Long?) -> Unit): Result<String> {
+        creates++
+        createFailure?.let { return Result.failure(ProfileImageException(it)) }
+        draft = image
+        progress(image.byteLength / 2, image.byteLength)
+        uploadGate?.await()
+        progress(image.byteLength, image.byteLength)
+        serverGate?.await()
+        return Result.success("draft")
+    }
+
+    override suspend fun confirm(id: String, square: CropSquare) =
+        uploadProfileImage(checkNotNull(draft)) { _, _ -> }
+
+    override suspend fun discard(id: String): Result<Unit> {
+        discarded++
+        return Result.success(Unit)
+    }
+
     var profile = MemberResponse(
         publicId = "u1",
         firstName = "Seungjin",
@@ -155,6 +180,8 @@ private class FakePickedImage : PickedProfileImage {
 }
 
 private class FakePreparedImage : PreparedProfileImage {
+    override val width = 1200
+    override val height = 800
     var released = false
     override val byteLength: Long = 1000
     override val preview: Any = "preview"
@@ -198,7 +225,7 @@ class ProfileViewModelTest {
     @AfterTest fun tearDown() { Dispatchers.resetMain() }
 
     private fun vm(
-        repo: MemberRepository,
+        repo: FakeMemberRepository,
         session: FakeConsentSession = FakeConsentSession(),
         cityLookup: CityLookupRepository = FakeCityLookupRepository(),
         preparer: FakePreparer = FakePreparer { ProfileImagePreparation.Ready(FakePreparedImage()) },
@@ -210,6 +237,7 @@ class ProfileViewModelTest {
         cityLookup,
         preparer,
         avatarCache,
+        repo,
     )
 
     private fun success(viewModel: ProfileViewModel) =
@@ -472,6 +500,58 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun failedStageAndExpiredDraftRetryWithoutLosingTheCrop() = runTest(dispatcher) {
+        val repo = FakeMemberRepository().also { withPhoto(it) }
+        val model = avatarVm(repo)
+        model.loadProfile(); advanceUntilIdle()
+        repo.createFailure = ProfileImageFailure.NETWORK
+        model.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) })
+        advanceUntilIdle()
+        assertNull(model.crop.value)
+        assertEquals(2L, success(model).avatar?.version)
+        repo.createFailure = null
+        model.retryAvatarUpload(); advanceUntilIdle()
+        model.adjustCrop(0f, 0f, 0.1f, 0f, 3f)
+        val crop = model.crop.value
+        repo.uploadResults += Result.failure(ProfileImageException(ProfileImageFailure.PROFILE_UNAVAILABLE))
+        model.confirmCrop(); advanceUntilIdle()
+        assertEquals(crop, model.crop.value)
+        assertEquals(2L, success(model).avatar?.version)
+        model.confirmCrop()
+        model.confirmCrop()
+        advanceUntilIdle()
+        assertEquals(3, repo.creates)
+        assertEquals(3L, success(model).avatar?.version)
+        assertNull(model.crop.value)
+    }
+
+    @Test
+    fun draftRequiresConfirmationAndCanBeReplacedAfterCancellation() = runTest(dispatcher) {
+        val repo = FakeMemberRepository().also { withPhoto(it) }
+        val model = avatarVm(repo)
+        model.loadProfile(); advanceUntilIdle()
+        val picker = FakePicker { ProfileImagePick.Selected(FakePickedImage()) }
+        model.pickAvatar(picker); advanceUntilIdle()
+        assertEquals(1, repo.creates)
+        assertTrue(repo.uploadedImages.isEmpty())
+        assertEquals(2L, success(model).avatar?.version)
+        model.adjustCrop(0f, 0f, 0.1f, 0f, 2f)
+        assertEquals(400, model.crop.value?.square()?.size)
+        model.discardCrop(); advanceUntilIdle()
+        assertEquals(1, repo.discarded)
+        assertNull(model.crop.value)
+        assertEquals(2L, success(model).avatar?.version)
+        model.pickAvatar(picker); advanceUntilIdle()
+        model.confirmCrop()
+        model.confirmCrop()
+        advanceUntilIdle()
+        assertEquals(2, repo.creates)
+        assertEquals(1, repo.uploadedImages.size)
+        assertEquals(3L, success(model).avatar?.version)
+        assertNull(model.crop.value)
+    }
+
+    @Test
     fun cancellingThePickerChangesNothing() = runTest(dispatcher) {
         val repo = FakeMemberRepository().also { withPhoto(it) }
         val viewModel = avatarVm(repo)
@@ -512,6 +592,7 @@ class ProfileViewModelTest {
         repo.uploadGate = CompletableDeferred()
 
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(picked) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
 
         // Half the bytes are out: uploading, unsaved preview, avatar still the old one.
         val during = success(viewModel)
@@ -523,6 +604,7 @@ class ProfileViewModelTest {
         assertFalse(during.canChangeAvatar)
 
         repo.uploadGate!!.complete(Unit); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
 
         val after = success(viewModel)
         assertEquals(AvatarActivity.Idle, after.avatarActivity)
@@ -543,11 +625,13 @@ class ProfileViewModelTest {
         repo.serverGate = CompletableDeferred()
 
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
 
         val state = success(viewModel)
         assertEquals(AvatarActivity.AwaitingServer, state.avatarActivity)
         assertNull(state.avatar, "nothing is shown as saved before the answer")
         repo.serverGate!!.complete(Unit); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
         assertEquals(1L, success(viewModel).avatar?.version)
     }
 
@@ -558,6 +642,7 @@ class ProfileViewModelTest {
         viewModel.loadProfile(); advanceUntilIdle()
 
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
 
         assertEquals(AvatarActivity.Failed(ProfileImageFailure.TOO_LARGE, canRetry = false), success(viewModel).avatarActivity)
         assertTrue(repo.uploadedImages.isEmpty())
@@ -572,6 +657,7 @@ class ProfileViewModelTest {
         repo.uploadResults += Result.failure(ProfileImageException(ProfileImageFailure.STORAGE_UNAVAILABLE))
 
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
 
         val failed = success(viewModel)
         assertEquals(AvatarActivity.Failed(ProfileImageFailure.STORAGE_UNAVAILABLE, canRetry = true), failed.avatarActivity)
@@ -587,7 +673,7 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun aRejectedImageFreesTheFileAndOffersNoRetry() = runTest(dispatcher) {
+    fun aRejectedCropKeepsTheSelectionUntilDismissed() = runTest(dispatcher) {
         val repo = FakeMemberRepository()
         val prepared = FakePreparedImage()
         val viewModel = avatarVm(repo, FakePreparer { ProfileImagePreparation.Ready(prepared) })
@@ -595,10 +681,14 @@ class ProfileViewModelTest {
         repo.uploadResults += Result.failure(ProfileImageException(ProfileImageFailure.INVALID_IMAGE))
 
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
 
-        assertEquals(AvatarActivity.Failed(ProfileImageFailure.INVALID_IMAGE, canRetry = false), success(viewModel).avatarActivity)
+        assertEquals(AvatarActivity.Failed(ProfileImageFailure.INVALID_IMAGE, canRetry = true), success(viewModel).avatarActivity)
+        assertFalse(prepared.released)
+        assertTrue(viewModel.crop.value != null)
+        viewModel.discardCrop(); advanceUntilIdle()
         assertTrue(prepared.released)
-        viewModel.retryAvatarUpload(); advanceUntilIdle()
+        assertEquals(1, repo.discarded)
         assertEquals(1, repo.uploadedImages.size)
     }
 
@@ -614,6 +704,7 @@ class ProfileViewModelTest {
         )
 
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
 
         val state = success(viewModel)
         assertEquals(AvatarActivity.Idle, state.avatarActivity)
@@ -629,6 +720,7 @@ class ProfileViewModelTest {
         repo.profileResults += Result.failure(OfflineException())
 
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
 
         val uncertain = success(viewModel)
         assertEquals(AvatarActivity.Uncertain, uncertain.avatarActivity)
@@ -645,20 +737,21 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun cancellingDuringUploadAsksTheServerAndSendsNoDelete() = runTest(dispatcher) {
+    fun cancellingPrivateUploadNeverTouchesTheActivePhoto() = runTest(dispatcher) {
         val repo = FakeMemberRepository().also { withPhoto(it) }
         val prepared = FakePreparedImage()
         val viewModel = avatarVm(repo, FakePreparer { ProfileImagePreparation.Ready(prepared) })
         viewModel.loadProfile(); advanceUntilIdle()
         repo.uploadGate = CompletableDeferred()
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
         val callsBefore = repo.profileCalls
 
         viewModel.cancelAvatarChange(); advanceUntilIdle()
 
         val state = success(viewModel)
         assertEquals(AvatarActivity.Idle, state.avatarActivity)
-        assertEquals(callsBefore + 1, repo.profileCalls, "the outcome is checked with a GET")
+        assertEquals(callsBefore, repo.profileCalls, "a draft cannot change the active photo")
         assertEquals(0, repo.deleteCalls)
         assertTrue(prepared.released)
         assertNull(state.avatarPreview)
@@ -747,6 +840,7 @@ class ProfileViewModelTest {
         viewModel.loadProfile(); advanceUntilIdle()
         repo.uploadResults += Result.failure(ProfileImageException(ProfileImageFailure.STORAGE_UNAVAILABLE))
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
         viewModel.startEditing()
         viewModel.updateCity("Bonn")
 
@@ -811,6 +905,7 @@ class ProfileViewModelTest {
         repo.uploadResults += Result.failure(ProfileImageException(ProfileImageFailure.NETWORK))
         repo.profileResults += Result.failure(OfflineException())
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
         assertEquals(AvatarActivity.Uncertain, success(viewModel).avatarActivity)
         return viewModel
     }
@@ -911,6 +1006,7 @@ class ProfileViewModelTest {
         viewModel.updateCity("Bonn")
 
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
 
         val state = success(viewModel)
         assertEquals(1L, state.avatar?.version)
@@ -927,6 +1023,7 @@ class ProfileViewModelTest {
         viewModel.loadProfile(); advanceUntilIdle()
         viewModel.startEditing()
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
 
         viewModel.cancelEditing()
 
@@ -942,11 +1039,13 @@ class ProfileViewModelTest {
         viewModel.updateCity("Bonn")
         repo.uploadGate = CompletableDeferred()
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
 
         viewModel.saveProfile(); advanceUntilIdle()
 
         assertNull(repo.lastUpdate)
         repo.uploadGate!!.complete(Unit); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
         viewModel.saveProfile(); advanceUntilIdle()
         assertEquals("Bonn", repo.lastUpdate?.city)
         assertEquals(1L, success(viewModel).avatar?.version, "the PATCH answer does not undo the photo")
@@ -959,6 +1058,7 @@ class ProfileViewModelTest {
         viewModel.loadProfile(); advanceUntilIdle()
         repo.uploadGate = CompletableDeferred()
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
         val callsBefore = repo.profileCalls
 
         viewModel.loadProfile(); advanceUntilIdle()
@@ -966,6 +1066,7 @@ class ProfileViewModelTest {
         assertTrue(success(viewModel).avatarActivity is AvatarActivity.Uploading)
 
         repo.uploadGate!!.complete(Unit); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
         // A stale GET (e.g. from a cache in between) still says version 5.
         repo.profileResults += Result.success(repo.profile.copy(profileImageUrl = "https://storage.example/stale", profileImageVersion = 5))
         viewModel.loadProfile(); advanceUntilIdle()
@@ -982,6 +1083,7 @@ class ProfileViewModelTest {
         viewModel.loadProfile(); advanceUntilIdle()
         repo.uploadGate = CompletableDeferred()
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
 
         viewModel.logout(); advanceUntilIdle()
 
@@ -1063,6 +1165,7 @@ class ProfileViewModelTest {
         assertFalse(offline.canChangeAvatar)
         assertEquals(2L, offline.avatar?.version)
         viewModel.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) }); advanceUntilIdle()
+        viewModel.confirmCrop(); advanceUntilIdle()
         assertTrue(repo.uploadedImages.isEmpty())
 
         viewModel.loadProfile(); advanceUntilIdle()

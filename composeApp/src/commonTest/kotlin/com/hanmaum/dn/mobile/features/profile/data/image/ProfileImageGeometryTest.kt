@@ -1,5 +1,7 @@
 package com.hanmaum.dn.mobile.features.profile.data.image
 
+import com.hanmaum.dn.mobile.features.profile.domain.PhotoCrop
+import com.hanmaum.dn.mobile.features.profile.domain.CropSquare
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -8,9 +10,21 @@ class ProfileImageGeometryTest {
 
     @Test
     fun theCropIsTheCentredSquare() {
-        assertEquals(SquareCrop(left = 200, top = 0, size = 800), centreSquareCrop(1200, 800))
-        assertEquals(SquareCrop(left = 0, top = 150, size = 600), centreSquareCrop(600, 900))
-        assertEquals(SquareCrop(left = 0, top = 0, size = 512), centreSquareCrop(512, 512))
+        assertEquals(CropSquare(left = 200, top = 0, size = 800), PhotoCrop(1200, 800).square())
+        assertEquals(CropSquare(left = 0, top = 150, size = 600), PhotoCrop(600, 900).square())
+        assertEquals(CropSquare(left = 0, top = 0, size = 512), PhotoCrop(512, 512).square())
+    }
+
+    @Test
+    fun zoomAnchorsTheFocalPointAndCannotRevealEmptyEdges() {
+        val crop = PhotoCrop(1200, 800)
+        val pinched = crop.transform(0.25f, 0f, 0f, 0f, 2f)
+        assertEquals(CropSquare(500, 200, 400), pinched.square())
+        val limit = pinched.transform(0f, 0f, -100f, 100f, 99f)
+        assertEquals(CropSquare(1040, 0, 160), limit.square())
+        assertEquals(CropSquare(400, 0, 800), limit.transform(0f, 0f, 0f, 0f, 0.01f).square())
+        val portrait = PhotoCrop(301, 713).transform(0f, 0f, 50f, -50f, 5f)
+        assertEquals(CropSquare(0, 653, 60), portrait.square())
     }
 
     @Test

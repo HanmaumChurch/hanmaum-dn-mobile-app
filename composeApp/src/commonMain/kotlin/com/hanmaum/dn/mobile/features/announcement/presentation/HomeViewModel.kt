@@ -1,5 +1,8 @@
 package com.hanmaum.dn.mobile.features.announcement.presentation
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.Job
+import com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hanmaum.dn.mobile.core.push.PushEventBus
@@ -32,8 +35,8 @@ data class HomeUiState(
     val announcements: List<Announcement> = emptyList(),
     val error: String? = null,
     val unseenCount: Int = 0,
+    val avatar: ProfileAvatar? = null,
     /** Greeting name in the header; null until the profile call returns. */
-    val avatar: com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar? = null,
     val memberName: String? = null,
     /**
      * Today's passage, or null when there is none to show — no plan entry for
@@ -139,7 +142,7 @@ class HomeViewModel(
         }
     }
 
-    private var memberLoad: kotlinx.coroutines.Job? = null
+    private var memberLoad: Job? = null
 
     fun clearMember() {
         memberLoad?.cancel()
@@ -150,9 +153,9 @@ class HomeViewModel(
         clearMember()
         memberLoad = viewModelScope.launch {
             val member = memberRepository.getMyProfile().getOrNull() ?: return@launch
-            if (!kotlinx.coroutines.currentCoroutineContext().isActive) return@launch
+            if (!currentCoroutineContext().isActive) return@launch
             val avatar = member.profileImageUrl?.let {
-                com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar(member.publicId, member.profileImageVersion, it)
+                ProfileAvatar(member.publicId, member.profileImageVersion, it)
             }
             _uiState.update { it.copy(memberName = "${member.lastName} ${member.firstName}", avatar = avatar) }
         }

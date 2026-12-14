@@ -1,5 +1,6 @@
 package com.hanmaum.dn.mobile.features.announcement.presentation
 
+import com.hanmaum.dn.mobile.core.domain.model.MemberStatus
 import com.hanmaum.dn.mobile.core.push.PushManager
 import com.hanmaum.dn.mobile.features.announcement.domain.model.Announcement
 import com.hanmaum.dn.mobile.features.announcement.domain.model.AnnouncementLookup
@@ -130,7 +131,7 @@ class HomeViewModelTest {
         val repo = FakeMemberRepository()
         val home = vm(member = repo)
         fun reload(id: String, version: Long, url: String? = "photo") {
-            repo.profile = MemberResponse(id, "A", "B", status = com.hanmaum.dn.mobile.core.domain.model.MemberStatus.ACTIVE,
+            repo.profile = MemberResponse(id, "A", "B", status = MemberStatus.ACTIVE,
                 profileImageVersion = version, profileImageUrl = url)
             home.loadMember()
         }

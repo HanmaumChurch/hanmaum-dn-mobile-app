@@ -1,5 +1,9 @@
 package com.hanmaum.dn.mobile.features.announcement.presentation
 
+import androidx.compose.runtime.key
+import org.koin.compose.koinInject
+import com.hanmaum.dn.mobile.features.profile.presentation.ProfileAvatarImage
+import com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar
 import com.hanmaum.dn.mobile.core.i18n.AppStrings
 import com.hanmaum.dn.mobile.core.i18n.displayDate
 import androidx.compose.foundation.background
@@ -233,7 +237,7 @@ fun HomeScreen(
 
 @Composable
 private fun HomeHeader(
-    avatar: com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar?,
+    avatar: ProfileAvatar?,
     memberName: String?,
     onProfileClick: () -> Unit,
     onNotificationsClick: () -> Unit,
@@ -249,12 +253,11 @@ private fun HomeHeader(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // the avatar is how you reach the profile now that it left the dock
-        androidx.compose.runtime.key(avatar?.cacheKey) {
-            com.hanmaum.dn.mobile.features.profile.presentation.ProfileAvatarImage(
+        key(avatar?.cacheKey) {
+            ProfileAvatarImage(
                 avatar = avatar,
-                preview = null,
-                loader = org.koin.compose.koinInject(),
-                size = 44.dp,
+                loader = koinInject(),
+                size = com.hanmaum.dn.mobile.core.presentation.theme.AppSize.touchTarget,
                 description = strings.navProfile,
                 onLoadFailed = { _, _ -> },
                 modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickable(onClick = onProfileClick),

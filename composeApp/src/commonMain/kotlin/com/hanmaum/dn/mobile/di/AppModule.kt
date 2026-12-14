@@ -1,5 +1,6 @@
 package com.hanmaum.dn.mobile.di
 
+import com.hanmaum.dn.mobile.features.profile.domain.ProfileDraftRepository
 import com.hanmaum.dn.mobile.features.consent.domain.repository.ConsentRepository
 import com.hanmaum.dn.mobile.features.consent.domain.repository.ConsentSessionRepository
 import com.hanmaum.dn.mobile.features.consent.data.repository.ConsentRepositoryImpl
@@ -116,7 +117,9 @@ val appModule = module {
     viewModel { ConsentViewModel(get(), get(), get(), get<ConsentRequiredSignal>().events) }
     single<AuthRepository> { AuthRepositoryImpl(get()) }
     single<CityLookupRepository> { CityLookupRepositoryImpl(get()) }
-    single<MemberRepository> { MemberRepositoryImpl(get()) }
+    single { MemberRepositoryImpl(get()) }
+    single<MemberRepository> { get<MemberRepositoryImpl>() }
+    single<ProfileDraftRepository> { get<MemberRepositoryImpl>() }
     single<VerseRepository> { VerseRepositoryImpl(get(), get()) }
     single<VerseRecordRepository> { VerseRecordRepositoryImpl(get()) }
     single<BulletinRepository> { BulletinRepositoryImpl(get(), get(), get()) }
@@ -165,7 +168,7 @@ val appModule = module {
 
     // Profile VM
     single<ProfileAvatarCache> { CoilProfileAvatarCache(get()) }
-    viewModel { ProfileViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { ProfileViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { FaceIdSetupViewModel(get(), get(), get()) }
 
     // Ministry

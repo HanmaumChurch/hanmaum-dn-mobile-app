@@ -1,5 +1,6 @@
 package com.hanmaum.dn.mobile.features.member.data.repository
 
+import com.hanmaum.dn.mobile.features.profile.domain.CropSquare
 import com.hanmaum.dn.mobile.core.domain.model.ApiResponse
 import com.hanmaum.dn.mobile.core.domain.model.MemberStatus
 import com.hanmaum.dn.mobile.features.member.data.model.MemberResponse
@@ -30,6 +31,8 @@ import kotlinx.io.Source
 private val testJson = Json { ignoreUnknownKeys = true }
 
 private class FakePreparedImage(private val bytes: ByteArray) : PreparedProfileImage {
+    override val width = 1200
+    override val height = 800
     var opened = 0
     var released = false
     override val byteLength: Long = bytes.size.toLong()
@@ -283,6 +286,31 @@ class MemberRepositoryImplTest {
             identityStatus = null, workOrSchool = null,
         )
         assertFalse(body.contains("profileImage"), "body was $body")
+    }
+
+    @Test
+    fun draftsUsePrivateRoutesAndPixelCoordinates() = runTest {
+        val id = "39b309d0-4889-41b8-87c8-5b3b32590c68"
+        val path = "/members/me/profile-image/drafts"
+        val create = statusClient(HttpStatusCode.OK, testJson.encodeToString(ApiResponse(success = true, data = id))) {
+            assertEquals("POST", it.method.value)
+            assertEquals(path, it.url.encodedPath)
+        }
+        assertEquals(id, MemberRepositoryImpl(create).create(FakePreparedImage(byteArrayOf(1))) { _, _ -> }.getOrThrow())
+        val confirm = statusClient(HttpStatusCode.OK, testJson.encodeToString(ApiResponse(success = true, data = member))) {
+            assertEquals("PUT", it.method.value)
+            assertEquals("$path/$id", it.url.encodedPath)
+            assertEquals("15", it.url.parameters["left"])
+            assertEquals("30", it.url.parameters["top"])
+            assertEquals("600", it.url.parameters["size"])
+        }
+        val square = CropSquare(15, 30, 600)
+        assertEquals(member, MemberRepositoryImpl(confirm).confirm(id, square).getOrThrow())
+        val cancel = statusClient(HttpStatusCode.NoContent, "") {
+            assertEquals("DELETE", it.method.value)
+            assertEquals("$path/$id", it.url.encodedPath)
+        }
+        MemberRepositoryImpl(cancel).discard(id).getOrThrow()
     }
 
     @Test

@@ -25,7 +25,8 @@ private class Picked : PickedProfileImage {
     override fun release() = Unit
 }
 
-private class Square : SquareImage {
+private class Square(override val width: Int = 1200) : DraftBitmap {
+    override val height = 800
     var recycled = false
     override fun recycle() { recycled = true }
 }
@@ -37,11 +38,11 @@ private class FakeCodec(
 ) : ProfileImageCodec {
     val qualities = mutableListOf<Int>()
     var edge = 0
-    override suspend fun decodeSquare(picked: PickedProfileImage, edge: Int): SquareImage? {
+    override suspend fun decodeDraft(picked: PickedProfileImage, edge: Int): DraftBitmap? {
         this.edge = edge
         return square
     }
-    override fun writeJpeg(image: SquareImage, quality: Int, path: String): Boolean {
+    override fun writeJpeg(image: DraftBitmap, quality: Int, path: String): Boolean {
         val size = sizes.getOrElse(qualities.size) { sizes.last() }
         qualities += quality
         SystemFileSystem.sink(Path(path)).buffered().use { it.write(ByteArray(size.toInt())) }
@@ -63,7 +64,7 @@ class FileProfileImagePreparerTest {
     private fun files() = if (SystemFileSystem.exists(dir)) SystemFileSystem.list(dir) else emptyList()
 
     @Test
-    fun preparesA512SquareJpegFileThatIsReleasable() = runTest {
+    fun preparesADraftJpegFileThatIsReleasable() = runTest {
         val square = Square()
         val codec = FakeCodec(square)
         val preparer = FileProfileImagePreparer(codec, dir.toString(), StandardTestDispatcher(testScheduler))
@@ -80,6 +81,17 @@ class FileProfileImagePreparerTest {
 
         result.image.release()
         result.image.release()
+        assertTrue(files().isEmpty())
+    }
+
+    @Test
+    fun tooSmallForADraftIsRejectedBeforeWriting() = runTest {
+        val bitmap = Square(width = 199)
+        val codec = FakeCodec(bitmap)
+        val preparer = FileProfileImagePreparer(codec, dir.toString(), StandardTestDispatcher(testScheduler))
+        val failure = assertIs<ProfileImagePreparation.Failed>(preparer.prepare(Picked()))
+        assertEquals(ProfileImageFailure.TOO_SMALL, failure.failure)
+        assertTrue(bitmap.recycled)
         assertTrue(files().isEmpty())
     }
 
