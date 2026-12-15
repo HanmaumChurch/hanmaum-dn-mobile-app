@@ -24,6 +24,8 @@ import com.hanmaum.dn.mobile.features.member.domain.model.ProfileLoadException
 import com.hanmaum.dn.mobile.features.profile.domain.ProfileAvatarCache
 import com.hanmaum.dn.mobile.features.profile.domain.ProfileImagePick
 import com.hanmaum.dn.mobile.features.profile.domain.ProfileImagePicker
+import com.hanmaum.dn.mobile.features.profile.domain.ProfileDraftRepository
+import com.hanmaum.dn.mobile.features.profile.domain.PhotoCrop
 import com.hanmaum.dn.mobile.features.profile.domain.ProfileImagePreparation
 import com.hanmaum.dn.mobile.features.profile.domain.ProfileImagePreparer
 import kotlinx.coroutines.Job
@@ -41,6 +43,7 @@ class ProfileViewModel(
     private val cityLookupRepository: CityLookupRepository,
     private val imagePreparer: ProfileImagePreparer,
     private val avatarCache: ProfileAvatarCache,
+    private val drafts: ProfileDraftRepository,
 ) : ViewModel() {
 
     init {
@@ -116,7 +119,7 @@ class ProfileViewModel(
     }
 
     private val ProfileUiState.Success.blocksRefresh: Boolean
-        get() = isDirty || isSaving || avatarActivity.isBusy
+        get() = isDirty || isSaving || avatarActivity.isBusy || (_crop.value != null && avatarActivity !is AvatarActivity.Uncertain)
 
     fun startEditing() {
         val current = _uiState.value as? ProfileUiState.Success ?: return
@@ -296,6 +299,61 @@ class ProfileViewModel(
      */
     @Volatile
     private var avatarOperation = 0L
+    private var draftId: String? = null
+    private val _crop = MutableStateFlow<PhotoCrop?>(null)
+    val crop: StateFlow<PhotoCrop?> = _crop.asStateFlow()
+
+    fun adjustCrop(focusX: Float, focusY: Float, dx: Float, dy: Float, factor: Float) {
+        val state = _uiState.value as? ProfileUiState.Success ?: return
+        if (!state.avatarActivity.isBusy) {
+            _crop.update { it?.transform(focusX, focusY, dx, dy, factor) }
+        }
+    }
+
+    fun discardCrop() {
+        val state = _uiState.value as? ProfileUiState.Success ?: return
+        if (_crop.value == null || state.avatarActivity.isBusy) return
+        releasePreview()
+        setAvatar(++avatarOperation, AvatarActivity.Idle)
+    }
+
+    fun confirmCrop() {
+        val state = _uiState.value as? ProfileUiState.Success ?: return
+        val selection = _crop.value ?: return
+        if (!state.canChangeAvatar) return
+        val id = draftId
+        if (id == null) {
+            retryAvatarUpload()
+            return
+        }
+        val op = ++avatarOperation
+        versionBeforeAction = state.profile.profileImageVersion
+        setAvatar(op, AvatarActivity.AwaitingServer)
+        avatarJob = viewModelScope.launch {
+            val result = drafts.confirm(id, selection.square())
+            if (op != avatarOperation) return@launch
+            result.fold(
+                onSuccess = { fresh ->
+                    draftId = null
+                    applyConfirmed(fresh)
+                    releasePreview()
+                    setAvatar(op, AvatarActivity.Idle)
+                },
+                onFailure = { error ->
+                    val failure = (error as? ProfileImageException)?.failure ?: ProfileImageFailure.UNKNOWN
+                    when (failure) {
+                        ProfileImageFailure.NETWORK -> reconcile(op)
+                        ProfileImageFailure.PROFILE_UNAVAILABLE -> {
+                            // Expired lease. The next explicit retry uploads the same frame.
+                            draftId = null
+                            setAvatar(op, AvatarActivity.Failed(failure, canRetry = true))
+                        }
+                        else -> setAvatar(op, AvatarActivity.Failed(failure, canRetry = true))
+                    }
+                },
+            )
+        }
+    }
 
     /**
      * Cache keys (`profile:{publicId}:{version}`) already renewed once. A renewed
@@ -304,7 +362,7 @@ class ProfileViewModel(
      */
     private val renewedAvatarUrls = mutableSetOf<String>()
 
-    /** Opens the system picker, prepares the pick and uploads it. Nothing is saved until the server answers. */
+    /** Opens the picker and stages a private draft. Only confirmCrop may publish it. */
     fun pickAvatar(picker: ProfileImagePicker) {
         val current = _uiState.value as? ProfileUiState.Success ?: return
         if (!current.canChangeAvatar) return
@@ -354,6 +412,10 @@ class ProfileViewModel(
         val current = _uiState.value as? ProfileUiState.Success ?: return
         val failed = current.avatarActivity as? AvatarActivity.Failed ?: return
         if (!failed.canRetry || current.isSaving || current.isOffline) return
+        if (draftId != null) {
+            confirmCrop()
+            return
+        }
         val image = current.avatarPreview
         if (image == null) {
             if (current.avatar != null) startAvatarDelete(current)
@@ -361,28 +423,25 @@ class ProfileViewModel(
         }
         lastActionWasDelete = false
         val op = ++avatarOperation
-        avatarJob = viewModelScope.launch { upload(op, image) }
+        val confirmingExpiredDraft = _crop.value != null
+        setAvatar(op, AvatarActivity.Uploading(0, image.byteLength))
+        avatarJob = viewModelScope.launch {
+            upload(op, image)
+            if (confirmingExpiredDraft && op == avatarOperation && draftId != null) confirmCrop()
+        }
     }
 
-    /**
-     * Stops the local work. Before the upload started nothing can have
-     * changed. Once it started, the server may already have stored the
-     * photo — the app asks it instead of claiming the old one stayed, and
-     * sends no compensating DELETE.
-     */
+    /** A cancelled upload can only leave an expiring private draft, never change the active photo. */
     fun cancelAvatarChange() {
         val current = _uiState.value as? ProfileUiState.Success ?: return
         val activity = current.avatarActivity
+        if (_crop.value != null) return
         val reachedServer = activity is AvatarActivity.Uploading || activity is AvatarActivity.AwaitingServer
         if (!reachedServer && activity !is AvatarActivity.Picking && activity !is AvatarActivity.Preparing) return
         avatarJob?.cancel()
         val op = ++avatarOperation
         releasePreview()
-        if (reachedServer) {
-            reconcile(op)
-        } else {
-            setAvatar(op, AvatarActivity.Idle)
-        }
+        setAvatar(op, AvatarActivity.Idle)
     }
 
     /** Asks the server again after an unanswered reconcile. */
@@ -471,32 +530,26 @@ class ProfileViewModel(
     }
 
     private suspend fun upload(op: Long, image: PreparedProfileImage) {
-        versionBeforeAction = (_uiState.value as? ProfileUiState.Success)?.profile?.profileImageVersion ?: 0L
-        var started = false
         setAvatar(op, AvatarActivity.Uploading(0, image.byteLength))
-        val result = memberRepository.uploadProfileImage(image) { sent, total ->
-            if (sent > 0) started = true
+        val result = drafts.create(image) { sent, total ->
             val length = total ?: image.byteLength
             setAvatar(op, if (sent >= length) AvatarActivity.AwaitingServer else AvatarActivity.Uploading(sent, total))
         }
-        if (op != avatarOperation) return
+        if (op != avatarOperation) {
+            result.getOrNull()?.let { drafts.discard(it) }
+            return
+        }
         result.fold(
-            onSuccess = { fresh ->
-                applyConfirmed(fresh)
-                releasePreview()
+            onSuccess = { id ->
+                draftId = id
+                if (_crop.value == null) _crop.value = PhotoCrop(image.width, image.height)
                 setAvatar(op, AvatarActivity.Idle)
             },
             onFailure = { error ->
                 val failure = (error as? ProfileImageException)?.failure ?: ProfileImageFailure.UNKNOWN
-                when {
-                    // Bytes left the device: the server may have stored them.
-                    failure == ProfileImageFailure.NETWORK && started -> reconcile(op)
-                    failure in RETRYABLE -> setAvatar(op, AvatarActivity.Failed(failure, canRetry = true))
-                    else -> {
-                        releasePreview()
-                        setAvatar(op, AvatarActivity.Failed(failure, canRetry = false))
-                    }
-                }
+                val retry = failure in RETRYABLE || _crop.value != null
+                if (!retry) releasePreview()
+                setAvatar(op, AvatarActivity.Failed(failure, canRetry = retry))
             },
         )
     }
@@ -579,6 +632,13 @@ class ProfileViewModel(
     }
 
     private fun releasePreview() {
+        _crop.value = null
+        draftId?.let { id ->
+            draftId = null
+            viewModelScope.launch(kotlinx.coroutines.NonCancellable) {
+                kotlinx.coroutines.withTimeoutOrNull(5_000) { drafts.discard(id) }
+            }
+        }
         val preview = (_uiState.value as? ProfileUiState.Success)?.avatarPreview ?: return
         preview.release()
         edit { it.copy(avatarPreview = null) }

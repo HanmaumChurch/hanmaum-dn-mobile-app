@@ -9,8 +9,8 @@ sealed interface ProfileImagePreparation {
 }
 
 /**
- * Turns a picked image into the JPEG the server wants: upright, centre-cropped
- * square, [PROFILE_IMAGE_EDGE] pixels, no metadata, under [PROFILE_IMAGE_MAX_BYTES].
+ * Turns a picked image into the JPEG the server wants: upright, bounded
+ * by [PROFILE_IMAGE_EDGE] on the short side, no metadata, under [PROFILE_IMAGE_MAX_BYTES].
  */
 interface ProfileImagePreparer {
     suspend fun prepare(picked: PickedProfileImage): ProfileImagePreparation
@@ -19,7 +19,7 @@ interface ProfileImagePreparer {
     fun purgeStale()
 }
 
-const val PROFILE_IMAGE_EDGE = 512
+const val PROFILE_IMAGE_EDGE = 2048
 
 /** The server's limit is exactly 5 MiB; the prepared file must stay below it. */
 const val PROFILE_IMAGE_MAX_BYTES = 5L * 1024 * 1024

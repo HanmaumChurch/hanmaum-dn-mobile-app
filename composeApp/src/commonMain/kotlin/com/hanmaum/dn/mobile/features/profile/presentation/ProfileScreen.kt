@@ -125,6 +125,13 @@ fun ProfileScreen(
 
     LaunchedEffect(loggedOut) { if (loggedOut) onLogout() }
 
+    val crop by viewModel.crop.collectAsState()
+    val current = uiState as? ProfileUiState.Success
+    val preview = current?.avatarPreview
+    if (preview != null) {
+        crop?.let { ProfileCropEditor(it, preview, current.avatarActivity, imageLoader, viewModel) }
+    }
+
     DnBackground(glows = DnGlows.action()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             val editing = (uiState as? ProfileUiState.Success)?.isEditing == true
@@ -194,7 +201,6 @@ private fun ProfileViewContent(
         // Same source and cache key as the edit form, so both show the same photo.
         ProfileAvatarImage(
             avatar = avatar,
-            preview = null,
             loader = imageLoader,
             size = 92.dp,
             onLoadFailed = onAvatarLoadFailed,
@@ -394,11 +400,20 @@ private fun ProfileEditContent(
         )
     }
     var showPhotoSheet by rememberSaveable { mutableStateOf(false) }
+    var pickAfterDismiss by remember { mutableStateOf(false) }
+    if (pickAfterDismiss && !showPhotoSheet) {
+        LaunchedEffect(picker) {
+            // Let Compose dispose the modal window before presenting the native picker.
+            androidx.compose.runtime.withFrameNanos { }
+            pickAfterDismiss = false
+            viewModel.pickAvatar(picker)
+        }
+    }
     if (showPhotoSheet) {
         AvatarActionSheet(
             onChoose = {
                 showPhotoSheet = false
-                viewModel.pickAvatar(picker)
+                pickAfterDismiss = true
             },
             onRemove = {
                 showPhotoSheet = false

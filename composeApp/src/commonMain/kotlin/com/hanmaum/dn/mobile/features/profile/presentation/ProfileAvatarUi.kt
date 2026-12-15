@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import kotlinx.coroutines.launch
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +40,6 @@ import androidx.compose.ui.window.Dialog
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.network.HttpException
-import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import com.hanmaum.dn.mobile.core.i18n.AppStrings
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
@@ -50,25 +50,23 @@ import com.hanmaum.dn.mobile.core.presentation.theme.DnPillShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTileShape
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
-import com.hanmaum.dn.mobile.features.member.domain.model.PreparedProfileImage
 import com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar
 import com.hanmaum.dn.mobile.features.member.domain.model.ProfileImageFailure
 import com.hanmaum.dn.mobile.features.profile.data.image.ProfileImageLoader
 
 /**
- * The one avatar renderer, for the profile hub and the edit form. A
+ * The one avatar renderer, for the profile hub, edit form and Home. A
  * confirmed image is keyed `profile:{publicId}:{version}` in both caches —
  * never by the signed URL — and the unsaved preview never enters a cache.
  */
 @Composable
 internal fun ProfileAvatarImage(
     avatar: ProfileAvatar?,
-    preview: PreparedProfileImage?,
     loader: ProfileImageLoader,
     size: Dp,
     onLoadFailed: (ProfileAvatar, Int?) -> Unit,
     modifier: Modifier = Modifier,
-    dimmed: Boolean = false,
+    description: String? = null,
 ) {
     val c = DnTheme.colors
     val strings = LocalStrings.current
@@ -80,26 +78,14 @@ internal fun ProfileAvatarImage(
             .background(c.surface2)
             .border(1.5.dp, c.strokeStrong, DnPillShape)
             .semantics {
-                contentDescription = if (avatar != null || preview != null) strings.profilePhoto else strings.profilePhotoNone
+                contentDescription = description ?: if (avatar != null) strings.profilePhoto else strings.profilePhotoNone
             },
         contentAlignment = Alignment.Center,
     ) {
         // Underneath, so it shows while loading, on a cache miss offline, and after a delete.
         Icon(DnIcons.User, null, tint = c.textPrimary, modifier = Modifier.size(size * 0.48f))
-        val imageModifier = Modifier.fillMaxSize().alpha(if (dimmed) 0.55f else 1f)
-        when {
-            preview != null -> AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(preview.preview)
-                    .memoryCachePolicy(CachePolicy.DISABLED)
-                    .diskCachePolicy(CachePolicy.DISABLED)
-                    .build(),
-                imageLoader = loader.imageLoader,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = imageModifier,
-            )
-            avatar?.url != null -> AsyncImage(
+        if (avatar?.url != null) {
+            AsyncImage(
                 model = ImageRequest.Builder(context)
                     .data(avatar.url)
                     .memoryCacheKey(avatar.cacheKey)
@@ -108,7 +94,7 @@ internal fun ProfileAvatarImage(
                 imageLoader = loader.imageLoader,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = imageModifier,
+                modifier = Modifier.fillMaxSize(),
                 onError = { error ->
                     onLoadFailed(avatar, (error.result.throwable as? HttpException)?.response?.code)
                 },
@@ -142,11 +128,9 @@ internal fun AvatarEditor(
         Box(contentAlignment = Alignment.Center) {
             ProfileAvatarImage(
                 avatar = state.avatar,
-                preview = state.avatarPreview,
                 loader = loader,
                 size = 88.dp,
                 onLoadFailed = onLoadFailed,
-                dimmed = state.avatarPreview != null && activity !is AvatarActivity.Idle,
             )
             when (activity) {
                 is AvatarActivity.Uploading -> {
@@ -339,14 +323,21 @@ internal fun AvatarActionSheet(
 ) {
     val c = DnTheme.colors
     val strings = LocalStrings.current
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.surface) {
+    val sheet = androidx.compose.material3.rememberModalBottomSheetState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = c.surface) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 26.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(strings.profilePhoto, style = DnTheme.typography.title, color = c.textPrimary)
             Spacer(Modifier.height(8.dp))
-            SheetAction(DnIcons.Image, strings.profilePhotoChoose, c.textPrimary, onChoose)
+            SheetAction(DnIcons.Image, strings.profilePhotoChoose, c.textPrimary) {
+                scope.launch {
+                    sheet.hide()
+                    if (!sheet.isVisible) onChoose()
+                }
+            }
             SheetAction(DnIcons.Trash, strings.profilePhotoRemove, c.red, onRemove)
             SheetAction(DnIcons.X, strings.cancel, c.textSecondary, onDismiss)
         }
@@ -432,11 +423,12 @@ private fun DialogAction(label: String, container: Color, ink: Color, onClick: (
 
 private fun ProfileImageFailure.needsAnotherPhoto(): Boolean = when (this) {
     ProfileImageFailure.TOO_LARGE, ProfileImageFailure.UNSUPPORTED_TYPE,
-    ProfileImageFailure.INVALID_IMAGE, ProfileImageFailure.UNREADABLE -> true
+    ProfileImageFailure.INVALID_IMAGE, ProfileImageFailure.TOO_SMALL, ProfileImageFailure.UNREADABLE -> true
     else -> false
 }
 
 internal fun AppStrings.avatarFailureMessage(failure: ProfileImageFailure): String = when (failure) {
+    ProfileImageFailure.TOO_SMALL -> profilePhotoTooSmall
     ProfileImageFailure.TOO_LARGE -> profilePhotoErrorTooLarge
     ProfileImageFailure.UNSUPPORTED_TYPE -> profilePhotoErrorUnsupported
     ProfileImageFailure.INVALID_IMAGE -> profilePhotoErrorInvalid

@@ -9,14 +9,15 @@ import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
-import android.graphics.RectF
 import android.media.ExifInterface
 import android.os.Build
 import com.hanmaum.dn.mobile.features.profile.domain.PickedProfileImage
 import java.io.File
 import java.io.FileOutputStream
 
-private class AndroidSquareImage(val bitmap: Bitmap) : SquareImage {
+private class AndroidDraftBitmap(val bitmap: Bitmap) : DraftBitmap {
+    override val width get() = bitmap.width
+    override val height get() = bitmap.height
     override fun recycle() = bitmap.recycle()
 }
 
@@ -27,7 +28,7 @@ private class AndroidSquareImage(val bitmap: Bitmap) : SquareImage {
  */
 internal class AndroidProfileImageCodec(private val context: Context) : ProfileImageCodec {
 
-    override suspend fun decodeSquare(picked: PickedProfileImage, edge: Int): SquareImage? {
+    override suspend fun decodeDraft(picked: PickedProfileImage, edge: Int): DraftBitmap? {
         val uri = (picked as? AndroidPickedProfileImage)?.uri ?: return null
         val upright = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val source = ImageDecoder.createSource(context.contentResolver, uri)
@@ -39,11 +40,11 @@ internal class AndroidProfileImageCodec(private val context: Context) : ProfileI
         } else {
             decodeLegacy(uri, edge) ?: return null
         }
-        return AndroidSquareImage(centreSquare(upright, edge))
+        return AndroidDraftBitmap(flatten(upright, edge))
     }
 
-    override fun writeJpeg(image: SquareImage, quality: Int, path: String): Boolean {
-        val bitmap = (image as AndroidSquareImage).bitmap
+    override fun writeJpeg(image: DraftBitmap, quality: Int, path: String): Boolean {
+        val bitmap = (image as AndroidDraftBitmap).bitmap
         // A fresh Bitmap carries no EXIF, so nothing from the original survives.
         return FileOutputStream(File(path)).use { bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it) }
     }
@@ -51,7 +52,7 @@ internal class AndroidProfileImageCodec(private val context: Context) : ProfileI
     private fun decodeLegacy(uri: android.net.Uri, edge: Int): Bitmap? {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds); Unit } ?: return null
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         val options = BitmapFactory.Options().apply {
             inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, edge)
@@ -66,18 +67,12 @@ internal class AndroidProfileImageCodec(private val context: Context) : ProfileI
             .also { if (it !== sampled) sampled.recycle() }
     }
 
-    /** Draws the centre square scaled to [edge] onto white, so transparency does not turn black in JPEG. */
-    private fun centreSquare(src: Bitmap, edge: Int): Bitmap {
-        val crop = centreSquareCrop(src.width, src.height)
-        val out = Bitmap.createBitmap(edge, edge, Bitmap.Config.ARGB_8888)
+    private fun flatten(src: Bitmap, edge: Int): Bitmap {
+        val (width, height) = boundedDecodeSize(src.width, src.height, edge)
+        val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         Canvas(out).apply {
             drawColor(Color.WHITE)
-            drawBitmap(
-                src,
-                Rect(crop.left, crop.top, crop.left + crop.size, crop.top + crop.size),
-                RectF(0f, 0f, edge.toFloat(), edge.toFloat()),
-                Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG),
-            )
+            drawBitmap(src, null, Rect(0, 0, width, height), Paint(Paint.FILTER_BITMAP_FLAG))
         }
         src.recycle()
         return out

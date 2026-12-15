@@ -29,6 +29,8 @@ data class ProfileAvatar(
  * [release] deletes the file and is safe to call more than once.
  */
 interface PreparedProfileImage {
+    val width: Int
+    val height: Int
     val byteLength: Long
     /** What the UI hands Coil to show the unsaved preview. Never persisted or logged. */
     val preview: Any
@@ -39,6 +41,7 @@ interface PreparedProfileImage {
 /** Why an avatar operation failed. Mapped from stable server codes, never from prose. */
 enum class ProfileImageFailure {
     TOO_LARGE,
+    TOO_SMALL,
     UNSUPPORTED_TYPE,
     INVALID_IMAGE,
     STORAGE_UNAVAILABLE,

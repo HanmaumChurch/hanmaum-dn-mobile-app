@@ -45,7 +45,9 @@ import platform.ImageIO.kCGImageSourceCreateThumbnailWithTransform
 import platform.ImageIO.kCGImageSourceShouldCacheImmediately
 import platform.ImageIO.kCGImageSourceThumbnailMaxPixelSize
 
-internal class IosSquareImage(val image: CGImageRef) : SquareImage {
+internal class IosDraftBitmap(val image: CGImageRef) : DraftBitmap {
+    override val width get() = CGImageGetWidth(image).toInt()
+    override val height get() = CGImageGetHeight(image).toInt()
     override fun recycle() = CGImageRelease(image)
 }
 
@@ -65,23 +67,23 @@ private fun <T> withCfDictionary(map: Map<Any, Any>, block: (CFDictionaryRef?) -
 /**
  * ImageIO's thumbnailer decodes straight to a bounded size and applies the
  * EXIF orientation (all eight, mirroring included) — a large original is
- * never decoded in full. The square is then drawn onto white and written
+ * never decoded in full. The full frame is then drawn onto white and written
  * as a fresh JPEG, so no metadata of the original is carried over.
  */
 internal class IosProfileImageCodec : ProfileImageCodec {
 
-    override suspend fun decodeSquare(picked: PickedProfileImage, edge: Int): SquareImage? {
+    override suspend fun decodeDraft(picked: PickedProfileImage, edge: Int): DraftBitmap? {
         val path = (picked as? IosPickedProfileImage)?.path ?: return null
         val thumbnail = boundedUprightImage(path, edge) ?: return null
         try {
-            return IosSquareImage(drawCentreSquare(thumbnail, edge) ?: return null)
+            return IosDraftBitmap(flatten(thumbnail) ?: return null)
         } finally {
             CGImageRelease(thumbnail)
         }
     }
 
-    override fun writeJpeg(image: SquareImage, quality: Int, path: String): Boolean {
-        val cg = (image as IosSquareImage).image
+    override fun writeJpeg(image: DraftBitmap, quality: Int, path: String): Boolean {
+        val cg = (image as IosDraftBitmap).image
         val url = CFBridgingRetain(NSURL.fileURLWithPath(path)) as CFURLRef?
         val type = CFBridgingRetain("public.jpeg") as CFStringRef?
         try {
@@ -130,15 +132,13 @@ internal fun boundedUprightImage(path: String, edge: Int): CGImageRef? {
     }
 }
 
-private fun drawCentreSquare(image: CGImageRef, edge: Int): CGImageRef? {
+private fun flatten(image: CGImageRef): CGImageRef? {
     val width = CGImageGetWidth(image).toInt()
     val height = CGImageGetHeight(image).toInt()
     if (width <= 0 || height <= 0) return null
-    val crop = centreSquareCrop(width, height)
-    val scale = edge.toDouble() / crop.size
     val colorSpace = CGColorSpaceCreateDeviceRGB()
     val context = CGBitmapContextCreate(
-        null, edge.convert(), edge.convert(), 8u, 0u, colorSpace,
+        null, width.convert(), height.convert(), 8u, 0u, colorSpace,
         CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value,
     )
     CGColorSpaceRelease(colorSpace)
@@ -147,13 +147,9 @@ private fun drawCentreSquare(image: CGImageRef, edge: Int): CGImageRef? {
         CGContextSetInterpolationQuality(context, kCGInterpolationHigh)
         // White first, so a transparent PNG does not turn black in the JPEG.
         CGContextSetRGBFillColor(context, 1.0, 1.0, 1.0, 1.0)
-        CGContextFillRect(context, CGRectMake(0.0, 0.0, edge.toDouble(), edge.toDouble()))
-        // Core Graphics has its origin bottom-left; a centred crop is symmetric, so only the offset sign matters.
-        CGContextDrawImage(
-            context,
-            CGRectMake(-crop.left * scale, -(height - crop.top - crop.size) * scale, width * scale, height * scale),
-            image,
-        )
+        val frame = CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble())
+        CGContextFillRect(context, frame)
+        CGContextDrawImage(context, frame, image)
         return CGBitmapContextCreateImage(context)
     } finally {
         CGContextRelease(context)

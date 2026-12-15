@@ -87,6 +87,10 @@ interface AppStrings {
     val profileChangePhoto: String
     val profilePhoto: String
     val profilePhotoNone: String
+    val profileCropTitle: String
+    val profileCropHint: String
+    val profileCropDone: String
+    val profilePhotoTooSmall: String
     val profilePhotoChoose: String
     val profilePhotoChooseOther: String
     val profilePhotoRemove: String
@@ -765,10 +769,14 @@ object EnStrings : AppStrings {
     override val profileChangePhoto = "Change photo"
     override val profilePhoto = "Profile photo"
     override val profilePhotoNone = "No profile photo"
+    override val profileCropTitle = "Adjust photo"
+    override val profileCropHint = "Pinch to zoom and drag to reposition."
+    override val profileCropDone = "Done"
+    override val profilePhotoTooSmall = "Choose a photo at least 200 pixels wide and tall."
     override val profilePhotoChoose = "Choose photo"
     override val profilePhotoChooseOther = "Choose another photo"
     override val profilePhotoRemove = "Remove photo"
-    override val profilePhotoSavesItself = "The photo is saved right away, separately from the details below."
+    override val profilePhotoSavesItself = "The photo is uploaded privately. Tap Done to save the crop."
     override val profilePhotoUnsaved = "Not saved yet"
     override val profilePhotoPreparing = "Preparing photo…"
     override val profilePhotoUploadingIndeterminate = "Uploading…"
@@ -1337,10 +1345,14 @@ object KoStrings : AppStrings {
     override val profileChangePhoto = "사진 변경"
     override val profilePhoto = "프로필 사진"
     override val profilePhotoNone = "프로필 사진 없음"
+    override val profileCropTitle = "사진 조정"
+    override val profileCropHint = "두 손가락으로 확대하고 드래그하여 위치를 조정하세요."
+    override val profileCropDone = "완료"
+    override val profilePhotoTooSmall = "가로와 세로가 각각 200픽셀 이상인 사진을 선택해 주세요."
     override val profilePhotoChoose = "사진 선택"
     override val profilePhotoChooseOther = "다른 사진 선택"
     override val profilePhotoRemove = "사진 삭제"
-    override val profilePhotoSavesItself = "사진은 아래 정보와 별도로 바로 저장돼요."
+    override val profilePhotoSavesItself = "사진은 비공개로 업로드되며 완료를 누르면 저장돼요."
     override val profilePhotoUnsaved = "아직 저장되지 않음"
     override val profilePhotoPreparing = "사진 준비 중…"
     override val profilePhotoUploadingIndeterminate = "업로드 중…"

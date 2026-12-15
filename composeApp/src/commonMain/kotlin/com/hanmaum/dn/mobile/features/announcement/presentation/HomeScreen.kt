@@ -1,5 +1,9 @@
 package com.hanmaum.dn.mobile.features.announcement.presentation
 
+import androidx.compose.runtime.key
+import org.koin.compose.koinInject
+import com.hanmaum.dn.mobile.features.profile.presentation.ProfileAvatarImage
+import com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar
 import com.hanmaum.dn.mobile.core.i18n.AppStrings
 import com.hanmaum.dn.mobile.core.i18n.displayDate
 import androidx.compose.foundation.background
@@ -111,7 +115,8 @@ fun HomeScreen(
     // be re-read on the way back — otherwise Home keeps showing a stale count.
     LifecycleResumeEffect(Unit) {
         viewModel.loadUnseenCount()
-        onPauseOrDispose { }
+        viewModel.loadMember()
+        onPauseOrDispose { viewModel.clearMember() }
     }
 
     val attendanceViewModel: AttendanceViewModel = koinViewModel()
@@ -138,6 +143,7 @@ fun HomeScreen(
         ) {
             HomeHeader(
                 memberName = state.memberName,
+                avatar = state.avatar,
                 onProfileClick = onProfileClick,
                 onNotificationsClick = onNotificationsClick,
                 unseenCount = state.unseenCount,
@@ -231,6 +237,7 @@ fun HomeScreen(
 
 @Composable
 private fun HomeHeader(
+    avatar: ProfileAvatar?,
     memberName: String?,
     onProfileClick: () -> Unit,
     onNotificationsClick: () -> Unit,
@@ -246,16 +253,15 @@ private fun HomeHeader(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // the avatar is how you reach the profile now that it left the dock
-        Box(
-            Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(percent = 50))
-                .background(c.surface2)
-                .border(1.5.dp, c.strokeStrong, RoundedCornerShape(percent = 50))
-                .clickable(onClick = onProfileClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(DnIcons.User, strings.navProfile, tint = c.textPrimary, modifier = Modifier.size(22.dp))
+        key(avatar?.cacheKey) {
+            ProfileAvatarImage(
+                avatar = avatar,
+                loader = koinInject(),
+                size = com.hanmaum.dn.mobile.core.presentation.theme.AppSize.touchTarget,
+                description = strings.navProfile,
+                onLoadFailed = { _, _ -> },
+                modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickable(onClick = onProfileClick),
+            )
         }
 
         Column(Modifier.weight(1f)) {

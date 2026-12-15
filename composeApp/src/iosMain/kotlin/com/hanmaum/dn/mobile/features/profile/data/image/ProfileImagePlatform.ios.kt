@@ -18,6 +18,9 @@ import platform.PhotosUI.PHPickerResult
 import platform.PhotosUI.PHPickerViewController
 import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
 import platform.UIKit.UIApplication
+import platform.UIKit.UIAdaptivePresentationControllerDelegateProtocol
+import platform.UIKit.UIPresentationController
+import platform.UIKit.presentationController
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
 import platform.UIKit.UIWindowScene
@@ -40,10 +43,20 @@ internal class IosPickedProfileImage(val path: String) : PickedProfileImage {
 
 private class PickerDelegate(
     private val onFinish: (PHPickerResult?) -> Unit,
-) : NSObject(), PHPickerViewControllerDelegateProtocol {
+) : NSObject(), PHPickerViewControllerDelegateProtocol, UIAdaptivePresentationControllerDelegateProtocol {
+    private var finished = false
+
+    override fun presentationControllerDidDismiss(presentationController: UIPresentationController) {
+        if (finished) return
+        finished = true
+        onFinish(null)
+    }
+
     override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
-        picker.dismissViewControllerAnimated(true, null)
-        onFinish(didFinishPicking.firstOrNull() as? PHPickerResult)
+        if (finished) return
+        finished = true
+        val result = didFinishPicking.firstOrNull() as? PHPickerResult
+        picker.dismissViewControllerAnimated(true) { onFinish(result) }
     }
 }
 
@@ -61,13 +74,21 @@ private class IosProfileImagePicker : ProfileImagePicker {
     // PHPickerViewController holds its delegate weakly.
     private var delegate: PickerDelegate? = null
 
-    override suspend fun pick(): ProfileImagePick = suspendCancellableCoroutine { continuation ->
+    override suspend fun pick(): ProfileImagePick {
+        // A Compose sheet can be gone while UIKit is still dismissing its host.
+        val presenter = kotlinx.coroutines.withTimeoutOrNull(1_000) {
+            var top = topViewController()
+            while (top == null || top.isBeingDismissed() || top.view.window == null) {
+                kotlinx.coroutines.delay(16)
+                top = topViewController()
+            }
+            top
+        } ?: return ProfileImagePick.Unreadable
+        return present(presenter)
+    }
+
+    private suspend fun present(presenter: UIViewController): ProfileImagePick = suspendCancellableCoroutine { continuation ->
         if (delegate != null) {
-            continuation.resume(ProfileImagePick.Cancelled)
-            return@suspendCancellableCoroutine
-        }
-        val presenter = topViewController()
-        if (presenter == null) {
             continuation.resume(ProfileImagePick.Unreadable)
             return@suspendCancellableCoroutine
         }
@@ -94,14 +115,22 @@ private class IosProfileImagePicker : ProfileImagePicker {
                 }
             }
         }
-        controller.delegate = delegate
+        val active = delegate
+        controller.delegate = active
+        controller.presentationController?.delegate = active
         continuation.invokeOnCancellation {
             dispatch_async(dispatch_get_main_queue()) {
                 if (controller.presentingViewController != null) controller.dismissViewControllerAnimated(true, null)
-                delegate = null
+                if (delegate === active) delegate = null
             }
         }
         presenter.presentViewController(controller, animated = true, completion = null)
+        // UIKit can reject presentation without throwing or calling the delegate.
+        if (controller.presentingViewController == null && continuation.isActive) {
+            controller.delegate = null
+            delegate = null
+            continuation.resume(ProfileImagePick.Unreadable)
+        }
     }
 }
 
