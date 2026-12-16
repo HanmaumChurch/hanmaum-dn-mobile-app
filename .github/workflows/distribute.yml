@@ -60,10 +60,12 @@ jobs:
       - name: Build & Distribute (stDebug)
         env:
           GOOGLE_APPLICATION_CREDENTIALS: firebase-service-account.json
-          RELEASE_NOTES: "ST · ${{ github.ref_name }} @ ${{ github.sha }}"
+          RELEASE_NOTES: "ST #${{ github.run_number }} · ${{ github.ref_name }} @ ${{ github.sha }}"
         run: |
           chmod +x gradlew
-          ./gradlew assembleStDebug appDistributionUploadStDebug --no-daemon
+          ./gradlew :composeApp:assembleStDebug -PstDistributionNumber="$GITHUB_RUN_NUMBER"
+          python3 scripts/verify-st-apk.py
+          ./gradlew :composeApp:appDistributionUploadStDebug -PstDistributionNumber="$GITHUB_RUN_NUMBER"
 
   # ── manual (android-prod) → Prod ──────────────────────────────────────────
   # Android production is its own deliberate, manual release — independent of

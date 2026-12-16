@@ -258,6 +258,9 @@ android {
         }
         create("st") {
             dimension = "env"
+            providers.gradleProperty("stDistributionNumber").orNull?.let { number ->
+                versionCode = number.toInt().also { require(it in 1..2_100_000_000) }
+            }
             buildConfigField("String", "BACKEND_URL", "\"https://api.staging.graceops.de\"")
             buildConfigField("String", "KEYCLOAK_URL", "\"https://auth.hanmaum.de\"")
             buildConfigField("String", "KEYCLOAK_REALM", "\"hanmaum-dn-st\"")
