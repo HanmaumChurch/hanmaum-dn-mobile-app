@@ -34,7 +34,10 @@ class AnnouncementRepositoryImpl(
             if (response.status != HttpStatusCode.OK) {
                 AnnouncementLookup.Error
             } else {
-                val list = response.body<ApiResponse<List<Announcement>>>().data ?: emptyList()
+                // Only a valid active feed can establish that a post is gone.
+                val feed = response.body<ApiResponse<List<Announcement>>>()
+                val list = feed.data
+                if (!feed.success || list == null) return AnnouncementLookup.Error
                 list.find { it.id == id }
                     ?.let { AnnouncementLookup.Found(it) }
                     ?: AnnouncementLookup.NotFound

@@ -126,6 +126,14 @@ class AnnouncementRepositoryImplTest {
     }
 
     @Test
+    fun invalidFeedCannotProveAnAnnouncementWasDeleted() = runTest {
+        for (json in listOf("""{"success":false,"data":[]}""", """{"success":true,"data":null}""")) {
+            val repo = AnnouncementRepositoryImpl(mockClient(json))
+            assertEquals(AnnouncementLookup.Error, repo.getAnnouncementById("missing"))
+        }
+    }
+
+    @Test
     fun getAnnouncementById_returnsErrorOnNon2xx() = runTest {
         val client = HttpClient(
             MockEngine { respond("{}", HttpStatusCode.InternalServerError, headersOf(HttpHeaders.ContentType, "application/json")) },

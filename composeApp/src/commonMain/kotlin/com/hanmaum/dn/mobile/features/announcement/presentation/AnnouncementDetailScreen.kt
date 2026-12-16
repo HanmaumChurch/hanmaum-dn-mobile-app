@@ -64,6 +64,7 @@ import com.hanmaum.dn.mobile.features.events.presentation.components.EventRsvpSh
 fun AnnouncementDetailScreen(
     announcementId: String,
     onBackClick: () -> Unit,
+    errorContent: (@Composable (gone: Boolean, action: () -> Unit) -> Unit)? = null,
 ) {
     val strings = LocalStrings.current
     val viewModel: AnnouncementDetailViewModel = koinViewModel(
@@ -94,6 +95,8 @@ fun AnnouncementDetailScreen(
                 // Reached from a notification whose announcement has since
                 // expired or been removed. Retrying cannot bring it back, so
                 // the only offer is a way onward.
+                state.gone && errorContent != null -> errorContent(true, onBackClick)
+                state.hasError && errorContent != null -> errorContent(false, viewModel::loadAnnouncement)
                 state.gone ->
                     DnErrorState(onGoHome = onBackClick)
 

@@ -37,7 +37,6 @@ import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.foundation.layout.statusBarsPadding
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnDropdownMenuItem
-import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
@@ -104,7 +103,7 @@ fun NotificationListScreen(
             state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = c.lime)
             }
-            error != null -> DnErrorState(onRetry = viewModel::load)
+            error != null -> NotificationErrorState(NotificationError.Inbox, viewModel::load)
 
             state.items.isEmpty() -> EmptyNotifications()
             else -> {

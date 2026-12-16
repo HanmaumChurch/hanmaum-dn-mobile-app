@@ -47,6 +47,8 @@ import com.hanmaum.dn.mobile.core.navigation.RejectedRoute
 import com.hanmaum.dn.mobile.features.events.presentation.RsvpScreen
 import com.hanmaum.dn.mobile.core.navigation.RsvpRoute
 import com.hanmaum.dn.mobile.core.presentation.theme.AppTheme
+import com.hanmaum.dn.mobile.features.notification.presentation.NotificationErrorState
+import com.hanmaum.dn.mobile.features.notification.presentation.NotificationError
 import com.hanmaum.dn.mobile.features.notification.presentation.NotificationListScreen
 import com.hanmaum.dn.mobile.features.announcement.presentation.AnnouncementDetailScreen
 import com.hanmaum.dn.mobile.features.announcement.presentation.AnnouncementListScreen
@@ -335,7 +337,9 @@ fun App() {
                         // never had. Restyling it is tracked separately.
                         NotificationListScreen(
                             onBack = { navController.popBackStack() },
-                            onOpenAnnouncement = { id -> navController.navigate(AnnouncementDetailRoute(id)) },
+                            onOpenAnnouncement = { id ->
+                                navController.navigate(AnnouncementDetailRoute(id, fromNotifications = true))
+                            },
                         )
                     }
 
@@ -343,6 +347,14 @@ fun App() {
                         val route: AnnouncementDetailRoute = backStackEntry.toRoute()
                         AnnouncementDetailScreen(
                             announcementId = route.id,
+                            errorContent = if (route.fromNotifications) {
+                                { gone, action ->
+                                    NotificationErrorState(
+                                        if (gone) NotificationError.Unavailable else NotificationError.Load,
+                                        action,
+                                    )
+                                }
+                            } else null,
                             onBackClick    = { navController.popBackStack() },
                         )
                     }
