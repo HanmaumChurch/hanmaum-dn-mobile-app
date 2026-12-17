@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
+import coil3.size.Precision
 import coil3.request.crossfade
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
@@ -245,8 +246,10 @@ internal fun AnnouncementImage(
         .data(imageUrl)
         .crossfade(180)
         .apply {
+            // Decode for the actual detail width, including after a rotation.
+            if (detail) precision(Precision.EXACT)
             item.coverCacheKey(detail)?.let {
-                memoryCacheKey(it)
+                memoryCacheKey(item.coverMemoryKey(detail))
                 diskCacheKey(it)
             }
         }

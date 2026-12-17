@@ -343,6 +343,18 @@ fun App() {
                         val route: AnnouncementDetailRoute = backStackEntry.toRoute()
                         AnnouncementDetailScreen(
                             announcementId = route.id,
+                            onShowList = {
+                                // Replace a stale feed as well as the missing detail.
+                                val fromList = navController.previousBackStackEntry
+                                    ?.destination?.hasRoute(AnnouncementListRoute::class) == true
+                                navController.navigate(AnnouncementListRoute) {
+                                    if (fromList) {
+                                        popUpTo<AnnouncementListRoute> { inclusive = true }
+                                    } else {
+                                        popUpTo<AnnouncementDetailRoute> { inclusive = true }
+                                    }
+                                }
+                            },
                             onBackClick    = { navController.popBackStack() },
                         )
                     }

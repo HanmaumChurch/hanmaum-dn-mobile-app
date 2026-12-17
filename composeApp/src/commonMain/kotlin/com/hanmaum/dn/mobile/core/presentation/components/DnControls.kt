@@ -328,6 +328,7 @@ fun DnTextField(
         androidx.compose.ui.text.input.ImeAction.Next,
     keyboardActions: androidx.compose.foundation.text.KeyboardActions =
         androidx.compose.foundation.text.KeyboardActions.Default,
+    maxLines: Int = 1,
     /** Sits right of the label, e.g. a 필수 badge on a form whose fields come from the server. */
     labelTrailing: (@Composable () -> Unit)? = null,
     /** Sits inside the field before the text, e.g. a tappable dial-code prefix. Wins over [leading]. */
@@ -403,7 +404,8 @@ fun DnTextField(
                         field = it
                         onValueChange(it.text)
                     },
-                    singleLine = true,
+                    singleLine = maxLines == 1,
+                    maxLines = maxLines,
                     textStyle = DnTheme.typography.captionStrong.copy(color = c.textPrimary),
                     cursorBrush = androidx.compose.ui.graphics.SolidColor(c.lime),
                     visualTransformation = if (isPassword && !revealed) {

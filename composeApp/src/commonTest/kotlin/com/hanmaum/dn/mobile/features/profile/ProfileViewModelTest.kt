@@ -25,6 +25,7 @@ import kotlinx.io.Buffer
 import kotlinx.io.Source
 import com.hanmaum.dn.mobile.features.member.domain.repository.MemberRepository
 import com.hanmaum.dn.mobile.features.verse.FakeVerseRecordRepository
+import com.hanmaum.dn.mobile.features.profile.presentation.ProfileFailure
 import com.hanmaum.dn.mobile.features.profile.presentation.ProfileUiState
 import com.hanmaum.dn.mobile.features.profile.presentation.ProfileViewModel
 import kotlinx.coroutines.Dispatchers
@@ -242,6 +243,25 @@ class ProfileViewModelTest {
 
     private fun success(viewModel: ProfileViewModel) =
         viewModel.uiState.value as ProfileUiState.Success
+
+    @Test
+    fun concurrentLoadsShareRequestAndFailuresCanRetry() = runTest {
+        val repo = FakeMemberRepository()
+        val model = vm(repo)
+        repo.profileResults += Result.failure(OfflineException())
+        repo.profileResults += Result.failure(ProfileLoadException("missing", missing = true))
+        model.loadProfile()
+        model.loadProfile()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, repo.profileCalls)
+        assertEquals(ProfileUiState.Error(ProfileFailure.Connection), model.uiState.value)
+        model.loadProfile()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(ProfileUiState.Error(ProfileFailure.Missing), model.uiState.value)
+        model.loadProfile()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(repo.profile, success(model).profile)
+    }
 
     @Test
     fun `load seeds edit house number from profile`() = runTest {
@@ -552,6 +572,23 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun pickerFailureAllowsAnotherSelection() = runTest(dispatcher) {
+        val repo = FakeMemberRepository().also { withPhoto(it) }
+        val model = avatarVm(repo)
+        model.loadProfile()
+        advanceUntilIdle()
+        model.pickAvatar(FakePicker { error("access denied") })
+        advanceUntilIdle()
+        assertFalse(success(model).avatarActivity.isBusy)
+        model.pickAvatar(FakePicker { ProfileImagePick.Selected(FakePickedImage()) })
+        advanceUntilIdle()
+        assertTrue(model.crop.value != null)
+        model.discardCrop()
+        advanceUntilIdle()
+        assertEquals(2L, success(model).avatar?.version)
+    }
+
+    @Test
     fun cancellingThePickerChangesNothing() = runTest(dispatcher) {
         val repo = FakeMemberRepository().also { withPhoto(it) }
         val viewModel = avatarVm(repo)
@@ -747,7 +784,7 @@ class ProfileViewModelTest {
         viewModel.confirmCrop(); advanceUntilIdle()
         val callsBefore = repo.profileCalls
 
-        viewModel.cancelAvatarChange(); advanceUntilIdle()
+        viewModel.discardCrop(); advanceUntilIdle()
 
         val state = success(viewModel)
         assertEquals(AvatarActivity.Idle, state.avatarActivity)

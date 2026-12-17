@@ -82,9 +82,12 @@ class ProfileViewModel(
         }
     }
 
+    private var profileLoad: Job? = null
+
     fun loadProfile() {
+        if (profileLoad?.isActive == true) return
         loadVerseRecords()
-        viewModelScope.launch {
+        profileLoad = viewModelScope.launch {
             val current = _uiState.value
             // Never beside a mutation, and never over an unsaved draft.
             if (current is ProfileUiState.Success && current.blocksRefresh) return@launch
@@ -109,7 +112,13 @@ class ProfileViewModel(
                 },
                 onFailure = { error ->
                     if (!hadData) {
-                        _uiState.value = ProfileUiState.Error(error.message ?: "Profile load failed")
+                        _uiState.value = ProfileUiState.Error(
+                            when {
+                                error !is ProfileLoadException -> ProfileFailure.Connection
+                                error.missing -> ProfileFailure.Missing
+                                else -> ProfileFailure.Server
+                            }
+                        )
                     } else {
                         edit { it.copy(isOffline = error !is ProfileLoadException) }
                     }
@@ -119,7 +128,7 @@ class ProfileViewModel(
     }
 
     private val ProfileUiState.Success.blocksRefresh: Boolean
-        get() = isDirty || isSaving || avatarActivity.isBusy || (_crop.value != null && avatarActivity !is AvatarActivity.Uncertain)
+        get() = isEditing || isDirty || isSaving || avatarActivity.isBusy || (_crop.value != null && avatarActivity !is AvatarActivity.Uncertain)
 
     fun startEditing() {
         val current = _uiState.value as? ProfileUiState.Success ?: return
@@ -312,7 +321,11 @@ class ProfileViewModel(
 
     fun discardCrop() {
         val state = _uiState.value as? ProfileUiState.Success ?: return
-        if (_crop.value == null || state.avatarActivity.isBusy) return
+        if (_crop.value == null) {
+            cancelAvatarChange()
+            return
+        }
+        if (state.avatarActivity.isBusy) return
         releasePreview()
         setAvatar(++avatarOperation, AvatarActivity.Idle)
     }
@@ -371,7 +384,14 @@ class ProfileViewModel(
         val op = ++avatarOperation
         setAvatar(op, AvatarActivity.Picking)
         avatarJob = viewModelScope.launch {
-            when (val pick = picker.pick()) {
+            val pick = try {
+                picker.pick()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                ProfileImagePick.Unreadable
+            }
+            when (pick) {
                 ProfileImagePick.Cancelled -> setAvatar(op, AvatarActivity.Idle)
                 ProfileImagePick.Unreadable ->
                     setAvatar(op, AvatarActivity.Failed(ProfileImageFailure.UNREADABLE, canRetry = false))
