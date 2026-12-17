@@ -261,14 +261,14 @@ android {
             providers.gradleProperty("stDistributionNumber").orNull?.let { number ->
                 versionCode = number.toInt().also { require(it in 1..2_100_000_000) }
             }
-            buildConfigField("String", "BACKEND_URL", "\"https://api.staging.graceops.de\"")
+            buildConfigField("String", "BACKEND_URL", "\"https://dn-api.st.hanmaum.de\"")
             buildConfigField("String", "KEYCLOAK_URL", "\"https://auth.hanmaum.de\"")
             buildConfigField("String", "KEYCLOAK_REALM", "\"hanmaum-dn-st\"")
         }
         create("prod") {
             dimension = "env"
-            buildConfigField("String", "BACKEND_URL", "\"https://api.graceops.de\"")
-            buildConfigField("String", "KEYCLOAK_URL", "\"https://auth.graceops.de\"")
+            buildConfigField("String", "BACKEND_URL", "\"https://dn-api.prod.hanmaum.de\"")
+            buildConfigField("String", "KEYCLOAK_URL", "\"https://auth.hanmaum.de\"")
             buildConfigField("String", "KEYCLOAK_REALM", "\"hanmaum-dn-prod\"")
         }
     }

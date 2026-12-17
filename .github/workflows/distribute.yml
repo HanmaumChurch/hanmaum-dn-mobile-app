@@ -198,7 +198,7 @@ jobs:
           echo "PCLOUD_FOLDER_ENDPOINT=${PCLOUD_FOLDER_ENDPOINT}" >> .env
           echo "PCLOUD_DOWNLOAD_ENDPOINT=${PCLOUD_DOWNLOAD_ENDPOINT}" >> .env
           echo "PRIVACY_POLICY_URL=${PRIVACY_POLICY_URL}" >> .env
-          echo "IOS_BACKEND_URL=https://api.staging.graceops.de" >> .env
+          echo "IOS_BACKEND_URL=https://dn-api.st.hanmaum.de" >> .env
           echo "IOS_KEYCLOAK_URL=https://auth.hanmaum.de" >> .env
           echo "IOS_KEYCLOAK_REALM=hanmaum-dn-st" >> .env
 
@@ -296,8 +296,8 @@ jobs:
           echo "PCLOUD_FOLDER_ENDPOINT=${PCLOUD_FOLDER_ENDPOINT}" >> .env
           echo "PCLOUD_DOWNLOAD_ENDPOINT=${PCLOUD_DOWNLOAD_ENDPOINT}" >> .env
           echo "PRIVACY_POLICY_URL=${PRIVACY_POLICY_URL}" >> .env
-          echo "IOS_BACKEND_URL=https://api.graceops.de" >> .env
-          echo "IOS_KEYCLOAK_URL=https://auth.graceops.de" >> .env
+          echo "IOS_BACKEND_URL=https://dn-api.prod.hanmaum.de" >> .env
+          echo "IOS_KEYCLOAK_URL=https://auth.hanmaum.de" >> .env
           echo "IOS_KEYCLOAK_REALM=hanmaum-dn-prod" >> .env
 
       - name: Build & upload to App Store Connect

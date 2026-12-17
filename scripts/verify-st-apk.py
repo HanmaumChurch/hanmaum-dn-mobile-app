@@ -13,12 +13,12 @@ package = subprocess.check_output([aapt, "dump", "badging", apk], text=True).spl
 if f"versionCode='{number}'" not in package:
     raise SystemExit("APK versionCode differs from the distribution number")
 
-required = {b"https://auth.hanmaum.de", b"hanmaum-dn-st"}
+required = {b"https://dn-api.st.hanmaum.de", b"https://auth.hanmaum.de", b"hanmaum-dn-st"}
 with ZipFile(apk) as archive:
     for name in archive.namelist():
         if re.fullmatch(r"classes[0-9]*\.dex", name):
             dex = archive.read(name)
-            if b"auth.graceops.de" in dex or b"hanmaum-dn-prod" in dex:
+            if b"graceops.de" in dex or b"dn-api.prod.hanmaum.de" in dex or b"hanmaum-dn-prod" in dex:
                 raise SystemExit("Unexpected legacy or PROD login configuration in ST APK")
             required = {value for value in required if value not in dex}
 if required:
