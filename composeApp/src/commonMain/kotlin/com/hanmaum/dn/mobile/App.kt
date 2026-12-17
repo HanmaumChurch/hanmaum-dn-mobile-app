@@ -287,6 +287,9 @@ internal fun App(notificationMotion: NotificationMotion? = null) {
                             onNurtureClick = {
                                 navController.navigate(ParticipationRoute(ParticipationRoute.TAB_NURTURE))
                             },
+                            onServeClick = {
+                                navController.navigate(ParticipationRoute(ParticipationRoute.TAB_SERVE))
+                            },
                             onAttendanceClick = { navController.navigate(AttendanceRoute) },
                             onCommunityClick = { navController.navigate(CommunityRoute) },
                             onBulletinClick = { navController.navigate(BulletinRoute) },
