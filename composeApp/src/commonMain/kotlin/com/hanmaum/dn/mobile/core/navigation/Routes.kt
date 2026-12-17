@@ -22,7 +22,7 @@ import kotlinx.serialization.Serializable
 @Serializable object HomeRoute
 @Serializable object BulletinRoute
 @Serializable object AnnouncementListRoute
-@Serializable data class AnnouncementDetailRoute(val id: String)
+@Serializable data class AnnouncementDetailRoute(val id: String, val fromNotifications: Boolean = false)
 @Serializable object ProfileRoute
 @Serializable object MinistryListRoute
 @Serializable data class MinistryDetailRoute(val publicId: String)

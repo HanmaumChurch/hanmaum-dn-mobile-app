@@ -3,6 +3,7 @@ package com.hanmaum.dn.mobile
 import com.hanmaum.dn.mobile.core.presentation.LanguageSelectionScreen
 import com.hanmaum.dn.mobile.core.presentation.LanguageViewModel
 import org.koin.compose.viewmodel.koinViewModel
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -47,6 +48,9 @@ import com.hanmaum.dn.mobile.core.navigation.RejectedRoute
 import com.hanmaum.dn.mobile.features.events.presentation.RsvpScreen
 import com.hanmaum.dn.mobile.core.navigation.RsvpRoute
 import com.hanmaum.dn.mobile.core.presentation.theme.AppTheme
+import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
+import com.hanmaum.dn.mobile.features.notification.presentation.NotificationErrorState
+import com.hanmaum.dn.mobile.features.notification.presentation.NotificationError
 import com.hanmaum.dn.mobile.features.notification.presentation.NotificationListScreen
 import com.hanmaum.dn.mobile.features.announcement.presentation.AnnouncementDetailScreen
 import com.hanmaum.dn.mobile.features.announcement.presentation.AnnouncementListScreen
@@ -75,7 +79,7 @@ import org.koin.compose.KoinContext
 import org.koin.compose.koinInject
 
 @Composable
-fun App() {
+internal fun App(notificationMotion: NotificationMotion? = null) {
     KoinContext {
         // First thing, before any screen composes and before anything reads a
         // token: a fresh installation must not inherit what the Keychain kept
@@ -169,7 +173,10 @@ fun App() {
                 NavHost(
                     navController = navController,
                     startDestination = SplashRoute,
-                    modifier = Modifier.fillMaxSize(),
+                    // Keep the window covered even when navigation interrupts a slide.
+                    modifier = if (notificationMotion != null) {
+                        Modifier.fillMaxSize().background(DnTheme.colors.canvas)
+                    } else Modifier.fillMaxSize(),
                 ) {
                     composable<SplashRoute> {
                         SplashScreen(
@@ -329,17 +336,23 @@ fun App() {
                         )
                     }
 
-                    consentProtectedComposable<NotificationsRoute>(consentViewModel, onConsentSignedOut) {
+                    consentProtectedComposable<NotificationsRoute>(
+                        consentViewModel, onConsentSignedOut, motion = notificationMotion,
+                    ) {
                         // main's list screen, not the v2 redesign: it carries
                         // swipe-to-delete and clear-all, which the redesign
                         // never had. Restyling it is tracked separately.
                         NotificationListScreen(
                             onBack = { navController.popBackStack() },
-                            onOpenAnnouncement = { id -> navController.navigate(AnnouncementDetailRoute(id)) },
+                            onOpenAnnouncement = { id ->
+                                navController.navigate(AnnouncementDetailRoute(id, fromNotifications = true))
+                            },
                         )
                     }
 
-                    consentProtectedComposable<AnnouncementDetailRoute>(consentViewModel, onConsentSignedOut) { backStackEntry ->
+                    consentProtectedComposable<AnnouncementDetailRoute>(
+                        consentViewModel, onConsentSignedOut, motion = notificationMotion,
+                    ) { backStackEntry ->
                         val route: AnnouncementDetailRoute = backStackEntry.toRoute()
                         AnnouncementDetailScreen(
                             announcementId = route.id,
@@ -355,6 +368,14 @@ fun App() {
                                     }
                                 }
                             },
+                            errorContent = if (route.fromNotifications) {
+                                { gone, action ->
+                                    NotificationErrorState(
+                                        if (gone) NotificationError.Unavailable else NotificationError.Load,
+                                        action,
+                                    )
+                                }
+                            } else null,
                             onBackClick    = { navController.popBackStack() },
                         )
                     }
@@ -525,9 +546,15 @@ private inline fun <reified T : Any> NavGraphBuilder.consentProtectedComposable(
     viewModel: ConsentViewModel,
     noinline onSignedOut: () -> Unit,
     activeDestination: Boolean = true,
+    motion: NotificationMotion? = null,
     crossinline content: @Composable (NavBackStackEntry) -> Unit,
 ) {
-    composable<T> { entry ->
+    composable<T>(
+        enterTransition = motion?.enter,
+        exitTransition = motion?.exit,
+        popEnterTransition = motion?.popEnter,
+        popExitTransition = motion?.popExit,
+    ) { entry ->
         ConsentGate(viewModel, activeDestination, onSignedOut) { content(entry) }
     }
 }

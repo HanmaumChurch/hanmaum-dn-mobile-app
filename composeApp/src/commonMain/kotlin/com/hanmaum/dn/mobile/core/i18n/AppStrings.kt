@@ -247,6 +247,7 @@ interface AppStrings {
     // Notifications
     val notifications: String
     val notificationsTitle: String
+    val backToNotifications: String
     val notificationsEmpty: String
     val notificationsReadAll: String
     val notificationsDeleteAll: String
@@ -930,6 +931,7 @@ object EnStrings : AppStrings {
     override val navAttendance = "Attendance"
     override val notifications = "Notifications"
     override val notificationsTitle = "Notifications"
+    override val backToNotifications = "Back to notifications"
     override val notificationsEmpty = "You'll see notifications here when they arrive"
     override val notificationsReadAll = "Mark all read"
     override val notificationsDeleteAll = "Delete all"
@@ -1507,6 +1509,7 @@ object KoStrings : AppStrings {
     override val navAttendance = "출석 체크"
     override val notifications = "알림"
     override val notificationsTitle = "알림"
+    override val backToNotifications = "알림 목록으로"
     override val notificationsEmpty = "알림이 오면 여기에 표시됩니다"
     override val notificationsReadAll = "모두 읽음"
     override val notificationsDeleteAll = "모두 삭제"
