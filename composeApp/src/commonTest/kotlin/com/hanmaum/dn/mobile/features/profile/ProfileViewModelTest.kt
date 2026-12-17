@@ -281,6 +281,19 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun pastedStreetKeepsOneLineWhenSaved() = runTest(dispatcher) {
+        val repo = FakeMemberRepository()
+        val model = vm(repo)
+        model.loadProfile()
+        advanceUntilIdle()
+        model.updateStreet("Am\r\nAlten\nMarkt")
+        assertEquals("Am Alten Markt", success(model).editStreet)
+        model.saveProfile()
+        advanceUntilIdle()
+        assertEquals("Am Alten Markt", repo.lastUpdate?.street)
+    }
+
+    @Test
     fun `save sends the edited house number to the repository`() = runTest {
         val repo = FakeMemberRepository()
         val viewModel = vm(repo)

@@ -174,7 +174,7 @@ class ProfileViewModel(
 
     // Street and house number are checked as a pair, so typing in one clears both.
     fun updateStreet(value: String) =
-        edit { it.copy(editStreet = value, streetError = null, houseNumberError = null) }
+        edit { it.copy(editStreet = value.lines().joinToString(" "), streetError = null, houseNumberError = null) }
 
     fun updateHouseNumber(value: String) =
         edit { it.copy(editHouseNumber = value, streetError = null, houseNumberError = null) }

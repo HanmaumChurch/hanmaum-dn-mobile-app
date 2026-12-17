@@ -58,10 +58,11 @@ class MemberRepositoryImpl(
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: io.ktor.serialization.ContentConvertException) {
-            Result.failure(ProfileLoadException("Invalid profile response"))
         } catch (e: Exception) {
-            Result.failure(e)
+            when (e) {
+                is kotlinx.io.IOException, is io.ktor.client.plugins.HttpRequestTimeoutException -> Result.failure(e)
+                else -> Result.failure(ProfileLoadException("Invalid profile response"))
+            }
         }
     }
 
