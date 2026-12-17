@@ -89,6 +89,7 @@ fun HomeScreen(
     onProfileClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onNurtureClick: () -> Unit,
+    onServeClick: () -> Unit,
     onAttendanceClick: () -> Unit,
     onCommunityClick: () -> Unit,
     onBulletinClick: () -> Unit,
@@ -152,11 +153,15 @@ fun HomeScreen(
             Spacer(Modifier.height(14.dp))
 
             QuickMenuRow(
-                onNurtureClick = onNurtureClick,
-                onFloorPlanClick = onFloorPlanClick,
-                onAttendanceClick = onAttendanceClick,
-                onCommunityClick = onCommunityClick,
-                onBulletinClick = onBulletinClick,
+                entries = quickMenuEntries(
+                    strings = LocalStrings.current,
+                    onNurtureClick = onNurtureClick,
+                    onServeClick = onServeClick,
+                    onFloorPlanClick = onFloorPlanClick,
+                    onAttendanceClick = onAttendanceClick,
+                    onCommunityClick = onCommunityClick,
+                    onBulletinClick = onBulletinClick,
+                ),
             )
 
             bulletin.content?.let { read ->
@@ -300,23 +305,26 @@ private fun HomeHeader(
     }
 }
 
-@Composable
-private fun QuickMenuRow(
+internal fun quickMenuEntries(
+    strings: AppStrings,
     onNurtureClick: () -> Unit,
+    onServeClick: () -> Unit,
     onFloorPlanClick: () -> Unit,
     onAttendanceClick: () -> Unit,
     onCommunityClick: () -> Unit,
     onBulletinClick: () -> Unit,
-) {
-    val strings = LocalStrings.current
+) = listOf(
+    strings.bulletin.title to onBulletinClick,
+    strings.nurtureTitle to onNurtureClick,
+    strings.serveTitle to onServeClick,
+    strings.floorPlanTitle to onFloorPlanClick,
+    strings.navAttendance to onAttendanceClick,
+    strings.communityTitle to onCommunityClick,
+)
+
+@Composable
+private fun QuickMenuRow(entries: List<Pair<String, () -> Unit>>) {
     val c = DnTheme.colors
-    val entries = listOf(
-        LocalStrings.current.bulletin.title to onBulletinClick,
-        strings.nurtureTitle to onNurtureClick,
-        strings.floorPlanTitle to onFloorPlanClick,
-        strings.navAttendance to onAttendanceClick,
-        strings.communityTitle to onCommunityClick,
-    )
     LazyRow(
         contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
