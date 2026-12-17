@@ -33,6 +33,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
+import com.hanmaum.dn.mobile.core.presentation.components.DnPrimaryButton
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
@@ -64,6 +66,7 @@ import com.hanmaum.dn.mobile.features.events.presentation.components.EventRsvpSh
 fun AnnouncementDetailScreen(
     announcementId: String,
     onBackClick: () -> Unit,
+    onShowList: () -> Unit,
     errorContent: (@Composable (gone: Boolean, action: () -> Unit) -> Unit)? = null,
 ) {
     val strings = LocalStrings.current
@@ -98,7 +101,14 @@ fun AnnouncementDetailScreen(
                 state.gone && errorContent != null -> errorContent(true, onBackClick)
                 state.hasError && errorContent != null -> errorContent(false, viewModel::loadAnnouncement)
                 state.gone ->
-                    DnErrorState(onGoHome = onBackClick)
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AppSpacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.md, Alignment.CenterVertically),
+                    ) {
+                        Text(strings.announcementUnavailableTitle, color = c.textPrimary, style = DnTheme.typography.body)
+                        Text(strings.announcementUnavailableBody, color = c.textSecondary, style = DnTheme.typography.body)
+                        DnPrimaryButton(strings.announcementUnavailableAction, onShowList, Modifier.fillMaxWidth())
+                    }
 
                 state.hasError ->
                     DnErrorState(onRetry = viewModel::loadAnnouncement)

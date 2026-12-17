@@ -46,15 +46,23 @@ class MemberRepositoryImpl(
             }
             if (response.status == HttpStatusCode.OK) {
                 val apiResponse = response.body<ApiResponse<MemberResponse>>()
+                if (!apiResponse.success) return Result.failure(ProfileLoadException("Profile request failed"))
                 val member = apiResponse.data
-                    ?: return Result.failure(ProfileLoadException("Profile data is null"))
+                    ?: return Result.failure(ProfileLoadException("Profile data is null", missing = true))
                 Result.success(member)
             } else {
-                Result.failure(ProfileLoadException("Profile load failed (${response.status})"))
+                Result.failure(ProfileLoadException(
+                    "Profile load failed (${response.status})",
+                    missing = response.status == HttpStatusCode.NotFound,
+                ))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            e.printStackTrace()
-            Result.failure(e)
+            when (e) {
+                is kotlinx.io.IOException, is io.ktor.client.plugins.HttpRequestTimeoutException -> Result.failure(e)
+                else -> Result.failure(ProfileLoadException("Invalid profile response"))
+            }
         }
     }
 

@@ -4,10 +4,14 @@ package com.hanmaum.dn.mobile.features.profile.data.image
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.uikit.LocalUIViewController
 import com.hanmaum.dn.mobile.features.profile.domain.PickedProfileImage
 import com.hanmaum.dn.mobile.features.profile.domain.ProfileImagePick
 import com.hanmaum.dn.mobile.features.profile.domain.ProfileImagePicker
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
@@ -17,17 +21,11 @@ import platform.PhotosUI.PHPickerFilter
 import platform.PhotosUI.PHPickerResult
 import platform.PhotosUI.PHPickerViewController
 import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
-import platform.UIKit.UIApplication
 import platform.UIKit.UIAdaptivePresentationControllerDelegateProtocol
 import platform.UIKit.UIPresentationController
 import platform.UIKit.presentationController
 import platform.UIKit.UIViewController
-import platform.UIKit.UIWindow
-import platform.UIKit.UIWindowScene
 import platform.darwin.NSObject
-import platform.darwin.dispatch_async
-import platform.darwin.dispatch_get_main_queue
-import kotlin.coroutines.resume
 
 private const val IMAGE_TYPE = "public.image"
 
@@ -41,97 +39,99 @@ internal class IosPickedProfileImage(val path: String) : PickedProfileImage {
     }
 }
 
-private class PickerDelegate(
-    private val onFinish: (PHPickerResult?) -> Unit,
-) : NSObject(), PHPickerViewControllerDelegateProtocol, UIAdaptivePresentationControllerDelegateProtocol {
-    private var finished = false
+// UIKit may attach the picker on a later run-loop turn. Only bound presentation,
+// never the time a member spends browsing. A fast selection also proves presentation.
+internal suspend fun <T> awaitPhotoSelection(
+    selection: CompletableDeferred<T>,
+    attached: () -> Boolean,
+): T? {
+    val presented = withTimeoutOrNull(3_000) {
+        while (!selection.isCompleted && !attached()) delay(16)
+        true
+    } ?: false
+    return if (presented) selection.await() else null
+}
+
+private class PickerDelegate : NSObject(), PHPickerViewControllerDelegateProtocol,
+    UIAdaptivePresentationControllerDelegateProtocol {
+    val selection = CompletableDeferred<List<*>>()
 
     override fun presentationControllerDidDismiss(presentationController: UIPresentationController) {
-        if (finished) return
-        finished = true
-        onFinish(null)
+        selection.complete(emptyList<Any>())
     }
 
     override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
-        if (finished) return
-        finished = true
-        val result = didFinishPicking.firstOrNull() as? PHPickerResult
-        picker.dismissViewControllerAnimated(true) { onFinish(result) }
+        // Complete once, even if a swipe dismissal also delivers a callback.
+        selection.complete(didFinishPicking)
     }
 }
 
-private fun topViewController(): UIViewController? {
-    val window = UIApplication.sharedApplication.connectedScenes
-        .filterIsInstance<UIWindowScene>()
-        .flatMap { it.windows.filterIsInstance<UIWindow>() }
-        .firstOrNull { it.isKeyWindow() }
-    var top = window?.rootViewController
-    while (top?.presentedViewController != null) top = top.presentedViewController
-    return top
-}
-
-private class IosProfileImagePicker : ProfileImagePicker {
-    // PHPickerViewController holds its delegate weakly.
+private class IosProfileImagePicker(private val host: UIViewController) : ProfileImagePicker {
+    // Both UIKit delegates are weak. Retain the active one through dismissal.
     private var delegate: PickerDelegate? = null
 
     override suspend fun pick(): ProfileImagePick {
-        // A Compose sheet can be gone while UIKit is still dismissing its host.
-        val presenter = kotlinx.coroutines.withTimeoutOrNull(1_000) {
-            var top = topViewController()
-            while (top == null || top.isBeingDismissed() || top.view.window == null) {
-                kotlinx.coroutines.delay(16)
-                top = topViewController()
+        if (delegate != null) return ProfileImagePick.Unreadable
+        // Use the window that owns this screen and wait out the action sheet.
+        val presenter = withTimeoutOrNull(2_000) {
+            var root = host.view.window?.rootViewController
+            while (root == null || root.presentedViewController != null || root.isBeingDismissed()) {
+                delay(16)
+                root = host.view.window?.rootViewController
             }
-            top
+            root
         } ?: return ProfileImagePick.Unreadable
-        return present(presenter)
-    }
-
-    private suspend fun present(presenter: UIViewController): ProfileImagePick = suspendCancellableCoroutine { continuation ->
-        if (delegate != null) {
-            continuation.resume(ProfileImagePick.Unreadable)
-            return@suspendCancellableCoroutine
-        }
-        val configuration = PHPickerConfiguration().apply {
+        if (delegate != null) return ProfileImagePick.Unreadable
+        val controller = PHPickerViewController(PHPickerConfiguration().apply {
             filter = PHPickerFilter.imagesFilter
             selectionLimit = 1
-        }
-        val controller = PHPickerViewController(configuration)
-        delegate = PickerDelegate { result ->
-            delegate = null
-            val provider = result?.itemProvider
-            if (provider == null) {
-                if (continuation.isActive) continuation.resume(ProfileImagePick.Cancelled)
-                return@PickerDelegate
-            }
-            provider.loadFileRepresentationForTypeIdentifier(IMAGE_TYPE) { url, _ ->
-                // Copy inside the callback: the system removes `url` as soon as it returns.
-                val copy = url?.let(::copyToPrivateTemp)
-                if (continuation.isActive) {
-                    continuation.resume(copy?.let { ProfileImagePick.Selected(IosPickedProfileImage(it)) } ?: ProfileImagePick.Unreadable)
-                } else {
-                    // A late callback after the member left: still free the copy.
-                    copy?.let { NSFileManager.defaultManager.removeItemAtPath(it, null) }
+        })
+        val active = PickerDelegate()
+        delegate = active
+        controller.delegate = active
+        val results = try {
+            controller.presentationController?.delegate = active
+            presenter.presentViewController(controller, animated = true) {
+                // A cancelled or timed-out presentation must never leave an orphaned gallery.
+                if (delegate !== active && controller.presentingViewController != null &&
+                    !controller.isBeingDismissed()
+                ) {
+                    controller.dismissViewControllerAnimated(false, null)
                 }
             }
-        }
-        val active = delegate
-        controller.delegate = active
-        controller.presentationController?.delegate = active
-        continuation.invokeOnCancellation {
-            dispatch_async(dispatch_get_main_queue()) {
-                if (controller.presentingViewController != null) controller.dismissViewControllerAnimated(true, null)
-                if (delegate === active) delegate = null
+            controller.presentationController?.delegate = active
+            awaitPhotoSelection(active.selection) {
+                controller.presentingViewController != null && controller.view.window != null
             }
-        }
-        presenter.presentViewController(controller, animated = true, completion = null)
-        // UIKit can reject presentation without throwing or calling the delegate.
-        if (controller.presentingViewController == null && continuation.isActive) {
+        } finally {
+            // Also dismiss on coroutine cancellation. No animation callback gates file loading.
+            if (controller.presentingViewController != null && !controller.isBeingDismissed()) {
+                controller.dismissViewControllerAnimated(false, null)
+            }
             controller.delegate = null
+            controller.presentationController?.delegate = null
             delegate = null
-            continuation.resume(ProfileImagePick.Unreadable)
-        }
+        } ?: return ProfileImagePick.Unreadable
+        if (results.isEmpty()) return ProfileImagePick.Cancelled
+        val result = results.first() as? PHPickerResult ?: return ProfileImagePick.Unreadable
+        return loadPickedFile(result)
     }
+}
+
+private suspend fun loadPickedFile(result: PHPickerResult): ProfileImagePick {
+    val path = withTimeoutOrNull(120_000) {
+        suspendCancellableCoroutine<String?> { continuation ->
+            val progress = result.itemProvider.loadFileRepresentationForTypeIdentifier(IMAGE_TYPE) { url, _ ->
+                // The URL expires on callback return. Clean up even if cancellation races delivery.
+                val copy = url?.let(::copyToPrivateTemp)
+                continuation.resume(copy) { _, undelivered, _ ->
+                    undelivered?.let { IosPickedProfileImage(it).release() }
+                }
+            }
+            continuation.invokeOnCancellation { progress.cancel() }
+        }
+    } ?: return ProfileImagePick.Unreadable
+    return ProfileImagePick.Selected(IosPickedProfileImage(path))
 }
 
 private fun copyToPrivateTemp(source: NSURL): String? {
@@ -144,4 +144,7 @@ private fun copyToPrivateTemp(source: NSURL): String? {
 }
 
 @Composable
-actual fun rememberProfileImagePicker(): ProfileImagePicker = remember { IosProfileImagePicker() }
+actual fun rememberProfileImagePicker(): ProfileImagePicker {
+    val host = LocalUIViewController.current
+    return remember(host) { IosProfileImagePicker(host) }
+}

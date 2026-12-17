@@ -118,19 +118,19 @@ class AnnouncementRepositoryImplTest {
     }
 
     @Test
+    fun incompleteFeedAllowsRetry() = runTest {
+        for (body in listOf("""{"success":true,"data":null}""", """{"success":false,"data":[]}""")) {
+            val result = AnnouncementRepositoryImpl(mockClient(body)).getAnnouncementById("missing")
+            assertEquals(AnnouncementLookup.Error, result)
+        }
+    }
+
+    @Test
     fun getAnnouncementById_returnsNotFoundWhenAbsent() = runTest {
         val client = mockClient(encodeAnnouncements(listOf(announcement1, announcement2)))
         val result = AnnouncementRepositoryImpl(client).getAnnouncementById("nonexistent")
 
         assertEquals(AnnouncementLookup.NotFound, result)
-    }
-
-    @Test
-    fun invalidFeedCannotProveAnAnnouncementWasDeleted() = runTest {
-        for (json in listOf("""{"success":false,"data":[]}""", """{"success":true,"data":null}""")) {
-            val repo = AnnouncementRepositoryImpl(mockClient(json))
-            assertEquals(AnnouncementLookup.Error, repo.getAnnouncementById("missing"))
-        }
     }
 
     @Test

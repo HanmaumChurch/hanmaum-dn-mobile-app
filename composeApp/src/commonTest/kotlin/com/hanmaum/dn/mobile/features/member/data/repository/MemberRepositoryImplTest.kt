@@ -20,6 +20,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import com.hanmaum.dn.mobile.features.member.domain.model.ProfileLoadException
 import com.hanmaum.dn.mobile.features.member.domain.model.PreparedProfileImage
 import com.hanmaum.dn.mobile.features.member.domain.model.ProfileImageException
 import com.hanmaum.dn.mobile.features.member.domain.model.ProfileImageFailure
@@ -85,6 +86,34 @@ private fun mockClient(
 }
 
 class MemberRepositoryImplTest {
+    @Test
+    fun htmlFromGatewayIsNotAnOfflineFailure() = runTest {
+        val client = HttpClient(MockEngine {
+            respond("<html/>", headers = headersOf(HttpHeaders.ContentType, "text/html"))
+        }) { install(ContentNegotiation) { json(testJson) } }
+        val error = MemberRepositoryImpl(client).getMyProfile().exceptionOrNull()
+        assertFalse(assertIs<ProfileLoadException>(error).missing)
+    }
+
+    @Test
+    fun transportFailureRemainsRetryableAsOffline() = runTest {
+        val client = statusClient(HttpStatusCode.OK, "") { throw IOException("offline") }
+        assertIs<IOException>(MemberRepositoryImpl(client).getMyProfile().exceptionOrNull())
+    }
+
+    @Test
+    fun onlyAbsentProfilesAreReportedAsMissing() = runTest {
+        suspend fun missing(status: HttpStatusCode, body: String): Boolean {
+            val result = MemberRepositoryImpl(statusClient(status, body)).getMyProfile()
+            return assertIs<ProfileLoadException>(result.exceptionOrNull()).missing
+        }
+        assertTrue(missing(HttpStatusCode.NotFound, ""))
+        assertTrue(missing(HttpStatusCode.OK, """{"success":true,"data":null}"""))
+        assertFalse(missing(HttpStatusCode.OK, """{"success":false}"""))
+        assertFalse(missing(HttpStatusCode.OK, "invalid"))
+        assertFalse(missing(HttpStatusCode.ServiceUnavailable, ""))
+    }
+
 
     private val member = MemberResponse(
         publicId = "u1",

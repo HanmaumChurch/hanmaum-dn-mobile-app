@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -82,6 +84,7 @@ import com.hanmaum.dn.mobile.features.attendance.presentation.AttendanceViewMode
 import com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar
 import com.hanmaum.dn.mobile.features.profile.data.image.ProfileImageLoader
 import com.hanmaum.dn.mobile.features.profile.data.image.rememberProfileImagePicker
+import com.hanmaum.dn.mobile.features.profile.domain.PhotoCrop
 import com.hanmaum.dn.mobile.features.profile.domain.ProfileImagePicker
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -129,7 +132,13 @@ fun ProfileScreen(
     val current = uiState as? ProfileUiState.Success
     val preview = current?.avatarPreview
     if (preview != null) {
-        crop?.let { ProfileCropEditor(it, preview, current.avatarActivity, imageLoader, viewModel) }
+        // The private upload may still be in flight. Show a cancellable preview immediately.
+        val activity = current.avatarActivity
+        val visibleCrop = crop ?: when (activity) {
+            is AvatarActivity.Uploading, AvatarActivity.AwaitingServer -> PhotoCrop(preview.width, preview.height)
+            else -> null
+        }
+        visibleCrop?.let { ProfileCropEditor(it, preview, activity, imageLoader, viewModel) }
     }
 
     DnBackground(glows = DnGlows.action()) {
@@ -146,7 +155,15 @@ fun ProfileScreen(
                 }
 
                 is ProfileUiState.Error ->
-                    DnErrorState(onRetry = viewModel::loadProfile)
+                    DnErrorState(
+                        title = strings.navProfile,
+                        body = when (state.failure) {
+                            ProfileFailure.Missing -> strings.profileMissing
+                            ProfileFailure.Server -> strings.profilePhotoErrorUnavailable
+                            ProfileFailure.Connection -> strings.errorBody
+                        },
+                        onRetry = viewModel::loadProfile,
+                    )
 
                 is ProfileUiState.Success -> {
                     if (state.isEditing) {
@@ -440,6 +457,8 @@ private fun ProfileEditContent(
     Column(
         Modifier
             .fillMaxSize()
+            .navigationBarsPadding()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             // Address fields and a phone number, none of them with a Done
             // key on iOS — tapping off a field is the way out (#218).
@@ -528,6 +547,7 @@ private fun ProfileEditContent(
                 DnTextField(
                     strings.fieldStreet, state.editStreet, viewModel::updateStreet,
                     Modifier.fillMaxWidth(), placeholder = "Musterstraße",
+                    maxLines = 3,
                     isError = state.streetError != null,
                 )
                 FieldError(strings.messageFor(state.streetError))

@@ -103,6 +103,7 @@ interface AppStrings {
     val profilePhotoChecking: String
     val profilePhotoUncertain: String
     val profilePhotoRecheck: String
+    val profileMissing: String
     val profilePhotoOffline: String
     val profilePhotoDeleteTitle: String
     val profilePhotoDeleteBody: String
@@ -786,6 +787,7 @@ object EnStrings : AppStrings {
     override val profilePhotoChecking = "Checking whether the photo was saved…"
     override val profilePhotoUncertain = "We could not confirm whether the new photo was saved. Check again once you are online."
     override val profilePhotoRecheck = "Check again"
+    override val profileMissing = "No profile was found for this account."
     override val profilePhotoOffline = "You are offline. The photo can be changed once you are connected."
     override val profilePhotoDeleteTitle = "Remove profile photo?"
     override val profilePhotoDeleteBody = "Your initials will be shown instead, on all your devices."
@@ -1363,6 +1365,7 @@ object KoStrings : AppStrings {
     override val profilePhotoChecking = "사진이 저장됐는지 확인 중…"
     override val profilePhotoUncertain = "새 사진이 저장됐는지 확인하지 못했어요. 연결되면 다시 확인해 주세요."
     override val profilePhotoRecheck = "다시 확인"
+    override val profileMissing = "이 계정의 프로필을 찾을 수 없어요."
     override val profilePhotoOffline = "오프라인 상태예요. 연결되면 사진을 바꿀 수 있어요."
     override val profilePhotoDeleteTitle = "프로필 사진을 삭제할까요?"
     override val profilePhotoDeleteBody = "모든 기기에서 사진 대신 이니셜이 표시돼요."

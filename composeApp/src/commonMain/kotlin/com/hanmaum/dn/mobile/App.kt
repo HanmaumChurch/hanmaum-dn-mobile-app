@@ -356,6 +356,18 @@ internal fun App(notificationMotion: NotificationMotion? = null) {
                         val route: AnnouncementDetailRoute = backStackEntry.toRoute()
                         AnnouncementDetailScreen(
                             announcementId = route.id,
+                            onShowList = {
+                                // Replace a stale feed as well as the missing detail.
+                                val fromList = navController.previousBackStackEntry
+                                    ?.destination?.hasRoute(AnnouncementListRoute::class) == true
+                                navController.navigate(AnnouncementListRoute) {
+                                    if (fromList) {
+                                        popUpTo<AnnouncementListRoute> { inclusive = true }
+                                    } else {
+                                        popUpTo<AnnouncementDetailRoute> { inclusive = true }
+                                    }
+                                }
+                            },
                             errorContent = if (route.fromNotifications) {
                                 { gone, action ->
                                     NotificationErrorState(
