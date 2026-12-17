@@ -1,5 +1,11 @@
 # Datenschutz: Übergabe vom 29.10.2026
 
+> **Überholt am 17.12.2026:** Die Arbeitsfassungen unten sind ersetzt durch die
+> Datenschutzerklärung der Gemeinde auf Koreanisch (`privacy-policy.ko.draft.md`)
+> und Englisch (`privacy-policy.en.draft.md`). Die deutsche Fassung entfällt.
+> Die Seite läuft jetzt unter `https://privacy.hanmaum.de/` (Koreanisch) und
+> `https://privacy.hanmaum.de/en/`. Dieses Dokument bleibt als Verlauf stehen.
+
 ## Letzter Auftrag und verbindliche Entscheidung
 
 Jin hat die Veröffentlichung beauftragt und anschließend ausdrücklich gewählt:
