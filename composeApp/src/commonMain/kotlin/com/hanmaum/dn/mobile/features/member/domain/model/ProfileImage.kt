@@ -61,4 +61,4 @@ class ProfileImageException(val failure: ProfileImageFailure) : Exception("Profi
  * failure of that call never reached it — which is how the profile tells
  * "offline" apart from "the server said no".
  */
-class ProfileLoadException(message: String) : Exception(message)
+class ProfileLoadException(message: String, val missing: Boolean = false) : Exception(message)

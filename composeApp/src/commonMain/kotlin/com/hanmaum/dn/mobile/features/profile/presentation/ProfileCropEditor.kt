@@ -1,5 +1,7 @@
 package com.hanmaum.dn.mobile.features.profile.presentation
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.CircularProgressIndicator
@@ -53,9 +55,9 @@ internal fun ProfileCropEditor(
     ) {
         DnBackground(glows = DnGlows.action()) {
             Column(
-                Modifier.fillMaxSize().padding(horizontal = AppSpacing.md, vertical = AppSpacing.lg),
+                Modifier.fillMaxSize().safeDrawingPadding().padding(AppSpacing.sm),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
                 DnTopBar(title = strings.profileCropTitle, onBack = viewModel::discardCrop)
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -101,6 +103,7 @@ internal fun ProfileCropEditor(
                         busy -> strings.profilePhotoProcessing
                         else -> strings.profileCropHint
                     },
+                    modifier = Modifier.heightIn(max = AppSpacing.lg * 3).verticalScroll(rememberScrollState()),
                     style = DnTheme.typography.body,
                     color = colors.textPrimary,
                     textAlign = TextAlign.Center,

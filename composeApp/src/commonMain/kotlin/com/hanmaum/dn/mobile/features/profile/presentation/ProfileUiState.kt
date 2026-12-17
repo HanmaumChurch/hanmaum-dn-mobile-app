@@ -112,7 +112,7 @@ sealed class ProfileUiState {
             get() = listOf(birthDateError, identityStatusError, streetError, houseNumberError, zipCodeError, cityError)
                 .any { it != null }
     }
-    data class Error(val message: String) : ProfileUiState()
+    data class Error(val failure: ProfileFailure) : ProfileUiState()
 }
 
 private fun MemberResponse.storedPhone(): Pair<String, String>? = PhoneNumber.splitE164(phoneNumber)
@@ -121,3 +121,6 @@ private fun MemberResponse.storedBirthDate(): String = birthDate?.replace('-', '
 
 private fun MemberResponse.storedIdentityStatus(): IdentityStatus? =
     IdentityStatus.entries.firstOrNull { it.name == identityStatus }
+
+
+enum class ProfileFailure { Missing, Server, Connection }
