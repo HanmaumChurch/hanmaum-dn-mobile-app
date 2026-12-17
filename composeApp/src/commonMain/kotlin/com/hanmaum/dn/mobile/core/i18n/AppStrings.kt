@@ -445,6 +445,7 @@ interface AppStrings {
     // Date picker (BirthdayField)
     val selectDate: String
     // Home · daily passage card
+    val markQuietTime: String
     val verseTodayTitle: String
     val verseReadAction: String
     val verseWeeklyTitle: String
@@ -1094,6 +1095,7 @@ object EnStrings : AppStrings {
     override val lockedFieldHint = "Managed by the church office"
     override val profileSaved = "Saved"
     override val selectDate = "Select date"
+    override val markQuietTime = "Complete today’s quiet time"
     override val verseTodayTitle = "Today’s Passage"
     override val verseReadAction = "Read"
     override val verseWeeklyTitle = "Weekly Memory Verse"
@@ -1672,6 +1674,7 @@ object KoStrings : AppStrings {
     override val lockedFieldHint = "교회에서 관리하는 정보입니다"
     override val profileSaved = "저장되었습니다"
     override val selectDate = "날짜 선택"
+    override val markQuietTime = "오늘의 묵상 완료"
     override val verseTodayTitle = "오늘의 말씀"
     override val verseReadAction = "읽기"
     override val verseWeeklyTitle = "주간 암송 구절"
