@@ -38,10 +38,10 @@ internal class CompletionMotion {
         label.animateTo(1f, AppMotion.attendanceLabel)
     }
 
-    suspend fun quietTime() = coroutineScope {
-        launch { check.animateTo(1f, AppMotion.quietTime) }
+    suspend fun verseStreak() = coroutineScope {
+        launch { check.animateTo(1f, AppMotion.verseStreak) }
         pause(260)
-        fill.animateTo(1f, AppMotion.quietTime)
+        fill.animateTo(1f, AppMotion.verseStreak)
     }
 
     private suspend fun pause(millis: Long) {

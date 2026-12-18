@@ -1,9 +1,13 @@
 package com.hanmaum.dn.mobile
 
 import androidx.compose.runtime.MonotonicFrameClock
+import com.hanmaum.dn.mobile.core.i18n.EnStrings
+import com.hanmaum.dn.mobile.core.i18n.KoStrings
 import com.hanmaum.dn.mobile.core.presentation.components.CompletionMotion
 import com.hanmaum.dn.mobile.core.presentation.theme.AppMotion
 import com.hanmaum.dn.mobile.features.attendance.presentation.components.shouldCheckIn
+import com.hanmaum.dn.mobile.features.verse.domain.model.VerseRecordKind
+import com.hanmaum.dn.mobile.features.verse.presentation.components.markLabel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -52,7 +56,7 @@ class CompletionMotionTest {
     @Test
     fun cancelledMarkDoesNotCompleteItsFill() = runTest {
         val motion = CompletionMotion()
-        val animation = launch(clock()) { motion.quietTime() }
+        val animation = launch(clock()) { motion.verseStreak() }
         advanceTimeBy(180)
         animation.cancel()
         animation.join()
@@ -60,11 +64,20 @@ class CompletionMotionTest {
     }
 
     @Test
-    fun quietTimeDrawsBeforeFilling() = runTest {
-        assertEquals(.93f, AppMotion.quietTime.dampingRatio)
-        assertEquals(165f, AppMotion.quietTime.stiffness)
+    fun streakButtonsIdentifyTheCorrectPracticeInBothLanguages() {
+        for (strings in listOf(EnStrings, KoStrings)) {
+            assertEquals(strings.markRecitation, VerseRecordKind.RECITATION.markLabel(strings))
+            assertEquals(strings.markQuietTime, VerseRecordKind.QUIET_TIME.markLabel(strings))
+            assertFalse(strings.markRecitation == strings.markQuietTime)
+        }
+    }
+
+    @Test
+    fun verseStreakDrawsBeforeFilling() = runTest {
+        assertEquals(.93f, AppMotion.verseStreak.dampingRatio)
+        assertEquals(165f, AppMotion.verseStreak.stiffness)
         val motion = CompletionMotion()
-        val animation = launch(clock()) { motion.quietTime() }
+        val animation = launch(clock()) { motion.verseStreak() }
         advanceTimeBy(250)
         assertTrue(motion.check.value > 0f)
         assertEquals(0f, motion.fill.value)
