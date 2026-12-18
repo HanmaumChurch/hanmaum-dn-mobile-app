@@ -25,7 +25,7 @@ object AppMotion {
     val attendanceBurst = spring<Float>(dampingRatio = 1f, stiffness = 95f)
     val attendanceFill = spring<Float>(dampingRatio = 0.90f, stiffness = 145f)
     val attendanceLabel = spring<Float>(dampingRatio = 1f, stiffness = 600f)
-    val quietTime = spring<Float>(dampingRatio = 0.93f, stiffness = 165f)
+    val verseStreak = spring<Float>(dampingRatio = 0.93f, stiffness = 165f)
 
     /** Press target scale */
     const val PRESS_SCALE = 0.97f
