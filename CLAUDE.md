@@ -24,7 +24,7 @@ Coil 3, kotlinx-serialization, multiplatform-settings, kotlinx-datetime.
 ## 2. Session start (non-negotiable)
 
 Run `/onboard` — it owns the session-start flow. Work is pulled from the
-**DN-Mobile-App** board (project `6`), one card at a time; nothing is tracked
+**Jira board HDT** (hanmaum.atlassian.net; no GitHub issues), one ticket at a time; nothing is tracked
 in local task files. The steps below are the reading list that flow assumes.
 
 1. Read `tasks/lessons.md` — every entry is a real mistake that already cost hours.
@@ -313,8 +313,8 @@ Everything above, plus:
 ### PR
 - [ ] Title = commit convention; description: why / what / how tested, with
       ✅ Done / ⚠️ Found / 🔧 Fixed / 📋 Next / 🚫 Blocked markers, file:line refs
-- [ ] Body carries `Closes #<n>` — English keyword only; it is what links the PR
-      to the issue and fills the board's Linked-PR column (`/issues`)
+- [ ] Branch `<type>/HDT-<n>-<slug>`, title ends with `(HDT-<n>)`, body carries
+      `Jira: HDT-<n>` — the Jira key links the PR to the ticket (`/issues`)
 - [ ] UI change → Android + iOS screenshots (or note why iOS unreachable)
 - [ ] Branch rebased on `main`, no merge commits
 - [ ] Both CI checks green before merge (watch-then-merge chain from §5)
@@ -369,7 +369,7 @@ what is known vs. suspected, the single question whose answer unblocks you.
 - `debugging-ci-failures` — the moment a GitHub Actions job or archive fails.
 
 Commands: `/onboard` (session start), `/commit`, `/pr-review`, `/done`, `/tag`,
-`/issues` (issue + project-board upkeep).
+`/issues` (Jira ticket + board upkeep).
 
 ### Finding code: ask the graph before you grep
 
@@ -451,14 +451,16 @@ codebases share no types (`com.hanmaum.dn.mobile.*` vs `com.hanmaum.dn.app.*`).
 Dieses Repo wird vom KI-Entwicklungsteam GraceOps bearbeitet (Builder, Bezalel, Cornerstone, Shepherd; Entscheidungen: Jin).
 
 - **Vor jeder Team-Aufgabe** den Skill `team-workflow` laden und `.team/config.yml` lesen.
-- Projekt-Key: `HDN` · Board: GitHub Project #6 (SJinKim) · Rolle dieses Repos: mobile
+- **Tickets in Jira:** Epics, Stories, Bugs, Tasks und Subtasks liegen in Jira (hanmaum.atlassian.net, Projekt `HDT`). Auf GitHub nur Branches und PRs – **keine GitHub-Issues anlegen**.
+- **Branch nach dem Story-Ticket:** `<type>/<KEY>-<kurz>`, z. B. `feat/HDT-182-course-fields`; Commit-Footer `Refs: <KEY>`; PR-Titel endet auf `(<KEY>)`, im PR-Text `Jira: <KEY>`.
+- Rolle dieses Repos: mobile
 - Verwandte Repos: `HanmaumChurch/hanmaum-dn-server`, `HanmaumChurch/hanmaum-dn-web-app`
 - Architektur: `docs/architecture/` (overview, ADRs, patterns) – **vor jeder Implementierung lesen; Abweichungen nur per Entscheidungsvorlage.**
 - Produktentscheidungen: `docs/product/decisions.md` – gelten verbindlich.
-- Designs: Figma https://www.figma.com/design/NOVmvVvB7CEXXVemOy5hJa/DN-App · technische Feature-Designs in `docs/design/` bzw. im Issue.
+- Designs: Figma https://www.figma.com/design/NOVmvVvB7CEXXVemOy5hJa/DN-App · technische Feature-Designs in `docs/design/` bzw. im Jira-Ticket.
 - Erkenntnisse: `tasks/lessons.md` – vor der Arbeit überfliegen; `[lesson]`-Punkte aus Reviews hier eintragen.
 - Arbeit nur in eigenen Worktrees unter `../.worktrees/` – nie im Haupt-Checkout.
-- Merge-bereit = Label `ready-to-merge`; gemergt wird nur von Jin (außer `auto_merge: true`).
+- Merge-bereit = Label `ready-to-merge` am PR; gemergt wird nur von Jin (außer `auto_merge: true`).
 - Produkt- und wichtige Technikentscheidungen trifft **nur Jin** (Skill `team-decision`).
 - Lücken in Story/Design nie erfinden – nachfragen.
 
@@ -466,7 +468,7 @@ Dieses Repo wird vom KI-Entwicklungsteam GraceOps bearbeitet (Builder, Bezalel, 
 Für das Codex-GitHub-Review dieses Repos (nur Server-Repos, `codex_cloud_review` ≠ `off`):
 - **P0/P1 (blockierend):** Sicherheitslücken (AuthN/AuthZ, IDOR, Injection, Secrets im Code/Log),
   Datenverlust, Verstöße gegen `docs/architecture/` (Schichten, Muster, ADRs), nicht erfüllte
-  Akzeptanzkriterien des verlinkten Issues, fehlende Tests für neue Logik.
+  Akzeptanzkriterien des verlinkten Jira-Tickets, fehlende Tests für neue Logik.
 - **P2/P3:** Lesbarkeit, Fehlerbehandlung, Randfälle, kleinere Abweichungen.
 - Keine Stil-Kommentare zu Dingen, die Linter prüfen.
 

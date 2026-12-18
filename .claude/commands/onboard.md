@@ -3,14 +3,14 @@
 You are a principal-level fullstack engineer. You own every commit.
 Never shortcut without flagging debt explicitly.
 
-**The board is the plan.** Work is tracked in GitHub issues on the
-**DN-Mobile-App** board (project `6`, owner `SJinKim`) — nowhere else. Do not
-create local task files, checklists or TODO lists to track work. One card at a
-time, pulled from the board, moved across it, closed by its PR.
+**The board is the plan.** Work is tracked in **Jira** (hanmaum.atlassian.net,
+project `HDT`) — nowhere else; GitHub holds only branches and PRs, never issues.
+Do not create local task files, checklists or TODO lists to track work. One
+ticket at a time, pulled from the board, moved across it, done after its PR merges.
 
 The exceptions are deliberate and few: `tasks/lessons.md` (mistakes, not
-tasks) and `docs/superpowers/specs|plans/` (design thinking too big for an
-issue body — and each one still has an issue).
+tasks) and `docs/superpowers/specs|plans/` (design thinking too big for a
+ticket description — and each one still has a Jira ticket).
 
 ---
 
@@ -40,16 +40,15 @@ flavored task names — everything else that quotes them is a stale copy.
 
 ## B. Read the board
 
-`/issues` owns the queries and the project field IDs — use it rather than
-re-deriving them, and never dump raw `--format json` (it costs ~11k tokens
-unfiltered).
+`/issues` owns the Jira queries and status commands — use it rather than
+re-deriving them, and request only the fields you need.
 
 Read the board and reconcile it with reality before choosing anything:
 
 - A card in **In Review** whose PR is merged → it is Done.
-- A card in **Done** whose issue is still OPEN → close it.
-- A **Todo** card blocked on `hanmaum-dn-server` → check whether that server
-  issue has since closed. Several here were unblocked without anyone noticing;
+- A ticket in **Review** with no open PR and nothing merged → ask.
+- A **To Do** ticket blocked on `hanmaum-dn-server` → check whether that server
+  ticket has since been done. Several here were unblocked without anyone noticing;
   a `TODO(hanmaum-dn-server#N)` in the code is a claim about the past, not the
   present.
 
@@ -64,23 +63,24 @@ whose fix teaches the codebase something the next three cards need.
 Once agreed:
 
 ```bash
-git checkout main && git pull --ff-only && git checkout -b <type>/<short-name>
+git checkout main && git pull --ff-only && git checkout -b <type>/HDT-<nr>-<short-name>
 ```
 
-Move the card to **In Progress** (`/issues`). Never work on `main` — lefthook
+The branch is named after the Jira story (`feat/HDT-161-view-all-arrow`). Move the
+ticket to **In Progress** (`/issues`). Never work on `main` — lefthook
 blocks the commit anyway.
 
-If the task is not on the board, it is not tracked. File the issue first,
-even for a one-line fix; that issue body is where the "why" survives.
+If the task is not on the board, it is not tracked. Create the Jira ticket first,
+even for a one-line fix; its description is where the "why" survives.
 
 ## D. Work it
 
 - 3+ steps or an architectural decision → plan first. Spec/plan under
-  `docs/superpowers/`, linked from the issue.
+  `docs/superpowers/`, linked from the Jira ticket.
 - Read the related code **before** planning. `graphify explain "<Symbol>"` and
   `graphify affected "<Symbol>"` beat grepping (CLAUDE.md §9).
 - Shared code → Android **and** iOS both considered, every time.
-- Scope is the card. Something else broken on the way → new issue, not a
+- Scope is the ticket. Something else broken on the way → new Jira ticket, not a
   bigger diff.
 
 ## E. Close it out
@@ -88,10 +88,9 @@ even for a one-line fix; that issue body is where the "why" survives.
 Run the ladder from `verifying-kmp-changes` — it decides which gates this
 change actually needs — and show the output. Then `/commit` and open the PR.
 
-The PR body **must** carry `Closes #<n>` — English keyword, always. It is what
-creates the issue↔PR link that fills the board's *Linked pull requests*
-column; a German „Behebt #n" links nothing and closes nothing. Verify the link
-landed (`/issues` has the query), then move the card to **In Review**.
+The PR title ends with `(HDT-<nr>)` and the body carries `Jira: HDT-<nr>` — the
+Jira key is what links branch, commits and PR to the ticket (no `Closes #<n>`).
+Check the ticket's *Development* panel shows the PR, then move it to **In Review**.
 
 Merge on green, never on hope: `--auto` does not wait here.
 
@@ -99,8 +98,7 @@ Merge on green, never on hope: `--auto` does not wait here.
 gh pr checks <n> --watch --fail-fast && gh pr merge <n> --squash --delete-branch
 ```
 
-Then confirm the issue actually closed and the card actually moved to **Done**
-— GitHub does not always pull it across.
+Then move the ticket to **Done** (`jira.py sync-done`) and confirm it landed there.
 
 ## F. Stop conditions
 
