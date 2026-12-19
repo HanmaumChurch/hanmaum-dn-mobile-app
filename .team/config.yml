@@ -4,8 +4,8 @@
 jira_site: hanmaum.atlassian.net # Tickets (Epics, Stories, Bugs) liegen in Jira, nicht in GitHub-Issues
 jira_project: HDT                # Jira-Projekt-Key = Ticket-Präfix in Branches (feat/HDT-182-kurz)
 product_name: Hanmaum DN
-github_owner: SJinKim            # GitHub-Login von Jin (für „Bereit zum Merge @…“)
-auto_merge: false                # true = nach Review (+ QA bei ui/size:M) + grüner CI automatisch mergen
+github_owner: SJinKim            # GitHub-Login von Jin (merged alle PRs)
+auto_merge: false                # PRs merged nur Jin
 codex_cloud_review: off          # mention = Developer kommentiert "@codex review" | auto = GitHub-Integration reviewt selbst | off
 figma_file: https://www.figma.com/design/NOVmvVvB7CEXXVemOy5hJa/DN-App
 
@@ -22,7 +22,7 @@ repos:
 # Dieses Repo
 repo_role: mobile                # backend | web | mobile | ops | fullstack
 
-# Befehle (von Developer, Reviewer und QA verwendet)
+# Befehle (Build, Tests, Lint)
 commands:
   build: ./gradlew :composeApp:assembleDevDebug
   test: ./gradlew :composeApp:testDevDebugUnitTest
@@ -31,6 +31,3 @@ commands:
   ios_test: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./gradlew :composeApp:iosSimulatorArm64Test
   e2e:
   run_local:
-
-# Design-Puffer: so viele Tickets sollen mindestens in "Ready" liegen
-ready_buffer: 3

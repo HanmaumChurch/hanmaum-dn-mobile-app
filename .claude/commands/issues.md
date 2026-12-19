@@ -6,24 +6,16 @@ Das frühere GitHub-Board „DN-Mobile-App“ (Project 6) ist Altbestand.
 
 ## Lesen
 
-Atlassian-MCP (`searchJiraIssuesUsingJql`, `getJiraIssue`) oder das Hilfsskript aus dem Skill
-`team-workflow` (`scripts/jira.py`):
-
-```bash
-jira.py list '*' --jql 'labels = "dn-mobile-app" AND statusCategory != Done'   # offene App-Tickets
-jira.py view HDT-<nr> --comments 20                                               # ein Ticket mit Verlauf
-```
+Über den Atlassian-MCP (`searchJiraIssuesUsingJql`, `getJiraIssue`), z. B. offene App-Tickets mit
+JQL `project = HDT AND labels = "dn-mobile-app" AND statusCategory != Done`. Ein Ticket immer mit
+seinen Kommentaren lesen.
 
 Mit dem MCP immer nur die nötigen Felder anfordern (`fields: ["summary","status","labels","parent"]`),
 nie die volle Ansicht für Listen.
 
 ## Status setzen
 
-```bash
-jira.py move HDT-<nr> "In Progress"   # Branch steht, Arbeit beginnt
-jira.py move HDT-<nr> "In Review"     # PR offen (Jira-Status „Review“)
-jira.py sync-done                     # nach dem Merge: Ticket → Done
-```
+Im Jira-Board oder per MCP (`transitionJiraIssue`):
 
 | Wann | Jira-Status |
 |---|---|
@@ -32,7 +24,7 @@ jira.py sync-done                     # nach dem Merge: Ticket → Done
 | PR offen | `Review` |
 | PR gemergt und fertig | `Done` |
 
-Der Status wird selbst gepflegt, nicht liegen gelassen. Nach dem Merge prüfen statt annehmen.
+Der Status wird selbst gepflegt, nicht liegen gelassen. `Done` erst, wenn Jin nach dem Merge auf st getestet hat.
 
 ## Branch und PR mit dem Ticket verknüpfen
 

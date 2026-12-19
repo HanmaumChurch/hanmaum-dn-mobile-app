@@ -92,13 +92,12 @@ The PR title ends with `(HDT-<nr>)` and the body carries `Jira: HDT-<nr>` — th
 Jira key is what links branch, commits and PR to the ticket (no `Closes #<n>`).
 Check the ticket's *Development* panel shows the PR, then move it to **In Review**.
 
-Merge on green, never on hope: `--auto` does not wait here.
+Then hand it over for review: the **other model** reviews (implemented with Claude →
+Codex reviews, and the other way round). Jin starts that review. Fix what it finds
+on the same branch.
 
-```bash
-gh pr checks <n> --watch --fail-fast && gh pr merge <n> --squash --delete-branch
-```
-
-Then move the ticket to **Done** (`jira.py sync-done`) and confirm it landed there.
+**Jin merges** — never run `gh pr merge` yourself. After the merge Jin tests on st;
+the ticket goes to **Done** once that test passed.
 
 ## F. Stop conditions
 

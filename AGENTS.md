@@ -165,27 +165,29 @@ Always use the OpenAI developer documentation MCP server if work involves OpenAI
 - Commit messages: `<type>(<scope>): <imperative summary max 72 chars>`.
 - Types: `feat`, `fix`, `refactor`, `test`, `chore`, `docs`, `perf`, `revert`.
 
-<!-- ai-dev-team:start -->
-## KI-Entwicklungsteam
+## Arbeitsablauf
 
-Dieses Repo wird vom KI-Entwicklungsteam GraceOps bearbeitet (Builder, Bezalel, Cornerstone, Shepherd; Entscheidungen: Jin).
+Jin arbeitet ein Ticket nach dem anderen ab, jeweils zusammen mit Claude oder Codex. Es gibt keine festen Rollen und keine automatischen Starts.
 
-- **Vor jeder Team-Aufgabe** den Skill `team-workflow` laden und `.team/config.yml` lesen.
-- **Tickets in Jira:** Epics, Stories, Bugs, Tasks und Subtasks liegen in Jira (hanmaum.atlassian.net, Projekt `HDT`). Auf GitHub nur Branches und PRs – **keine GitHub-Issues anlegen**.
-- **Branch nach dem Story-Ticket:** `<type>/<KEY>-<kurz>`, z. B. `feat/HDT-182-course-fields`; Commit-Footer `Refs: <KEY>`; PR-Titel endet auf `(<KEY>)`, im PR-Text `Jira: <KEY>`.
+1. **Ticket in Jira:** Epics, Stories, Bugs und Tasks liegen in Jira (hanmaum.atlassian.net, Projekt `HDT`). Jin und die KI verfeinern das Ticket gemeinsam (Beschreibung, Akzeptanzkriterien). Keine GitHub-Issues anlegen.
+2. **Branch nach dem Ticket:** `<type>/HDT-<nr>-<kurz>`, z. B. `feat/HDT-182-course-fields`, abgezweigt von `main`. Commit-Footer `Refs: HDT-<nr>`.
+3. **Umsetzen** in einem eigenen Worktree unter `../.worktrees/`, nie im Haupt-Checkout. Neue Logik bekommt Tests.
+4. **PR gegen `main`:** Titel endet auf `(HDT-<nr>)`, im Text `Jira: HDT-<nr>`. Kein `Closes #…`.
+5. **Review durch das andere Modell:** Hat Claude umgesetzt, reviewt Codex, und umgekehrt. Jin startet das Review.
+6. **Merge** nur durch Jin.
+7. **Test auf st** macht Jin selbst nach dem Deploy.
+
 - Rolle dieses Repos: mobile
 - Verwandte Repos: `HanmaumChurch/hanmaum-dn-server`, `HanmaumChurch/hanmaum-dn-web-app`
-- Architektur: `docs/architecture/` (overview, ADRs, patterns) – **vor jeder Implementierung lesen; Abweichungen nur per Entscheidungsvorlage.**
+- Architektur: `docs/architecture/` (overview, ADRs, patterns) – **vor jeder Implementierung lesen; Abweichungen nur nach Rücksprache mit Jin.**
 - Produktentscheidungen: `docs/product/decisions.md` – gelten verbindlich.
 - Designs: Figma https://www.figma.com/design/NOVmvVvB7CEXXVemOy5hJa/DN-App · technische Feature-Designs in `docs/design/` bzw. im Jira-Ticket.
-- Erkenntnisse: `tasks/lessons.md` – vor der Arbeit überfliegen; `[lesson]`-Punkte aus Reviews hier eintragen.
-- Arbeit nur in eigenen Worktrees unter `../.worktrees/` – nie im Haupt-Checkout.
-- Merge-bereit = Label `ready-to-merge` am PR; gemergt wird nur von Jin (außer `auto_merge: true`).
-- Produkt- und wichtige Technikentscheidungen trifft **nur Jin** (Skill `team-decision`).
+- Erkenntnisse: `tasks/lessons.md` – vor der Arbeit überfliegen; Erkenntnisse aus Reviews hier eintragen.
+- Produkt- und wichtige Technikentscheidungen trifft **nur Jin** – im Zweifel im Jira-Ticket nachfragen.
 - Lücken in Story/Design nie erfinden – nachfragen.
 
 ### Review guidelines
-Für das Codex-GitHub-Review dieses Repos (nur Server-Repos, `codex_cloud_review` ≠ `off`):
+Für jedes Review (anderes Modell oder Codex-GitHub-Review):
 - **P0/P1 (blockierend):** Sicherheitslücken (AuthN/AuthZ, IDOR, Injection, Secrets im Code/Log),
   Datenverlust, Verstöße gegen `docs/architecture/` (Schichten, Muster, ADRs), nicht erfüllte
   Akzeptanzkriterien des verlinkten Jira-Tickets, fehlende Tests für neue Logik.
@@ -195,4 +197,3 @@ Für das Codex-GitHub-Review dieses Repos (nur Server-Repos, `codex_cloud_review
 ### Befehle
 - Build: `./gradlew :composeApp:assembleDevDebug` · Tests: `./gradlew :composeApp:testDevDebugUnitTest` · Lint: `./gradlew lint` · Architekturtests: – (noch keine) · iOS-Tests: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./gradlew :composeApp:iosSimulatorArm64Test`
 - Lokal starten: Android-Emulator bzw. iOS-Simulator (siehe oben)
-<!-- ai-dev-team:end -->
