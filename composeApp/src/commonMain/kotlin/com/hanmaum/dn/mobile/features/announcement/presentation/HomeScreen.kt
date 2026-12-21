@@ -1,5 +1,9 @@
 package com.hanmaum.dn.mobile.features.announcement.presentation
 
+import androidx.compose.runtime.key
+import org.koin.compose.koinInject
+import com.hanmaum.dn.mobile.features.profile.presentation.ProfileAvatarImage
+import com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar
 import com.hanmaum.dn.mobile.core.i18n.AppStrings
 import com.hanmaum.dn.mobile.core.i18n.displayDate
 import androidx.compose.foundation.background
@@ -112,7 +116,8 @@ fun HomeScreen(
     // be re-read on the way back — otherwise Home keeps showing a stale count.
     LifecycleResumeEffect(Unit) {
         viewModel.loadUnseenCount()
-        onPauseOrDispose { }
+        viewModel.loadMember()
+        onPauseOrDispose { viewModel.clearMember() }
     }
 
     val attendanceViewModel: AttendanceViewModel = koinViewModel()
@@ -139,6 +144,7 @@ fun HomeScreen(
         ) {
             HomeHeader(
                 memberName = state.memberName,
+                avatar = state.avatar,
                 onProfileClick = onProfileClick,
                 onNotificationsClick = onNotificationsClick,
                 unseenCount = state.unseenCount,
@@ -147,12 +153,15 @@ fun HomeScreen(
             Spacer(Modifier.height(14.dp))
 
             QuickMenuRow(
-                onNurtureClick = onNurtureClick,
-                onServeClick = onServeClick,
-                onFloorPlanClick = onFloorPlanClick,
-                onAttendanceClick = onAttendanceClick,
-                onCommunityClick = onCommunityClick,
-                onBulletinClick = onBulletinClick,
+                entries = quickMenuEntries(
+                    strings = LocalStrings.current,
+                    onNurtureClick = onNurtureClick,
+                    onServeClick = onServeClick,
+                    onFloorPlanClick = onFloorPlanClick,
+                    onAttendanceClick = onAttendanceClick,
+                    onCommunityClick = onCommunityClick,
+                    onBulletinClick = onBulletinClick,
+                ),
             )
 
             bulletin.content?.let { read ->
@@ -233,6 +242,7 @@ fun HomeScreen(
 
 @Composable
 private fun HomeHeader(
+    avatar: ProfileAvatar?,
     memberName: String?,
     onProfileClick: () -> Unit,
     onNotificationsClick: () -> Unit,
@@ -248,16 +258,15 @@ private fun HomeHeader(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // the avatar is how you reach the profile now that it left the dock
-        Box(
-            Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(percent = 50))
-                .background(c.surface2)
-                .border(1.5.dp, c.strokeStrong, RoundedCornerShape(percent = 50))
-                .clickable(onClick = onProfileClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(DnIcons.User, strings.navProfile, tint = c.textPrimary, modifier = Modifier.size(22.dp))
+        key(avatar?.cacheKey) {
+            ProfileAvatarImage(
+                avatar = avatar,
+                loader = koinInject(),
+                size = com.hanmaum.dn.mobile.core.presentation.theme.AppSize.touchTarget,
+                description = strings.navProfile,
+                onLoadFailed = { _, _ -> },
+                modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickable(onClick = onProfileClick),
+            )
         }
 
         Column(Modifier.weight(1f)) {
@@ -296,25 +305,26 @@ private fun HomeHeader(
     }
 }
 
-@Composable
-private fun QuickMenuRow(
+internal fun quickMenuEntries(
+    strings: AppStrings,
     onNurtureClick: () -> Unit,
     onServeClick: () -> Unit,
     onFloorPlanClick: () -> Unit,
     onAttendanceClick: () -> Unit,
     onCommunityClick: () -> Unit,
     onBulletinClick: () -> Unit,
-) {
-    val strings = LocalStrings.current
+) = listOf(
+    strings.bulletin.title to onBulletinClick,
+    strings.nurtureTitle to onNurtureClick,
+    strings.serveTitle to onServeClick,
+    strings.floorPlanTitle to onFloorPlanClick,
+    strings.navAttendance to onAttendanceClick,
+    strings.communityTitle to onCommunityClick,
+)
+
+@Composable
+private fun QuickMenuRow(entries: List<Pair<String, () -> Unit>>) {
     val c = DnTheme.colors
-    val entries = listOf(
-        LocalStrings.current.bulletin.title to onBulletinClick,
-        strings.nurtureTitle to onNurtureClick,
-        strings.ministryDetailTitle to onServeClick,
-        strings.floorPlanTitle to onFloorPlanClick,
-        strings.navAttendance to onAttendanceClick,
-        strings.communityTitle to onCommunityClick,
-    )
     LazyRow(
         contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -367,10 +377,10 @@ private fun NewsCarousel(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 AnnouncementImage(
-                    item.imageUrl,
+                    item,
                     Modifier
                         .fillMaxWidth()
-                        .height(120.dp),
+                        .height(AnnouncementImageStripHeight),
                     cornerRadius = 18.dp,
                     label = strings.imageDescription,
                 )

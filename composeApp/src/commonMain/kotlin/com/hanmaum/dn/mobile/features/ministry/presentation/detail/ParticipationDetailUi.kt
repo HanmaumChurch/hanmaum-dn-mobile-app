@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,7 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.hanmaum.dn.mobile.core.presentation.glass.GlassLevel
+import com.hanmaum.dn.mobile.core.presentation.glass.dnGlass
 import com.hanmaum.dn.mobile.core.presentation.theme.DnCardShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
@@ -99,10 +103,22 @@ internal fun DetailSection(title: String, body: String) {
     }
 }
 
-/** Floating action bar carrying the single primary action of a detail page. */
+/** Glass bar floating above the content, carrying the single primary action of a detail page. */
 @Composable
-internal fun DetailActionBar(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp)) { content() }
+internal fun DetailActionBar(
+    modifier: Modifier = Modifier,
+    /** Smaller when something sits directly above the bar. */
+    topPadding: Dp = 20.dp,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = 20.dp, end = 20.dp, top = topPadding, bottom = 20.dp)
+            .dnGlass(shape = RoundedCornerShape(32.dp), level = GlassLevel.Strong)
+            .padding(10.dp),
+    ) { content() }
 }
 
 @Composable

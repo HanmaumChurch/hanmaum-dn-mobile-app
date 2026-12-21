@@ -60,10 +60,12 @@ jobs:
       - name: Build & Distribute (stDebug)
         env:
           GOOGLE_APPLICATION_CREDENTIALS: firebase-service-account.json
-          RELEASE_NOTES: "ST · ${{ github.ref_name }} @ ${{ github.sha }}"
+          RELEASE_NOTES: "ST #${{ github.run_number }} · ${{ github.ref_name }} @ ${{ github.sha }}"
         run: |
           chmod +x gradlew
-          ./gradlew assembleStDebug appDistributionUploadStDebug --no-daemon
+          ./gradlew :composeApp:assembleStDebug -PstDistributionNumber="$GITHUB_RUN_NUMBER"
+          python3 scripts/verify-st-apk.py
+          ./gradlew :composeApp:appDistributionUploadStDebug -PstDistributionNumber="$GITHUB_RUN_NUMBER"
 
   # ── manual (android-prod) → Prod ──────────────────────────────────────────
   # Android production is its own deliberate, manual release — independent of
@@ -196,8 +198,8 @@ jobs:
           echo "PCLOUD_FOLDER_ENDPOINT=${PCLOUD_FOLDER_ENDPOINT}" >> .env
           echo "PCLOUD_DOWNLOAD_ENDPOINT=${PCLOUD_DOWNLOAD_ENDPOINT}" >> .env
           echo "PRIVACY_POLICY_URL=${PRIVACY_POLICY_URL}" >> .env
-          echo "IOS_BACKEND_URL=https://api.staging.graceops.de" >> .env
-          echo "IOS_KEYCLOAK_URL=https://auth.graceops.de" >> .env
+          echo "IOS_BACKEND_URL=https://dn-api.st.hanmaum.de" >> .env
+          echo "IOS_KEYCLOAK_URL=https://auth.hanmaum.de" >> .env
           echo "IOS_KEYCLOAK_REALM=hanmaum-dn-st" >> .env
 
       - name: Build & upload to TestFlight
@@ -294,8 +296,8 @@ jobs:
           echo "PCLOUD_FOLDER_ENDPOINT=${PCLOUD_FOLDER_ENDPOINT}" >> .env
           echo "PCLOUD_DOWNLOAD_ENDPOINT=${PCLOUD_DOWNLOAD_ENDPOINT}" >> .env
           echo "PRIVACY_POLICY_URL=${PRIVACY_POLICY_URL}" >> .env
-          echo "IOS_BACKEND_URL=https://api.graceops.de" >> .env
-          echo "IOS_KEYCLOAK_URL=https://auth.graceops.de" >> .env
+          echo "IOS_BACKEND_URL=https://dn-api.prod.hanmaum.de" >> .env
+          echo "IOS_KEYCLOAK_URL=https://auth.hanmaum.de" >> .env
           echo "IOS_KEYCLOAK_REALM=hanmaum-dn-prod" >> .env
 
       - name: Build & upload to App Store Connect

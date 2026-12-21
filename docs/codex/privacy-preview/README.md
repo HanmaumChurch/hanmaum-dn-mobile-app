@@ -1,9 +1,9 @@
 # Reproduzierbare Datenschutz-Vorschau
 
-Diese Quellen sichern die bisher nur lokal vorhandene DE/KO/EN-Vorschau.
-Sie benötigen ausschließlich Python 3 und lesen die drei Markdown-Arbeitsfassungen
-im übergeordneten `docs/codex/`-Verzeichnis. Die Darstellung und Texte bleiben
-gegenüber dem Stand vom 28.10.2026 unverändert.
+Der Generator baut die Datenschutzerklärung der Gemeinde als statische Seiten:
+Koreanisch unter `/` und Englisch unter `/en/`. Er braucht nur Python 3 und liest
+`privacy-policy.ko.draft.md` und `privacy-policy.en.draft.md` im übergeordneten
+Verzeichnis `docs/codex/`. Jede Fassung muss genau 13 Artikel haben.
 
 Vom Repository-Verzeichnis aus:
 
@@ -12,16 +12,21 @@ python3 docs/codex/privacy-preview/build_preview.py
 python3 docs/codex/privacy-preview/serve_preview.py --port 18088
 ```
 
-Danach im Browser `http://127.0.0.1:18088/`, `/ko/` oder `/en/` öffnen.
-Falls der Port belegt ist, für den lokalen Server einen anderen Port angeben.
-Die HTML-Dateien werden unter `build/privacy-preview/` erzeugt und nicht
-eingecheckt. Mit `--output` lässt sich beim Generator ein anderes Ausgabeverzeichnis
-wählen; dieses beim Server mit `--directory` übergeben.
+Danach im Browser `http://127.0.0.1:18088/` (Koreanisch) oder `/en/` öffnen.
+Ist der Port belegt, einen anderen angeben. Die HTML-Dateien entstehen unter
+`build/privacy-preview/` und werden nicht eingecheckt. Mit `--output` lässt sich
+ein anderes Ausgabeverzeichnis wählen; dieses beim Server mit `--directory`
+übergeben.
 
-Die Vorschau enthält bewusst die sichtbare Entwurfskennzeichnung, zwanzig
-aufklappbare Prüfpunkte je Sprache und den Redaktionsteil. Keine fachliche
-Freigabe wird durch das Erzeugen der Dateien erteilt. Der Server bindet nur
-an Loopback, setzt die bisherige CSP und verändert keinen öffentlichen Server.
+Die Seiten enthalten keine Entwurfskennzeichnung. Die setzt
+`graceops-edge/scripts/privacy_release.py prepare-draft` beim Veröffentlichen
+selbst. Für eine Veröffentlichung kommen die Ausgaben so in die Quelle des
+Release-Skripts:
 
-Veröffentlichungsentscheidung und nächste Schritte:
-[Übergabe vom 29.10.2026](../privacy-handoff-2026-10-29.md).
+```text
+src/ko/index.html   ← build/privacy-preview/index.html
+src/en/index.html   ← build/privacy-preview/en/index.html
+```
+
+Das Erzeugen der Dateien ist keine rechtliche Freigabe. Der lokale Server bindet
+nur an Loopback und verändert keinen öffentlichen Server.

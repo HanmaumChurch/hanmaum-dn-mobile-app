@@ -34,7 +34,9 @@ class AnnouncementRepositoryImpl(
             if (response.status != HttpStatusCode.OK) {
                 AnnouncementLookup.Error
             } else {
-                val list = response.body<ApiResponse<List<Announcement>>>().data ?: emptyList()
+                val feed = response.body<ApiResponse<List<Announcement>>>()
+                if (!feed.success) return AnnouncementLookup.Error
+                val list = feed.data ?: return AnnouncementLookup.Error
                 list.find { it.id == id }
                     ?.let { AnnouncementLookup.Found(it) }
                     ?: AnnouncementLookup.NotFound

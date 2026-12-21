@@ -1,5 +1,8 @@
 package com.hanmaum.dn.mobile.features.announcement.presentation
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.Job
+import com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hanmaum.dn.mobile.core.push.PushEventBus
@@ -24,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 
 data class HomeUiState(
     val isLoading: Boolean = false,
@@ -31,6 +35,7 @@ data class HomeUiState(
     val announcements: List<Announcement> = emptyList(),
     val error: String? = null,
     val unseenCount: Int = 0,
+    val avatar: ProfileAvatar? = null,
     /** Greeting name in the header; null until the profile call returns. */
     val memberName: String? = null,
     /**
@@ -128,16 +133,31 @@ class HomeViewModel(
     fun loadUnseenCount() {
         viewModelScope.launch {
             notificationRepository.getUnseenCount()
-                .onSuccess { count -> _uiState.update { it.copy(unseenCount = count) } }
+                .onSuccess { count ->
+                    _uiState.update { it.copy(unseenCount = count) }
+                    // The icon keeps the number of the last push until the app lowers it.
+                    pushManager.syncAppIconBadge(count)
+                }
             // onFailure: keep the previous count; the badge is best-effort.
         }
     }
 
-    private fun loadMember() {
-        viewModelScope.launch {
-            memberRepository.getMyProfile()
-                .onSuccess { member -> _uiState.update { it.copy(memberName = "${member.lastName} ${member.firstName}") } }
-            // onFailure: the header simply greets without a name.
+    private var memberLoad: Job? = null
+
+    fun clearMember() {
+        memberLoad?.cancel()
+        _uiState.update { it.copy(memberName = null, avatar = null) }
+    }
+
+    fun loadMember() {
+        clearMember()
+        memberLoad = viewModelScope.launch {
+            val member = memberRepository.getMyProfile().getOrNull() ?: return@launch
+            if (!currentCoroutineContext().isActive) return@launch
+            val avatar = member.profileImageUrl?.let {
+                ProfileAvatar(member.publicId, member.profileImageVersion, it)
+            }
+            _uiState.update { it.copy(memberName = "${member.lastName} ${member.firstName}", avatar = avatar) }
         }
     }
 
@@ -251,7 +271,6 @@ class HomeViewModel(
     fun loadAnnouncements() {
         registerTokenIfNeeded()
         loadUnseenCount()
-        loadMember()
         loadVerses()
         loadVerseRecords()
         viewModelScope.launch {

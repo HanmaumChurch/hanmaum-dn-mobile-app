@@ -2,6 +2,7 @@ package com.hanmaum.dn.mobile.features.notification.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hanmaum.dn.mobile.core.push.PushManager
 import com.hanmaum.dn.mobile.features.notification.domain.model.Notification
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationType
 import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
@@ -24,6 +25,7 @@ data class NotificationListUiState(
 
 class NotificationListViewModel(
     private val repository: NotificationRepository,
+    private val pushManager: PushManager,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(NotificationListUiState())
     val uiState = _uiState.asStateFlow()
@@ -41,7 +43,7 @@ class NotificationListViewModel(
                     page = 0
                     _uiState.update { it.copy(isLoading = false, items = result.items, hasNext = result.hasNext) }
                     // Opening the screen means everything is now "seen" (badge -> 0).
-                    repository.markAllSeen()
+                    repository.markAllSeen().onSuccess { pushManager.syncAppIconBadge(0) }
                 }
                 .onFailure { _ ->
                     _uiState.update { it.copy(isLoading = false, error = "Notification load failed") }

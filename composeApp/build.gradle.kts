@@ -258,14 +258,17 @@ android {
         }
         create("st") {
             dimension = "env"
-            buildConfigField("String", "BACKEND_URL", "\"https://api.staging.graceops.de\"")
-            buildConfigField("String", "KEYCLOAK_URL", "\"https://auth.graceops.de\"")
+            providers.gradleProperty("stDistributionNumber").orNull?.let { number ->
+                versionCode = number.toInt().also { require(it in 1..2_100_000_000) }
+            }
+            buildConfigField("String", "BACKEND_URL", "\"https://dn-api.st.hanmaum.de\"")
+            buildConfigField("String", "KEYCLOAK_URL", "\"https://auth.hanmaum.de\"")
             buildConfigField("String", "KEYCLOAK_REALM", "\"hanmaum-dn-st\"")
         }
         create("prod") {
             dimension = "env"
-            buildConfigField("String", "BACKEND_URL", "\"https://api.graceops.de\"")
-            buildConfigField("String", "KEYCLOAK_URL", "\"https://auth.graceops.de\"")
+            buildConfigField("String", "BACKEND_URL", "\"https://dn-api.prod.hanmaum.de\"")
+            buildConfigField("String", "KEYCLOAK_URL", "\"https://auth.hanmaum.de\"")
             buildConfigField("String", "KEYCLOAK_REALM", "\"hanmaum-dn-prod\"")
         }
     }
@@ -279,7 +282,7 @@ android {
         versionCode = 1
         // Marketing version tracks the iOS release line (latest tag: v0.5.0). Betas
         // ship on 0.x; 1.0.0 is the first production release. Keep in sync on each tag.
-        versionName = "0.10.0"
+        versionName = "0.13.2"
         buildConfigField("String", "PRIVACY_POLICY_URL", "\"${envProps["PRIVACY_POLICY_URL"] ?: ""}\"")
         buildConfigField("String", "GOOGLE_CALENDAR_ID",      "\"${envProps["GOOGLE_CALENDAR_ID"] ?: ""}\"")
         buildConfigField("String", "GOOGLE_CALENDAR_API_KEY", "\"${envProps["GOOGLE_CALENDAR_API_KEY"] ?: ""}\"")

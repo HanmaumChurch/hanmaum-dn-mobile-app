@@ -32,11 +32,11 @@ Infrastructure clarification, 2026-10-24:
 Review artifacts:
 
 - [Figma: consent states in Dark and Light](https://www.figma.com/design/NOVmvVvB7CEXXVemOy5hJa/DN-App?node-id=639-5002)
-- Full privacy-policy working drafts in [German](privacy-policy.de.draft.md),
-  [Korean](privacy-policy.ko.draft.md) and [English](privacy-policy.en.draft.md),
-  using the church name, address and contact supplied by the user; not legally
-  approved. Each language contains the same nine sections, thirteen subsections,
-  two tables and twenty open editorial review items. No language takes precedence.
+- Privacy policy in [Korean](privacy-policy.ko.draft.md) and
+  [English](privacy-policy.en.draft.md) (replaced on 2026-12-17): the church's
+  own Korean policy, copied unchanged, with a recipient list in Article 3 and a
+  short GDPR legal-basis article 13 added; the English text is a translation.
+  Not legally reviewed. The earlier German working draft was removed.
 
 Localization update, 2026-10-26: all three drafts include the operator's intended
 audience (older than 16 / aged 17 and above) and the stated process without
