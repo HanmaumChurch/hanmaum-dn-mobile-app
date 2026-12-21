@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.domain.model.ChurchTimeZone
+import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlow
 import com.hanmaum.dn.mobile.core.presentation.components.AppScreen
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlassIconButton
@@ -36,9 +37,15 @@ import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun BulletinScreen(onBack: () -> Unit, viewModel: BulletinViewModel = koinViewModel()) {
+fun BulletinScreen(
+    onBack: () -> Unit,
+    viewModel: BulletinViewModel = koinViewModel(),
+    serviceDate: LocalDate? = null,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) { viewModel.refreshIfStale() }
+    LaunchedEffect(viewModel, serviceDate) {
+        if (serviceDate == null) viewModel.refreshIfStale() else viewModel.selectEdition(serviceDate)
+    }
     BulletinContent(state, onBack, viewModel::refresh, viewModel::selectTab, viewModel::openHistory)
     if (state.historyOpen) {
         BulletinHistorySheet(state, viewModel::closeHistory, viewModel::selectEdition, viewModel::loadMoreHistory)
@@ -70,7 +77,9 @@ internal fun BulletinContent(
                 LazyColumn(
                     Modifier.fillMaxSize().padding(padding),
                     state = listState,
-                    contentPadding = PaddingValues(horizontal = AppSpacing.md, vertical = AppSpacing.lg),
+                    contentPadding = PaddingValues(
+                        start = AppSpacing.md, top = AppSpacing.lg, end = AppSpacing.md, bottom = DnDock.contentInset(),
+                    ),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.lg),
                 ) {
                     if (read.cachedAt != null) item("cache") {
@@ -185,7 +194,8 @@ internal fun BulletinContent(
             }
             state.isLoading -> BulletinSkeleton(Modifier.padding(padding))
             else -> Column(
-                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(AppSpacing.lg),
+                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                    .padding(bottom = DnDock.contentInset()).padding(AppSpacing.lg),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
                 Icon(if (state.failed) DnIcons.AlertTriangle else DnIcons.Book, null, tint = if (state.failed) c.red else c.textSecondary, modifier = Modifier.size(BulletinLayout.dateTile))
@@ -364,25 +374,5 @@ private fun BulletinHistorySheet(state: BulletinUiState, onDismiss: () -> Unit, 
                 }
             }
         }
-    }
-}
-
-@Composable
-fun BulletinHomeCard(read: BulletinRead, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val b = LocalStrings.current.bulletin
-    val edition = read.bulletin
-    val c = DnTheme.colors
-    Row(modifier.fillMaxWidth().dnPressable(shape = DnTileShape, onClick = onClick).background(c.surface).padding(AppSpacing.md),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.md), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.size(BulletinLayout.dateTile).background(c.limeDim, DnInnerShape), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(b.sunday, style = DnTheme.typography.label, color = c.limeInk)
-            Text(b.date(edition.serviceDate), style = DnTheme.typography.captionStrong, color = c.limeInk)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-            Text(if (read.cachedAt == null) b.current else b.offlineSince(b.date(read.cachedAt.toLocalDateTime(ChurchTimeZone).date, full = true)), style = DnTheme.typography.label, color = c.limeInk)
-            Text(edition.sermonTitle, style = DnTheme.typography.bodyStrong, color = c.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(b.metadata(edition.serviceName, edition.sermonPreacher), style = DnTheme.typography.caption, color = c.textSecondary)
-        }
-        Icon(DnIcons.ChevronRight, null, tint = c.textTertiary, modifier = Modifier.size(BulletinLayout.smallIcon))
     }
 }

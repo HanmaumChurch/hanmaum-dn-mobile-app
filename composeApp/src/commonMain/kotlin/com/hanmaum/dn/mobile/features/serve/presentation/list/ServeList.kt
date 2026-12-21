@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
+import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import com.hanmaum.dn.mobile.core.presentation.theme.DnCardShape
@@ -36,7 +37,7 @@ import com.hanmaum.dn.mobile.features.training.presentation.components.NurtureLi
 import com.hanmaum.dn.mobile.features.training.presentation.components.NurtureMessageCard
 
 /**
- * The 단기 사역 tab of 참여: loading, 403, error, empty, or the rows in the server's order.
+ * The 단기 사역 list: loading, 403, error, empty, or the rows in the server's order.
  * No names of other members anywhere — the row carries the count only.
  */
 @Composable
@@ -62,7 +63,7 @@ internal fun ServeList(
             NurtureMessageCard(DnIcons.Calendar, strings.serveEmpty, edge, body = strings.serveEmptyBody)
         else -> LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 60.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = DnDock.contentInset()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(state.opportunities, key = { it.publicId }) { opportunity: ServeOpportunity ->

@@ -23,14 +23,12 @@ data class ServeListUiState(
     val isForbidden: Boolean = false,
     val navigateToPending: Boolean = false,
 ) {
-    /** Shown on the segment only while the list is what the server said; never a stale or guessed 0. */
+    /** Available only while the list is what the server said; never a stale or guessed 0. */
     val count: Int? get() = opportunities.size.takeIf { !isLoading && !hasError && !isForbidden }
 }
 
 /**
- * The 단기 사역 tab of 참여. It does not load on creation: the screen refreshes it when the tab
- * is shown and whenever the screen resumes, which is how a sign-up made in the detail reaches
- * the counts here.
+ * The 단기 사역 page refreshes on resume so registrations made in detail are reflected here.
  */
 class ServeListViewModel(
     private val repository: ServeRepository,

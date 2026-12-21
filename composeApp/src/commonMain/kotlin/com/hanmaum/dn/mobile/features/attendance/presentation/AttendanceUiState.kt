@@ -7,6 +7,8 @@ import com.hanmaum.dn.mobile.features.attendance.domain.model.AttendanceEntry
 import com.hanmaum.dn.mobile.features.attendance.domain.model.AttendanceSummary
 
 data class AttendanceUiState(
+    val definitions: List<AttendanceDefinition> = emptyList(),
+    val nextService: ScheduledService? = null,
     val definition: AttendanceDefinition? = null, // null = no service scheduled today
     val isInWindow: Boolean = false,              // current time is within windowStart..windowEnd
     val isCheckedIn: Boolean = false,

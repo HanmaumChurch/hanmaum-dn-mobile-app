@@ -3,7 +3,6 @@ package com.hanmaum.dn.mobile
 import com.hanmaum.dn.mobile.core.presentation.LanguageSelectionScreen
 import com.hanmaum.dn.mobile.core.presentation.LanguageViewModel
 import org.koin.compose.viewmodel.koinViewModel
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -13,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -48,13 +46,15 @@ import com.hanmaum.dn.mobile.core.navigation.RejectedRoute
 import com.hanmaum.dn.mobile.features.events.presentation.RsvpScreen
 import com.hanmaum.dn.mobile.core.navigation.RsvpRoute
 import com.hanmaum.dn.mobile.core.presentation.theme.AppTheme
-import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.features.notification.presentation.NotificationErrorState
 import com.hanmaum.dn.mobile.features.notification.presentation.NotificationError
 import com.hanmaum.dn.mobile.features.notification.presentation.NotificationListScreen
 import com.hanmaum.dn.mobile.features.announcement.presentation.AnnouncementDetailScreen
 import com.hanmaum.dn.mobile.features.announcement.presentation.AnnouncementListScreen
 import com.hanmaum.dn.mobile.features.announcement.presentation.HomeScreen
+import com.hanmaum.dn.mobile.features.menu.presentation.MenuScreen
+import com.hanmaum.dn.mobile.features.ministry.presentation.list.AboutScreen
+import com.hanmaum.dn.mobile.features.ministry.presentation.list.MinistryListScreen
 import com.hanmaum.dn.mobile.features.bulletin.presentation.BulletinScreen
 import com.hanmaum.dn.mobile.core.navigation.BulletinRoute
 import com.hanmaum.dn.mobile.features.album.presentation.AlbumDetailScreen
@@ -68,18 +68,20 @@ import com.hanmaum.dn.mobile.features.floorplan.presentation.FloorPlanScreen
 import com.hanmaum.dn.mobile.features.login.presentation.RegisterScreen
 import com.hanmaum.dn.mobile.features.login.screen.LoginScreen
 import com.hanmaum.dn.mobile.features.ministry.presentation.detail.MinistryDetailScreen
-import com.hanmaum.dn.mobile.features.ministry.presentation.list.ParticipationScreen
+import com.hanmaum.dn.mobile.features.ministry.presentation.list.NurtureListScreen
+import com.hanmaum.dn.mobile.features.ministry.presentation.list.ServeListScreen
 import com.hanmaum.dn.mobile.features.serve.presentation.detail.ServeDetailScreen
 import com.hanmaum.dn.mobile.features.training.presentation.detail.NurtureDetailScreen
 import com.hanmaum.dn.mobile.features.training.presentation.myapplications.MyApplicationsScreen
 import com.hanmaum.dn.mobile.features.pending.screen.PendingScreen
 import com.hanmaum.dn.mobile.features.pending.screen.SplashScreen
+import com.hanmaum.dn.mobile.features.profile.presentation.FaithLifeScreen
 import com.hanmaum.dn.mobile.features.profile.presentation.ProfileScreen
 import org.koin.compose.KoinContext
 import org.koin.compose.koinInject
 
 @Composable
-internal fun App(notificationMotion: NotificationMotion? = null) {
+internal fun App(useAndroidMotion: Boolean = false) {
     KoinContext {
         // First thing, before any screen composes and before anything reads a
         // token: a fresh installation must not inherit what the Keychain kept
@@ -141,10 +143,9 @@ internal fun App(notificationMotion: NotificationMotion? = null) {
                 if (locationAllowed) geofence.initialize() else geofence.stop()
             }
 
+            val isTopLevel = TopLevelDestination.all.any { currentDestination?.hasRoute(it.routeClass) == true }
             val showBottomBar = consentState.phase == ConsentPhase.READY &&
-                consentViewModel.hasCurrentSession() && TopLevelDestination.all.any { dest ->
-                currentDestination?.hasRoute(dest.routeClass) == true
-            }
+                consentViewModel.hasCurrentSession() && (isTopLevel || currentDestination?.isMenuPage() == true)
 
             // A notification tap has to be handled here rather than inside a
             // screen: it arrives whatever the member was last looking at, and a
@@ -170,14 +171,7 @@ internal fun App(notificationMotion: NotificationMotion? = null) {
             // bottom, so screens scroll underneath it and fade out through the
             // scroll edge. That means a Box, not a Scaffold bottomBar.
             Box(modifier = Modifier.fillMaxSize()) {
-                NavHost(
-                    navController = navController,
-                    startDestination = SplashRoute,
-                    // Keep the window covered even when navigation interrupts a slide.
-                    modifier = if (notificationMotion != null) {
-                        Modifier.fillMaxSize().background(DnTheme.colors.canvas)
-                    } else Modifier.fillMaxSize(),
-                ) {
+                AppNavHost(navController, SplashRoute, useAndroidMotion) {
                     composable<SplashRoute> {
                         SplashScreen(
                             onNavigate = { route ->
@@ -281,23 +275,42 @@ internal fun App(notificationMotion: NotificationMotion? = null) {
                                 navController.navigate(AnnouncementDetailRoute(id = id))
                             },
                             onViewAllClick = { navController.navigate(AnnouncementListRoute) },
-                            onFloorPlanClick = { navController.navigate(FloorPlanRoute) },
                             onProfileClick = { navController.navigate(ProfileRoute) },
                             onNotificationsClick = { navController.navigate(NotificationsRoute) },
-                            onNurtureClick = {
-                                navController.navigate(ParticipationRoute(ParticipationRoute.TAB_NURTURE))
-                            },
-                            onServeClick = {
-                                navController.navigate(ParticipationRoute(ParticipationRoute.TAB_SERVE))
-                            },
-                            onAttendanceClick = { navController.navigate(AttendanceRoute) },
-                            onCommunityClick = { navController.navigate(CommunityRoute) },
-                            onBulletinClick = { navController.navigate(BulletinRoute) },
+                            onBulletinClick = { date -> navController.navigate(BulletinRoute(date.toString())) },
                         )
                     }
 
-                    consentProtectedComposable<BulletinRoute>(consentViewModel, onConsentSignedOut) {
-                        BulletinScreen(onBack = { navController.popBackStack() })
+                    consentProtectedComposable<MenuRoute>(consentViewModel, onConsentSignedOut) {
+                        MenuScreen(
+                            onClose = { navController.popBackStack() },
+                            onOpen = { destination ->
+                                if (destination == HomeRoute) {
+                                    navController.popBackStack<HomeRoute>(inclusive = false)
+                                } else {
+                                    navController.navigate(destination) { launchSingleTop = true }
+                                }
+                            },
+                        )
+                    }
+
+                    consentProtectedComposable<AboutRoute>(consentViewModel, onConsentSignedOut) {
+                        AboutScreen(
+                            onBack = { navController.popBackStack() },
+                            onMinistries = { navController.navigate(MinistryListRoute) },
+                        )
+                    }
+
+                    consentProtectedComposable<MinistryListRoute>(consentViewModel, onConsentSignedOut) {
+                        MinistryListScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpen = { id -> navController.navigate(MinistryDetailRoute(id)) },
+                        )
+                    }
+
+                    consentProtectedComposable<BulletinRoute>(consentViewModel, onConsentSignedOut) { entry ->
+                        val date = entry.toRoute<BulletinRoute>().date?.let { kotlinx.datetime.LocalDate.parse(it) }
+                        BulletinScreen(onBack = { navController.popBackStack() }, serviceDate = date)
                     }
 
                     consentProtectedComposable<SettingsRoute>(consentViewModel, onConsentSignedOut) {
@@ -340,7 +353,7 @@ internal fun App(notificationMotion: NotificationMotion? = null) {
                     }
 
                     consentProtectedComposable<NotificationsRoute>(
-                        consentViewModel, onConsentSignedOut, motion = notificationMotion,
+                        consentViewModel, onConsentSignedOut,
                     ) {
                         // main's list screen, not the v2 redesign: it carries
                         // swipe-to-delete and clear-all, which the redesign
@@ -354,7 +367,7 @@ internal fun App(notificationMotion: NotificationMotion? = null) {
                     }
 
                     consentProtectedComposable<AnnouncementDetailRoute>(
-                        consentViewModel, onConsentSignedOut, motion = notificationMotion,
+                        consentViewModel, onConsentSignedOut,
                     ) { backStackEntry ->
                         val route: AnnouncementDetailRoute = backStackEntry.toRoute()
                         AnnouncementDetailScreen(
@@ -392,6 +405,10 @@ internal fun App(notificationMotion: NotificationMotion? = null) {
                         )
                     }
 
+                    consentProtectedComposable<FaithLifeRoute>(consentViewModel, onConsentSignedOut) {
+                        FaithLifeScreen(onBack = { navController.popBackStack() })
+                    }
+
                     consentProtectedComposable<ProfileRoute>(consentViewModel, onConsentSignedOut) {
                         ProfileScreen(
                             onLogout = {
@@ -400,22 +417,22 @@ internal fun App(notificationMotion: NotificationMotion? = null) {
                                 }
                             },
                             onBack = { navController.popBackStack() },
-                            onSettings = { navController.navigate(SettingsRoute) },
+                            onFaithLife = { navController.navigate(FaithLifeRoute) },
                             onMyApplications = { navController.navigate(MyApplicationsRoute) },
                         )
                     }
 
-                    consentProtectedComposable<ParticipationRoute>(consentViewModel, onConsentSignedOut) { backStackEntry ->
-                        val route: ParticipationRoute = backStackEntry.toRoute()
-                        ParticipationScreen(
-                            initialTab = route.tab,
-                            onBackClick = { navController.popBackStack() },
-                            onServeClick = { publicId ->
-                                navController.navigate(ServeDetailRoute(publicId = publicId))
-                            },
-                            onNurtureClick = { publicId ->
-                                navController.navigate(NurtureDetailRoute(publicId = publicId))
-                            },
+                    consentProtectedComposable<NurtureListRoute>(consentViewModel, onConsentSignedOut) {
+                        NurtureListScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpen = { id -> navController.navigate(NurtureDetailRoute(id)) },
+                        )
+                    }
+
+                    consentProtectedComposable<ServeListRoute>(consentViewModel, onConsentSignedOut) {
+                        ServeListScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpen = { id -> navController.navigate(ServeDetailRoute(id)) },
                             // popUpTo(0): a PENDING member has no Home to go back to.
                             onNavigateToPending = {
                                 navController.navigate(PendingRoute) {
@@ -525,10 +542,16 @@ internal fun App(notificationMotion: NotificationMotion? = null) {
                     BottomNavBar(
                         currentDestination = currentDestination,
                         onDestinationSelected = { dest ->
-                            navController.navigate(dest.routeInstance) {
-                                popUpTo<HomeRoute> { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
+                            when {
+                                currentDestination?.hasRoute(dest.routeClass) == true -> Unit
+                                navController.previousBackStackEntry?.destination?.hasRoute(dest.routeClass) == true ->
+                                    navController.popBackStack()
+                                else -> navController.navigate(dest.routeInstance) {
+                                    // Menu links push onto the stack so Back returns to the directory.
+                                    // Switching tabs starts a new stack above Home.
+                                    popUpTo<HomeRoute>()
+                                    launchSingleTop = true
+                                }
                             }
                         },
                         modifier = Modifier.align(Alignment.BottomCenter),
@@ -536,7 +559,7 @@ internal fun App(notificationMotion: NotificationMotion? = null) {
 
                     // Sits over the whole graph, not inside a screen: the sheet
                     // has to be able to appear whatever the member is looking at.
-                    EventRsvpHost()
+                    if (isTopLevel) EventRsvpHost()
                 }
             }
             }
@@ -549,15 +572,9 @@ private inline fun <reified T : Any> NavGraphBuilder.consentProtectedComposable(
     viewModel: ConsentViewModel,
     noinline onSignedOut: () -> Unit,
     activeDestination: Boolean = true,
-    motion: NotificationMotion? = null,
     crossinline content: @Composable (NavBackStackEntry) -> Unit,
 ) {
-    composable<T>(
-        enterTransition = motion?.enter,
-        exitTransition = motion?.exit,
-        popEnterTransition = motion?.popEnter,
-        popExitTransition = motion?.popExit,
-    ) { entry ->
+    composable<T> { entry ->
         ConsentGate(viewModel, activeDestination, onSignedOut) { content(entry) }
     }
 }

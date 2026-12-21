@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
-import com.hanmaum.dn.mobile.core.navigation.NotificationMotion
 import com.hanmaum.dn.mobile.core.push.PUSH_DATA_PREFIX
 import com.hanmaum.dn.mobile.core.push.PushEventBus
 import com.hanmaum.dn.mobile.core.push.parsePushTap
@@ -20,7 +19,7 @@ class MainActivity : FragmentActivity() {
         handlePushExtras(intent)
 
         setContent {
-            App(notificationMotion = NotificationMotion)
+            App(useAndroidMotion = true)
         }
     }
 

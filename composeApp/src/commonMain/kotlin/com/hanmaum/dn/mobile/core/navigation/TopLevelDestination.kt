@@ -2,19 +2,15 @@ package com.hanmaum.dn.mobile.core.navigation
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
 import kotlin.reflect.KClass
 
-/**
- * Four tabs, not five.
- *
- * Profile left the tab bar in the v2 redesign and is reached through the
- * avatar in the Home header instead — it is not a frequent destination, and
- * dropping it gives the remaining four tabs noticeably larger touch targets.
- */
+/** Fixed dock order. */
 sealed class TopLevelDestination<T : Any>(
     val routeClass: KClass<T>,
     val routeInstance: T,
-    val icon: ImageVector,
+    val icon: ImageVector?,
 ) {
     data object Home : TopLevelDestination<HomeRoute>(
         routeClass = HomeRoute::class,
@@ -34,13 +30,22 @@ sealed class TopLevelDestination<T : Any>(
         icon = DnIcons.Calendar,
     )
 
-    data object Album : TopLevelDestination<AlbumsRoute>(
-        routeClass = AlbumsRoute::class,
-        routeInstance = AlbumsRoute,
-        icon = DnIcons.Image,
-    )
+    // The Figma handshake is a drawable, shared with the Menu and ministry announcements.
+    data object About : TopLevelDestination<AboutRoute>(AboutRoute::class, AboutRoute, null)
+
+    data object Menu : TopLevelDestination<MenuRoute>(MenuRoute::class, MenuRoute, DnIcons.ListBulleted)
 
     companion object {
-        val all: List<TopLevelDestination<*>> = listOf(Home, News, Calendar, Album)
+        // A tab can be referenced before its parent class finishes initializing.
+        val all: List<TopLevelDestination<*>> by lazy { listOf(Home, News, Calendar, About, Menu) }
     }
 }
+
+/** Direct Menu links keep the dock regardless of which entry point opened them. */
+internal val menuPageRoutes: Set<KClass<*>> = setOf(
+    BulletinRoute::class, AttendanceRoute::class, ServeListRoute::class, NurtureListRoute::class,
+    FloorPlanRoute::class, NotificationsRoute::class, ProfileRoute::class,
+    FaithLifeRoute::class, MyApplicationsRoute::class, RsvpRoute::class, SettingsRoute::class,
+)
+
+internal fun NavDestination.isMenuPage(): Boolean = menuPageRoutes.any { hasRoute(it) }

@@ -1,38 +1,41 @@
 package com.hanmaum.dn.mobile.features.announcement.presentation
 
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.Job
-import com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.hanmaum.dn.mobile.core.push.PushEventBus
-import com.hanmaum.dn.mobile.core.push.PushManager
-import com.hanmaum.dn.mobile.features.announcement.data.repository.AnnouncementRepositoryImpl
-import com.hanmaum.dn.mobile.features.announcement.domain.model.Announcement
-import com.hanmaum.dn.mobile.features.announcement.domain.repository.AnnouncementRepository
-import com.hanmaum.dn.mobile.features.member.domain.repository.MemberRepository
-import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
 import com.hanmaum.dn.mobile.core.domain.repository.RememberedWeeklyVerse
 import com.hanmaum.dn.mobile.core.domain.repository.VersePreferences
+import com.hanmaum.dn.mobile.core.push.PushEventBus
+import com.hanmaum.dn.mobile.core.push.PushManager
+import com.hanmaum.dn.mobile.features.announcement.domain.model.Announcement
+import com.hanmaum.dn.mobile.features.announcement.domain.repository.AnnouncementRepository
+import com.hanmaum.dn.mobile.features.calendar.domain.model.CalendarEvent
+import com.hanmaum.dn.mobile.features.calendar.domain.repository.CalendarRepository
+import com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar
+import com.hanmaum.dn.mobile.features.member.domain.repository.MemberRepository
+import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
 import com.hanmaum.dn.mobile.features.verse.domain.model.DailyVerse
 import com.hanmaum.dn.mobile.features.verse.domain.model.VerseRecordKind
 import com.hanmaum.dn.mobile.features.verse.domain.model.VerseRecords
 import com.hanmaum.dn.mobile.features.verse.domain.model.WeeklyVerse
 import com.hanmaum.dn.mobile.features.verse.domain.model.withMark
 import com.hanmaum.dn.mobile.features.verse.domain.repository.VerseRecordRepository
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import com.hanmaum.dn.mobile.features.verse.domain.repository.VerseRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 data class HomeUiState(
     val isLoading: Boolean = false,
     val banners: List<Announcement> = emptyList(),
-    val announcements: List<Announcement> = emptyList(),
+    val serviceEvents: List<CalendarEvent> = emptyList(),
+    val feedLoaded: Boolean = false,
     val error: String? = null,
     val unseenCount: Int = 0,
     val avatar: ProfileAvatar? = null,
@@ -83,6 +86,20 @@ data class HomeUiState(
      */
     val verseRecordsError: String? = null,
 )
+
+private fun homeGreetingName(lastName: String, firstName: String): String {
+    val family = lastName.trim()
+    val given = firstName.trim()
+    if (family.isEmpty()) return given
+    if (given.isEmpty()) return family
+
+    fun String.isHangulName() = all { it in '가'..'힣' || it in '\u1100'..'\u11FF' || it.isWhitespace() }
+    return if (family.isHangulName() && given.isHangulName()) family + given else "$family $given"
+}
+
+internal val DailyVerse.readingUrl: String
+    get() = sourceUrl?.takeIf { it.isNotBlank() } ?: "https://bible.asher.design/index.php"
+
 class HomeViewModel(
     private val repository: AnnouncementRepository,
     private val notificationRepository: NotificationRepository,
@@ -91,9 +108,20 @@ class HomeViewModel(
     private val verseRecordRepository: VerseRecordRepository,
     private val versePreferences: VersePreferences,
     private val pushManager: PushManager,
+    private val calendar: CalendarRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState(isLoading = true))
     val uiState = _uiState.asStateFlow()
+
+    private var calendarLoad: Job? = null
+
+    fun loadServiceEvents(date: LocalDate) {
+        calendarLoad?.cancel()
+        calendarLoad = viewModelScope.launch {
+            val events = calendar.getEvents(date.year, date.month.ordinal + 1).getOrNull().orEmpty()
+            if (isActive) _uiState.update { it.copy(serviceEvents = events) }
+        }
+    }
 
     private var tokenRegistered = false
 
@@ -115,21 +143,6 @@ class HomeViewModel(
         }
     }
 
-    /**
-     * Loads (or reloads) announcements. Driven by the screen on every entry so
-     * content created in the web app appears without a re-login. Refreshes
-     * silently: the spinner shows only on the first load, and a transient
-     * refresh failure keeps the currently-shown list instead of replacing it
-     * with an error.
-     */
-    /**
-     * Re-reads the bell badge on its own.
-     *
-     * The count is cleared server-side the moment the notification list opens,
-     * so Home has to re-read it on the way back or it keeps showing a stale
-     * number. Separate from [loadAnnouncements] because the screen calls it on
-     * every resume, and refetching the whole list for a badge would be waste.
-     */
     fun loadUnseenCount() {
         viewModelScope.launch {
             notificationRepository.getUnseenCount()
@@ -157,7 +170,7 @@ class HomeViewModel(
             val avatar = member.profileImageUrl?.let {
                 ProfileAvatar(member.publicId, member.profileImageVersion, it)
             }
-            _uiState.update { it.copy(memberName = "${member.lastName} ${member.firstName}", avatar = avatar) }
+            _uiState.update { it.copy(memberName = homeGreetingName(member.lastName, member.firstName), avatar = avatar) }
         }
     }
 
@@ -176,8 +189,10 @@ class HomeViewModel(
         _uiState.update { it.copy(rememberedWeeklyVerse = versePreferences.rememberedWeekly()) }
 
         viewModelScope.launch {
-            verseRepository.getTodayVerse()
-                .onSuccess { verse -> _uiState.update { it.copy(dailyVerse = verse) } }
+            val result = verseRepository.getTodayVerse()
+            _uiState.update {
+                it.copy(dailyVerse = result.getOrNull())
+            }
         }
         viewModelScope.launch {
             verseRepository.getWeeklyVerse().fold(
@@ -256,7 +271,7 @@ class HomeViewModel(
                 },
                 onFailure = {
                     _uiState.update {
-                        it.copy(verseRecords = before, verseRecordError = "Record save failed")
+                        it.copy(verseRecords = it.verseRecords?.replacing(kind, streak), verseRecordError = "Record save failed")
                     }
                 },
             )
@@ -268,29 +283,33 @@ class HomeViewModel(
         _uiState.update { it.copy(verseRecordError = null) }
     }
 
+    private var feedLoad: Job? = null
+
     fun loadAnnouncements() {
         registerTokenIfNeeded()
         loadUnseenCount()
         loadVerses()
         loadVerseRecords()
-        viewModelScope.launch {
-            val hadData = _uiState.value.run { banners.isNotEmpty() || announcements.isNotEmpty() }
+        feedLoad?.cancel()
+        feedLoad = viewModelScope.launch {
+            val hadData = _uiState.value.feedLoaded
             try {
                 _uiState.update { it.copy(isLoading = !hadData, error = null) }
 
                 val fetchedList = repository.getAnnouncements()
+                if (!isActive) return@launch
 
-                val sortedList = fetchedList.sortedByDescending { it.id }
-                val (banners, announcements) = sortedList.partition { it.isPinned }
+                val banners = fetchedList.filter { it.isPinned }.sortedByDescending { it.id }
 
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         banners = banners,
-                        announcements = announcements
+                        feedLoaded = true,
                     )
                 }
             } catch (e: Exception) {
+                if (!isActive) return@launch
                 _uiState.update { it.copy(isLoading = false, error = if (hadData) null else e.message) }
             }
         }

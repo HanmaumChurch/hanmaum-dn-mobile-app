@@ -47,6 +47,7 @@ import com.hanmaum.dn.mobile.core.domain.model.ThemeMode
 import com.hanmaum.dn.mobile.core.geofence.GeofencePermissionRequest
 import com.hanmaum.dn.mobile.core.i18n.AppLocale
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
+import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnTintedButton
@@ -167,7 +168,7 @@ fun SettingsScreen(
                     ConsentSettings(consentViewModel)
                 }
 
-                Spacer(Modifier.height(40.dp))
+                Spacer(Modifier.height(DnDock.contentInset()))
             }
         }
     }

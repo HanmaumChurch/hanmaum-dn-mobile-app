@@ -1,10 +1,6 @@
 package com.hanmaum.dn.mobile.features.announcement.presentation
 
-import com.hanmaum.dn.mobile.core.i18n.displayDate
-import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,38 +30,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
-import coil3.size.Precision
 import coil3.request.crossfade
-import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
+import coil3.size.Precision
+import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnChip
+import com.hanmaum.dn.mobile.core.presentation.components.DnDock
+import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnImagePlaceholder
-import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnScrollEdge
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
-import com.hanmaum.dn.mobile.core.presentation.theme.DnCardShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
 import com.hanmaum.dn.mobile.features.announcement.domain.model.Announcement
 import org.koin.compose.viewmodel.koinViewModel
 
-/**
- * 소식 — the announcement list.
- *
- * Filtering happens on the category the model already carries, so the chips
- * need no extra endpoint. An announcement without an image keeps the
- * dashed placeholder.
- */
 @Composable
 fun AnnouncementListScreen(
     onBackClick: () -> Unit,
@@ -90,14 +78,15 @@ fun AnnouncementListScreen(
             Spacer(Modifier.height(10.dp))
 
             LazyRow(
+                verticalAlignment = Alignment.CenterVertically,
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {
                     DnChip(strings.newsAll, selected = category == null, onClick = { category = null })
                 }
-                items(categoryFilters) { (code, label) ->
-                    DnChip(label, selected = category == code, onClick = { category = code })
+                items(categoryFilters, key = { it.first }) { (code, label) ->
+                    CategoryLabel(code, label, selected = category == code, onClick = { category = code })
                 }
             }
 
@@ -120,7 +109,7 @@ fun AnnouncementListScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(filtered, key = { it.id }) { item ->
-                        NewsRow(item = item, onClick = { onItemClick(item.id) })
+                        AnnouncementCard(item = item, onClick = { onItemClick(item.id) })
                     }
                 }
             }
@@ -140,94 +129,7 @@ private fun categoryFilters(): List<Pair<String, String>> {
     )
 }
 
-@Composable
-private fun NewsRow(item: Announcement, onClick: () -> Unit) {
-    val strings = LocalStrings.current
-    val c = DnTheme.colors
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(DnCardShape)
-            .background(c.surface, DnCardShape)
-            .border(1.dp, c.strokeSubtle, DnCardShape)
-            .clickable(onClick = onClick)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AnnouncementImage(item, Modifier.size(92.dp), cornerRadius = 20.dp)
-
-            Column(
-                Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    CategoryPill(item)
-                    Text(
-                        strings.displayDate(item.startAt),
-                        style = DnTheme.typography.caption,
-                        color = c.textTertiary,
-                    )
-                }
-                Text(
-                    item.title,
-                    style = DnTheme.typography.headline,
-                    color = c.textPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    item.body,
-                    style = DnTheme.typography.caption,
-                    color = c.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(
-                Modifier
-                    .size(22.dp)
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(c.surface3),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(DnIcons.User, null, tint = c.textSecondary, modifier = Modifier.size(13.dp))
-            }
-            Text(strings.churchName, style = DnTheme.typography.caption, color = c.textSecondary)
-
-            Spacer(Modifier.weight(1f))
-
-            Row(
-                Modifier
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(c.surface2, RoundedCornerShape(percent = 50))
-                    .border(1.dp, c.strokeStrong, RoundedCornerShape(percent = 50))
-                    .clickable(onClick = onClick)
-                    .padding(start = 14.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(strings.newsReadFull, style = DnTheme.typography.captionStrong, color = c.textPrimary)
-                Icon(DnIcons.ChevronRight, null, tint = c.textPrimary, modifier = Modifier.size(14.dp))
-            }
-        }
-    }
-}
-
-/**
- * The announcement's cover image, or the dashed placeholder when it has none —
- * shared by the list thumbnail and the home carousel.
- */
+/** Optional editorial image in the announcement detail. */
 @Composable
 internal fun AnnouncementImage(
     item: Announcement,

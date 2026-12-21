@@ -1,13 +1,22 @@
 package com.hanmaum.dn.mobile.core.presentation.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import hanmaumdnapp.composeapp.generated.resources.Res
+import hanmaumdnapp.composeapp.generated.resources.home_ministry
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -26,8 +35,10 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.navigation.TopLevelDestination
+import com.hanmaum.dn.mobile.core.navigation.isMenuPage
 import com.hanmaum.dn.mobile.core.presentation.glass.GlassLevel
 import com.hanmaum.dn.mobile.core.presentation.glass.dnGlass
+import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
 
@@ -40,7 +51,7 @@ object DnDock {
     val Height = 76.dp
 
     /** Gap between the pill and the bottom of the safe area. */
-    val Gap = 22.dp
+    val Gap = AppSpacing.sm
 
     /**
      * Space a scrolling screen must leave below its last item.
@@ -73,6 +84,7 @@ fun BottomNavBar(
 ) {
     val strings = LocalStrings.current
     val c = DnTheme.colors
+    val shape = RoundedCornerShape(34.dp)
 
     Row(
         modifier = modifier
@@ -82,23 +94,39 @@ fun BottomNavBar(
             .navigationBarsPadding()
             .padding(bottom = DnDock.Gap)
             .padding(horizontal = 20.dp)
-            .height(DnDock.Height)
-            .clip(RoundedCornerShape(34.dp))
-            .dnGlass(shape = RoundedCornerShape(34.dp), level = GlassLevel.Strong)
+            .heightIn(min = DnDock.Height)
+            // The halo is drawn outside the pill without increasing its layout or hit area.
+            .drawWithCache {
+                val glow = Brush.radialGradient(
+                    listOf(c.lime.copy(alpha = 0.18f), Color.Transparent),
+                    radius = size.width * 0.62f,
+                )
+                onDrawBehind {
+                    scale(1f, size.height * 1.65f / size.width) {
+                        drawCircle(glow, radius = size.width * 0.62f)
+                    }
+                }
+            }
+            .clip(shape)
+            .border(1.dp, Brush.verticalGradient(listOf(c.glassStroke, c.strokeStrong)), shape)
+            .dnGlass(shape = shape, level = GlassLevel.Strong)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TopLevelDestination.all.forEach { dest ->
-            val selected = currentDestination?.hasRoute(dest.routeClass) == true
+            val selected = currentDestination?.hasRoute(dest.routeClass) == true ||
+                (dest == TopLevelDestination.Menu && currentDestination?.isMenuPage() == true)
             val label = when (dest) {
                 is TopLevelDestination.Home -> strings.navHome
                 is TopLevelDestination.News -> strings.navNews
                 is TopLevelDestination.Calendar -> strings.navCalendar
-                is TopLevelDestination.Album -> strings.navAlbum
+                is TopLevelDestination.About -> strings.ministryAbout
+                is TopLevelDestination.Menu -> strings.navMenu
             }
             Column(
                 modifier = Modifier
                     .weight(1f)
+                    .semantics { this.selected = selected }
                     .dnPressable(shape = RoundedCornerShape(20.dp), onClick = { onDestinationSelected(dest) })
                     .padding(vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -112,12 +140,13 @@ fun BottomNavBar(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = dest.icon,
-                        contentDescription = label,
-                        tint = if (selected) c.onLime else c.textSecondary,
-                        modifier = Modifier.size(21.dp),
-                    )
+                    val tint = if (selected) c.onLime else c.textSecondary
+                    val icon = dest.icon
+                    if (icon == null) {
+                        Icon(painterResource(Res.drawable.home_ministry), null, Modifier.size(21.dp), tint)
+                    } else {
+                        Icon(icon, null, Modifier.size(21.dp), tint)
+                    }
                 }
                 Text(
                     text = label,

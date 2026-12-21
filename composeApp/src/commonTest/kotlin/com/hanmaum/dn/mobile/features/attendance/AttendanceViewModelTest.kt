@@ -81,13 +81,13 @@ class AttendanceViewModelTest {
     /** Returns today's day-of-week name (e.g. "SUNDAY") so the VM's load() picks it up. */
     private fun todayName(): String =
         kotlin.time.Clock.System.now()
-            .toLocalDateTime(TimeZone.currentSystemDefault())
+            .toLocalDateTime(TimeZone.of("Europe/Berlin"))
             .dayOfWeek.name
 
     /** Returns today's ISO date string, matching how the VM stamps a check-in. */
     private fun todayIso(): String =
         kotlin.time.Clock.System.now()
-            .toLocalDateTime(TimeZone.currentSystemDefault())
+            .toLocalDateTime(TimeZone.of("Europe/Berlin"))
             .date.toString()
 
     private fun todayDefinition() = AttendanceDefinition(

@@ -20,10 +20,13 @@ import kotlinx.serialization.Serializable
 @Serializable object PendingRoute
 @Serializable object RejectedRoute
 @Serializable object HomeRoute
-@Serializable object BulletinRoute
+@Serializable object AboutRoute
+@Serializable object MenuRoute
+@Serializable data class BulletinRoute(val date: String? = null)
 @Serializable object AnnouncementListRoute
 @Serializable data class AnnouncementDetailRoute(val id: String, val fromNotifications: Boolean = false)
 @Serializable object ProfileRoute
+@Serializable object FaithLifeRoute
 @Serializable object MinistryListRoute
 @Serializable data class MinistryDetailRoute(val publicId: String)
 @Serializable object CommunityRoute
@@ -38,17 +41,8 @@ import kotlinx.serialization.Serializable
 @Serializable object NotificationsRoute
 @Serializable object SettingsRoute
 
-/**
- * 양육 and 단기 사역 share one screen with a segmented toggle; the tab decides
- * which list opens. [TAB_SERVE] is the 단기 사역 tab (#327); Home's quick menu
- * opens only [TAB_NURTURE].
- */
-@Serializable data class ParticipationRoute(val tab: String = TAB_NURTURE) {
-    companion object {
-        const val TAB_NURTURE = "NURTURE"
-        const val TAB_SERVE = "SERVE"
-    }
-}
+@Serializable object NurtureListRoute
+@Serializable object ServeListRoute
 
 @Serializable data class NurtureDetailRoute(val publicId: String)
 
