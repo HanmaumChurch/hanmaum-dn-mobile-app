@@ -20,6 +20,13 @@ object AppMotion {
     /** List item stagger fade + 8dp Y slide */
     val listItem = spring<Float>(dampingRatio = 0.85f, stiffness = 260f)
 
+    val attendance = spring<Float>(dampingRatio = 0.40f, stiffness = 350f)
+    val attendanceCheck = spring<Float>(dampingRatio = 0.95f, stiffness = 115f)
+    val attendanceBurst = spring<Float>(dampingRatio = 1f, stiffness = 95f)
+    val attendanceFill = spring<Float>(dampingRatio = 0.90f, stiffness = 145f)
+    val attendanceLabel = spring<Float>(dampingRatio = 1f, stiffness = 600f)
+    val verseStreak = spring<Float>(dampingRatio = 0.93f, stiffness = 165f)
+
     /** Press target scale */
     const val PRESS_SCALE = 0.97f
 

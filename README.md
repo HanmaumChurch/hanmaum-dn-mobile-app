@@ -36,8 +36,8 @@ Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-mu
 ## Mobile-Umgebungen (HDN-318)
 
 Die zentrale Matrix steht in `config/environments.properties`:
-Android `st` und iOS `iosApp-ST` verwenden graceops-ST; Android `prod` und
-`iosApp-PROD` verwenden Azure-PROD. `iosApp`/Debug bleibt lokale Entwicklung.
+Android `st` und iOS `iosApp-ST` verwenden `dn-api.st.hanmaum.de`; Android `prod` und
+`iosApp-PROD` verwenden `dn-api.prod.hanmaum.de` (beide mit `auth.hanmaum.de`, seit #395). `iosApp`/Debug bleibt lokale Entwicklung.
 In Xcode Scheme `iosApp-ST` oder `iosApp-PROD` wählen; beide haben getrennte
 Debug-/Release-Konfigurationen. Ein Archive mit dem unspezifizierten Scheme
 `iosApp`/Release wird abgewiesen. Für lokales `dev` bleiben die `.env`-Overrides

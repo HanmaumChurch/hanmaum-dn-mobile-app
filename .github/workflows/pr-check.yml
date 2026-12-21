@@ -35,6 +35,14 @@ jobs:
 
       - name: Verify environment generation and cache switches
         run: ENVIRONMENT_BUILD_TESTS=1 python3 -m unittest discover -s tests
+      - name: Check that menus use the shared component
+        run: |
+          # Material's DropdownMenu takes the theme's pill shape and cuts into
+          # its labels; DnDropdownMenu carries the app's look.
+          if grep -rnE '(^|[^A-Za-z])(DropdownMenu|DropdownMenuItem)\(' ./composeApp/src --include='*.kt' | grep -v '/components/DnOverlays.kt:'; then
+            echo "Use DnDropdownMenu / DnDropdownMenuItem from core/presentation/components/DnOverlays.kt."
+            exit 1
+          fi
 
       - name: Run Lint & Formatting
         run: ./gradlew lint

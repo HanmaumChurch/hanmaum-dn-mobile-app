@@ -17,6 +17,19 @@ and a workflow disagree, **the workflow wins** and this file gets fixed in the
 same PR — that is CLAUDE.md rule 13, and this runbook has been on the losing
 side of it before (see [Troubleshooting](#troubleshooting)).
 
+## Mobile release policy
+
+Apply the [project decision](docs/product/decisions.md) before publishing a
+staging or production draft.
+
+- **Backend-only fix** — deploy the server only. Skip the mobile release,
+  TestFlight build and app version bump.
+- **App bugfix** — use the next available patch on `0.13.x`, for example
+  `0.13.2`, then `0.13.3`.
+- **Move to `0.14.0`** — wait for Jin’s explicit approval. Release Drafter
+  can suggest a minor bump based on a feature label. If that happens, pause
+  before publishing and check the intended version with Jin.
+
 ## The loop
 
 ```
@@ -65,6 +78,8 @@ step.
 
 **Before you publish**
 
+- [ ] The proposed tag follows the [mobile release policy](#mobile-release-policy),
+      including the numeric version of any `-st` tag.
 - [ ] The draft's version is above everything already shipped —
       `git describe --tags --abbrev=0 origin/main` shows what a build would use
       *right now*, and the new tag must sort above it.

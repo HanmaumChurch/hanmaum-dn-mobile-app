@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +33,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
+import com.hanmaum.dn.mobile.core.presentation.components.DnPrimaryButton
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
@@ -48,6 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.hanmaum.dn.mobile.features.announcement.domain.model.Announcement
 import com.hanmaum.dn.mobile.features.events.presentation.EventRsvpViewModel
 import com.hanmaum.dn.mobile.features.events.presentation.components.EventRsvpSheet
 
@@ -55,13 +59,15 @@ import com.hanmaum.dn.mobile.features.events.presentation.components.EventRsvpSh
  * 소식 detail.
  *
  * The hero image was dropped from the design — the article opens straight
- * into its content. The key-facts block shows the date and, when the
- * announcement names one, the place.
+ * into its content. The key-facts block shows any place or contact supplied,
+ * and is left out when there is neither.
  */
 @Composable
 fun AnnouncementDetailScreen(
     announcementId: String,
     onBackClick: () -> Unit,
+    onShowList: () -> Unit,
+    errorContent: (@Composable (gone: Boolean, action: () -> Unit) -> Unit)? = null,
 ) {
     val strings = LocalStrings.current
     val viewModel: AnnouncementDetailViewModel = koinViewModel(
@@ -92,8 +98,17 @@ fun AnnouncementDetailScreen(
                 // Reached from a notification whose announcement has since
                 // expired or been removed. Retrying cannot bring it back, so
                 // the only offer is a way onward.
+                state.gone && errorContent != null -> errorContent(true, onBackClick)
+                state.hasError && errorContent != null -> errorContent(false, viewModel::loadAnnouncement)
                 state.gone ->
-                    DnErrorState(onGoHome = onBackClick)
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AppSpacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.md, Alignment.CenterVertically),
+                    ) {
+                        Text(strings.announcementUnavailableTitle, color = c.textPrimary, style = DnTheme.typography.body)
+                        Text(strings.announcementUnavailableBody, color = c.textSecondary, style = DnTheme.typography.body)
+                        DnPrimaryButton(strings.announcementUnavailableAction, onShowList, Modifier.fillMaxWidth())
+                    }
 
                 state.hasError ->
                     DnErrorState(onRetry = viewModel::loadAnnouncement)
@@ -135,17 +150,17 @@ fun AnnouncementDetailScreen(
                         )
                         Spacer(Modifier.height(20.dp))
 
+                        if (item.imageUrl != null) {
+                            AnnouncementImage(item, Modifier.fillMaxWidth(), detail = true, label = strings.imageDescription)
+                            Spacer(Modifier.height(20.dp))
+                        }
                         Text(item.body, style = DnTheme.typography.body, color = c.textSecondary)
 
-                        Spacer(Modifier.height(20.dp))
-                        KeyFacts(
-                            rows = listOfNotNull(
-                                Triple(DnIcons.Calendar, strings.labelWhen, formatRange(item.startAt, item.endAt, strings)),
-                                // No row rather than a dash: most announcements name no place.
-                                item.location?.let { Triple(DnIcons.MapPin, strings.nurturePlace, it) },
-                                Triple(DnIcons.Clock, strings.rejectedContactLabel, strings.churchOffice),
-                            )
-                        )
+                        val facts = item.keyFacts(strings)
+                        if (facts.isNotEmpty()) {
+                            Spacer(Modifier.height(20.dp))
+                            KeyFacts(rows = facts)
+                        }
 
                         // Only for an EVENT announcement whose RSVP window is
                         // open right now — otherwise the button would promise
@@ -169,8 +184,11 @@ fun AnnouncementDetailScreen(
                         }
 
                         Spacer(Modifier.height(24.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("#${item.categoryLabel(strings)}", "#${strings.churchName}", "#${strings.navNews}").forEach { tag ->
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            (listOf(item.categoryLabel(strings)) + item.tags).distinct().forEach { tag ->
                                 Box(
                                     Modifier
                                         .clip(RoundedCornerShape(percent = 50))
@@ -178,7 +196,7 @@ fun AnnouncementDetailScreen(
                                         .border(1.dp, c.strokeSubtle, RoundedCornerShape(percent = 50))
                                         .padding(horizontal = 12.dp, vertical = 7.dp),
                                 ) {
-                                    Text(tag, style = DnTheme.typography.caption, color = c.textSecondary)
+                                    Text("#$tag", style = DnTheme.typography.caption, color = c.textSecondary)
                                 }
                             }
                         }
@@ -227,7 +245,7 @@ private fun AuthorRow() {
 }
 
 /**
- * The block people look at first on an announcement: when, where, who to ask.
+ * The block people look at first on an announcement: where, who to ask.
  * Blue because it informs rather than asks for an action.
  */
 @Composable
@@ -264,8 +282,17 @@ internal fun KeyFacts(rows: List<Triple<ImageVector, String, String>>) {
     }
 }
 
-private fun formatRange(startAt: String, endAt: String?, strings: AppStrings): String {
-    val start = strings.displayDate(startAt)
-    val end = endAt?.let(strings::displayDate)
-    return if (end == null || end == start) start else "$start – $end"
-}
+/**
+ * Rows for the key-facts block: place and contact, each only when set.
+ *
+ * No date row: startAt/endAt are the 게시 기간 (when the announcement is
+ * visible), not when the announced thing happens. Shown as "일시" they read
+ * as the event date — wrong for an announcement made weeks ahead (HDN-356).
+ * The publish date already sits in the header.
+ */
+internal fun Announcement.keyFacts(strings: AppStrings): List<Triple<ImageVector, String, String>> =
+    listOfNotNull(
+        // No row rather than a dash: most announcements name no place.
+        location?.takeIf { it.isNotBlank() }?.let { Triple(DnIcons.MapPin, strings.nurturePlace, it) },
+        contact?.takeIf { it.isNotBlank() }?.let { Triple(DnIcons.Mail, strings.rejectedContactLabel, it) },
+    )

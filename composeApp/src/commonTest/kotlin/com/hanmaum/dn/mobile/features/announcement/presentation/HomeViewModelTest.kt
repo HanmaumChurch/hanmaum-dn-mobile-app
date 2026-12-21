@@ -1,10 +1,12 @@
 package com.hanmaum.dn.mobile.features.announcement.presentation
 
+import com.hanmaum.dn.mobile.core.domain.model.MemberStatus
 import com.hanmaum.dn.mobile.core.push.PushManager
 import com.hanmaum.dn.mobile.features.announcement.domain.model.Announcement
 import com.hanmaum.dn.mobile.features.announcement.domain.model.AnnouncementLookup
 import com.hanmaum.dn.mobile.features.announcement.domain.repository.AnnouncementRepository
 import com.hanmaum.dn.mobile.features.member.data.model.MemberResponse
+import com.hanmaum.dn.mobile.features.member.domain.model.PreparedProfileImage
 import com.hanmaum.dn.mobile.features.member.domain.repository.MemberRepository
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationPage
 import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
@@ -66,12 +68,12 @@ private class FakeNotificationRepository(
 }
 
 private class FakeMemberRepository : MemberRepository {
+    var profile: MemberResponse? = null
     override suspend fun getMyProfile(): Result<MemberResponse> =
-        Result.failure(UnsupportedOperationException("not needed for these tests"))
+        profile?.let { Result.success(it) } ?: Result.failure(IllegalStateException("offline"))
 
     override suspend fun updateMyProfile(
         phoneNumber: String?,
-        profileImageUrl: String?,
         birthDate: String?,
         street: String?,
         houseNumber: String?,
@@ -80,6 +82,11 @@ private class FakeMemberRepository : MemberRepository {
         identityStatus: String?,
         workOrSchool: String?,
     ): Result<MemberResponse> = Result.failure(UnsupportedOperationException("not needed for these tests"))
+    override suspend fun uploadProfileImage(
+        image: PreparedProfileImage,
+        onProgress: (sent: Long, total: Long?) -> Unit,
+    ): Result<MemberResponse> = getMyProfile()
+    override suspend fun deleteProfileImage(): Result<MemberResponse> = getMyProfile()
 }
 
 private class FakeVerseRepository(
@@ -91,10 +98,12 @@ private class FakeVerseRepository(
 }
 
 private class FakePushManager(private val token: String?) : PushManager {
+    val badges = mutableListOf<Int>()
     override val platform: String = "ANDROID"
     override suspend fun currentToken(): String? = token
-    override fun isPermissionGranted(): Boolean = true
-    override suspend fun requestPermission(): Boolean = true
+    override suspend fun isPermissionGranted(): Boolean = true
+    override suspend fun openNotificationSettings() = Unit
+    override fun syncAppIconBadge(unseenCount: Int) { badges += unseenCount }
 }
 
 class HomeViewModelTest {
@@ -118,6 +127,28 @@ class HomeViewModelTest {
     ) = HomeViewModel(announcements, notifications, member, verses, verseRecords, versePreferences, push)
 
     @Test
+    fun avatarFollowsVersionRemovalFailureAndAccountSwitch() = runTest(dispatcher) {
+        val repo = FakeMemberRepository()
+        val home = vm(member = repo)
+        fun reload(id: String, version: Long, url: String? = "photo") {
+            repo.profile = MemberResponse(id, "A", "B", status = MemberStatus.ACTIVE,
+                profileImageVersion = version, profileImageUrl = url)
+            home.loadMember()
+        }
+        reload("a", 1); advanceUntilIdle()
+        assertEquals("profile:a:1", home.uiState.value.avatar?.cacheKey)
+        reload("a", 2); advanceUntilIdle()
+        assertEquals("profile:a:2", home.uiState.value.avatar?.cacheKey)
+        reload("a", 3, null); advanceUntilIdle()
+        assertEquals(null, home.uiState.value.avatar)
+        reload("b", 1); advanceUntilIdle()
+        assertEquals("profile:b:1", home.uiState.value.avatar?.cacheKey)
+        repo.profile = null
+        home.loadMember(); advanceUntilIdle()
+        assertEquals(null, home.uiState.value.avatar)
+    }
+
+    @Test
     fun `unseen count lands in ui state`() = runTest(dispatcher) {
         val vm = vm(notifications = FakeNotificationRepository(unseen = 5))
         vm.loadAnnouncements(); advanceUntilIdle()
@@ -125,10 +156,21 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `the app icon follows the unseen count`() = runTest(dispatcher) {
+        val push = FakePushManager(token = null)
+        val notifications = FakeNotificationRepository(unseen = 0)
+        val vm = vm(notifications = notifications, push = push)
+        vm.loadUnseenCount(); advanceUntilIdle()
+        assertEquals(listOf(0), push.badges)
+    }
+
+    @Test
     fun `unseen count failure keeps zero`() = runTest(dispatcher) {
-        val vm = vm(notifications = FakeNotificationRepository(failCount = true))
+        val push = FakePushManager(token = null)
+        val vm = vm(notifications = FakeNotificationRepository(failCount = true), push = push)
         vm.loadAnnouncements(); advanceUntilIdle()
         assertEquals(0, vm.uiState.value.unseenCount)
+        assertEquals(emptyList(), push.badges)
     }
 
     @Test

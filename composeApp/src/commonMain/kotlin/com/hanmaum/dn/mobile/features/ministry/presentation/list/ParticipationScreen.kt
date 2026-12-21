@@ -20,10 +20,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
@@ -48,6 +49,8 @@ import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import com.hanmaum.dn.mobile.core.presentation.theme.DnCardShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
+import com.hanmaum.dn.mobile.features.serve.presentation.list.ServeList
+import com.hanmaum.dn.mobile.features.serve.presentation.list.ServeListViewModel
 import com.hanmaum.dn.mobile.features.training.domain.model.Training
 import com.hanmaum.dn.mobile.features.training.presentation.TrainingFormat
 import com.hanmaum.dn.mobile.features.training.presentation.components.NurtureListSkeleton
@@ -59,11 +62,12 @@ import com.hanmaum.dn.mobile.features.training.presentation.list.TrainingListVie
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * 양육 · 사역 — two peer lists in one screen.
+ * 양육 · 단기 사역 — two peer lists in one screen.
  *
  * Both answer the same question ("where can I join in?") and share the same
- * shape: browse, open, apply. Two separate screens would have doubled the
- * navigation without expressing a difference that exists.
+ * shape: browse, open, sign up. Two separate screens would have doubled the
+ * navigation without expressing a difference that exists. 단기 사역 took the
+ * place of 사역 here (#327); 사역 itself moves to the 소개 page (#336).
  *
  * The title follows the active tab, as specified.
  */
@@ -71,11 +75,12 @@ import org.koin.compose.viewmodel.koinViewModel
 fun ParticipationScreen(
     initialTab: String,
     onBackClick: () -> Unit,
-    onMinistryClick: (String) -> Unit,
+    onServeClick: (String) -> Unit,
     onNurtureClick: (String) -> Unit,
+    onNavigateToPending: () -> Unit,
 ) {
-    val viewModel: MinistryListViewModel = koinViewModel()
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val serveViewModel: ServeListViewModel = koinViewModel()
+    val serve by serveViewModel.uiState.collectAsStateWithLifecycle()
     val trainingViewModel: TrainingListViewModel = koinViewModel()
     val nurture by trainingViewModel.uiState.collectAsStateWithLifecycle()
     val c = DnTheme.colors
@@ -84,32 +89,44 @@ fun ParticipationScreen(
     // rememberSaveable, not remember: navigating into a detail takes this
     // screen out of composition, and a plain remember loses the tab. On the way
     // back it was then re-derived from the route argument, so a 양육 detail
-    // returned the member to 사역 (#162). Navigation Compose keeps saveable
+    // returned the member to the other tab (#162). Navigation Compose keeps saveable
     // state per back stack entry, so the saved tab wins over the argument —
     // which stays the fallback for a fresh entry from elsewhere.
     var tab by rememberSaveable { mutableIntStateOf(participationTabIndex(initialTab)) }
     // The scroll position deserves the same treatment; returning to the top of
     // a long list is the same class of lost context.
     val nurtureListState = rememberLazyListState()
-    val ministryListState = rememberLazyListState()
-    val ministries = (state as? MinistryListUiState.Success)?.ministries.orEmpty()
+    val serveListState = rememberLazyListState()
     // No count while the list is loading or unavailable: "0" would claim there is nothing.
     val nurtureCount = nurture.trainings.size.takeIf { !nurture.isLoading && !nurture.isUnavailable }
+
+    // 단기 사역 counts change with every sign-up, here or elsewhere: re-read them when the tab
+    // opens and whenever the screen resumes — which includes coming back from a detail.
+    LifecycleResumeEffect(tab) {
+        if (tab == TAB_SERVE_INDEX) serveViewModel.refresh()
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(serve.navigateToPending) {
+        if (serve.navigateToPending) {
+            serveViewModel.onPendingNavigationHandled()
+            onNavigateToPending()
+        }
+    }
 
     DnBackground(glows = DnGlows.action()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             DnTopBar(
-                title = if (tab == 0) strings.nurtureTitle else strings.ministryListTitle,
+                title = if (tab == TAB_NURTURE_INDEX) strings.nurtureTitle else strings.serveTitle,
                 onBack = onBackClick,
             )
 
             Spacer(Modifier.height(14.dp))
 
             DnSegmented(
-                options = listOf(strings.nurtureTitle, strings.ministryListTitle),
+                options = listOf(strings.nurtureTitle, strings.serveTitle),
                 selectedIndex = tab,
                 onSelect = { tab = it },
-                counts = listOf(nurtureCount?.toString(), ministries.size.toString()),
+                counts = listOf(nurtureCount?.toString(), serve.count?.toString()),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             )
 
@@ -117,13 +134,13 @@ fun ParticipationScreen(
 
             Column(Modifier.padding(horizontal = 20.dp)) {
                 Text(
-                    if (tab == 0) strings.participationNurtureHeadline else strings.participationMinistryHeadline,
+                    if (tab == TAB_NURTURE_INDEX) strings.participationNurtureHeadline else strings.participationServeHeadline,
                     style = DnTheme.typography.titleLg,
                     color = c.textPrimary,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    if (tab == 0) strings.participationNurtureCaption else strings.participationMinistryCaption,
+                    if (tab == TAB_NURTURE_INDEX) strings.participationNurtureCaption else strings.participationServeCaption,
                     style = DnTheme.typography.caption,
                     color = c.textSecondary,
                 )
@@ -132,37 +149,12 @@ fun ParticipationScreen(
             Spacer(Modifier.height(18.dp))
 
             if (tab == TAB_SERVE_INDEX) {
-                when (val s = state) {
-                    is MinistryListUiState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                        CircularProgressIndicator(color = c.lime)
-                    }
-
-                    is MinistryListUiState.Error ->
-                        DnErrorState(onRetry = viewModel::loadMinistries)
-
-                    is MinistryListUiState.Success -> LazyColumn(
-                        state = ministryListState,
-                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 60.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(s.ministries, key = { it.publicId }) { m ->
-                            ParticipationRow(
-                                icon = DnIcons.Users,
-                                container = c.limeDim,
-                                ink = c.limeInk,
-                                name = m.name,
-                                description = m.shortDescription,
-                                metaIcon = DnIcons.User,
-                                meta = listOf(
-                                    m.leaderName?.let(strings::ministryLeaderName) ?: strings.ministryNoLeader,
-                                    strings.ministryMemberCount(m.memberCount),
-                                ).joinToString(" · "),
-                                badge = null,
-                                onClick = { onMinistryClick(m.publicId) },
-                            )
-                        }
-                    }
-                }
+                ServeList(
+                    state = serve,
+                    listState = serveListState,
+                    onRetry = serveViewModel::refresh,
+                    onOpportunityClick = onServeClick,
+                )
             } else {
                 NurtureList(
                     state = nurture,
@@ -231,8 +223,9 @@ fun participationTabIndex(routeTab: String): Int =
 const val TAB_NURTURE_INDEX = 0
 const val TAB_SERVE_INDEX = 1
 
+/** One row of either list. Also used by 단기 사역, which lives in its own feature package. */
 @Composable
-private fun ParticipationRow(
+internal fun ParticipationRow(
     icon: ImageVector,
     container: Color,
     ink: Color,
@@ -242,6 +235,9 @@ private fun ParticipationRow(
     meta: String?,
     badge: (@Composable () -> Unit)?,
     onClick: () -> Unit,
+    /** 단기 사역 wraps its texts instead of cutting them off; the 양육 rows keep the limits. */
+    nameMaxLines: Int = 1,
+    descriptionMaxLines: Int = 2,
 ) {
     val c = DnTheme.colors
     Row(
@@ -274,7 +270,7 @@ private fun ParticipationRow(
                     name,
                     style = DnTheme.typography.captionStrong,
                     color = c.textPrimary,
-                    maxLines = 1,
+                    maxLines = nameMaxLines,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
@@ -285,7 +281,7 @@ private fun ParticipationRow(
                     it,
                     style = DnTheme.typography.caption,
                     color = c.textSecondary,
-                    maxLines = 2,
+                    maxLines = descriptionMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

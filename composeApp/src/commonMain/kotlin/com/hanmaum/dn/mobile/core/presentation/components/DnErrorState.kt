@@ -39,6 +39,11 @@ fun DnErrorState(
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
     onGoHome: (() -> Unit)? = null,
+    /** A screen with approved wording of its own passes it; the rest keep the app-wide text. */
+    title: String? = null,
+    body: String? = null,
+    actionLabel: String? = null,
+    illustration: (@Composable () -> Unit)? = null,
 ) {
     val c = DnTheme.colors
     val strings = LocalStrings.current
@@ -50,7 +55,7 @@ fun DnErrorState(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
+        if (illustration != null) illustration() else Box(
             Modifier
                 .size(100.dp)
                 .clip(CircleShape)
@@ -62,14 +67,14 @@ fun DnErrorState(
 
         Spacer(Modifier.height(24.dp))
         Text(
-            strings.errorTitle,
+            title ?: strings.errorTitle,
             style = DnTheme.typography.titleLg,
             color = c.textPrimary,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            strings.errorBody,
+            body ?: strings.errorBody,
             style = DnTheme.typography.body,
             color = c.textSecondary,
             textAlign = TextAlign.Center,
@@ -78,7 +83,7 @@ fun DnErrorState(
         if (onRetry != null) {
             Spacer(Modifier.height(28.dp))
             DnPrimaryButton(
-                label = strings.errorRetry,
+                label = actionLabel ?: strings.errorRetry,
                 onClick = onRetry,
                 modifier = Modifier.fillMaxWidth(),
             )

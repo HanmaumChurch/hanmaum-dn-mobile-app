@@ -110,4 +110,4 @@ template: |
   ## What's Changed
   $CHANGES
 
-  **Full Changelog**: https://github.com/SJinKim/hanmaum-dn-mobile-app/compare/$PREVIOUS_TAG...v$RESOLVED_VERSION
+  **Full Changelog**: https://github.com/HanmaumChurch/hanmaum-dn-mobile-app/compare/$PREVIOUS_TAG...v$RESOLVED_VERSION

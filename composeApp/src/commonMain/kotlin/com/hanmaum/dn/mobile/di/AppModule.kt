@@ -1,5 +1,6 @@
 package com.hanmaum.dn.mobile.di
 
+import com.hanmaum.dn.mobile.features.profile.domain.ProfileDraftRepository
 import com.hanmaum.dn.mobile.features.consent.domain.repository.ConsentRepository
 import com.hanmaum.dn.mobile.features.consent.domain.repository.ConsentSessionRepository
 import com.hanmaum.dn.mobile.features.consent.data.repository.ConsentRepositoryImpl
@@ -26,6 +27,7 @@ import com.hanmaum.dn.mobile.core.domain.repository.ThemeRepository
 import com.hanmaum.dn.mobile.core.domain.repository.TokenStorage
 import com.hanmaum.dn.mobile.core.network.ConsentRequiredSignal
 import com.hanmaum.dn.mobile.core.network.createHttpClient
+import com.hanmaum.dn.mobile.core.push.NotificationPermissionPrompt
 import com.hanmaum.dn.mobile.core.push.PushPreferences
 import com.hanmaum.dn.mobile.core.push.PushPreferencesImpl
 import com.russhwolf.settings.Settings
@@ -69,6 +71,10 @@ import com.hanmaum.dn.mobile.features.ministry.data.repository.MinistryRepositor
 import com.hanmaum.dn.mobile.features.ministry.domain.repository.MinistryRepository
 import com.hanmaum.dn.mobile.features.ministry.presentation.detail.MinistryDetailViewModel
 import com.hanmaum.dn.mobile.features.ministry.presentation.list.MinistryListViewModel
+import com.hanmaum.dn.mobile.features.serve.data.repository.ServeRepositoryImpl
+import com.hanmaum.dn.mobile.features.serve.domain.repository.ServeRepository
+import com.hanmaum.dn.mobile.features.serve.presentation.detail.ServeDetailViewModel
+import com.hanmaum.dn.mobile.features.serve.presentation.list.ServeListViewModel
 import com.hanmaum.dn.mobile.features.training.data.repository.TrainingRepositoryImpl
 import com.hanmaum.dn.mobile.features.training.domain.repository.TrainingRepository
 import com.hanmaum.dn.mobile.features.training.presentation.detail.TrainingDetailViewModel
@@ -91,6 +97,8 @@ import com.hanmaum.dn.mobile.features.floorplan.presentation.FloorPlanViewModel
 import com.hanmaum.dn.mobile.features.pending.presentation.PendingViewModel
 import com.hanmaum.dn.mobile.features.pending.presentation.SplashViewModel
 import com.hanmaum.dn.mobile.features.profile.presentation.FaceIdSetupViewModel
+import com.hanmaum.dn.mobile.features.profile.data.image.CoilProfileAvatarCache
+import com.hanmaum.dn.mobile.features.profile.domain.ProfileAvatarCache
 import com.hanmaum.dn.mobile.features.profile.presentation.ProfileViewModel
 import org.koin.dsl.module
 import org.koin.core.module.dsl.viewModel
@@ -109,7 +117,9 @@ val appModule = module {
     viewModel { ConsentViewModel(get(), get(), get(), get<ConsentRequiredSignal>().events) }
     single<AuthRepository> { AuthRepositoryImpl(get()) }
     single<CityLookupRepository> { CityLookupRepositoryImpl(get()) }
-    single<MemberRepository> { MemberRepositoryImpl(get()) }
+    single { MemberRepositoryImpl(get()) }
+    single<MemberRepository> { get<MemberRepositoryImpl>() }
+    single<ProfileDraftRepository> { get<MemberRepositoryImpl>() }
     single<VerseRepository> { VerseRepositoryImpl(get(), get()) }
     single<VerseRecordRepository> { VerseRecordRepositoryImpl(get()) }
     single<BulletinRepository> { BulletinRepositoryImpl(get(), get(), get()) }
@@ -157,7 +167,8 @@ val appModule = module {
     viewModel { LoginViewModel(get(), get(), get(), get(), get(), get()) }
 
     // Profile VM
-    viewModel { ProfileViewModel(get(), get(), get(), get()) }
+    single<ProfileAvatarCache> { CoilProfileAvatarCache(get()) }
+    viewModel { ProfileViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { FaceIdSetupViewModel(get(), get(), get()) }
 
     // Ministry
@@ -170,6 +181,11 @@ val appModule = module {
     viewModel { TrainingListViewModel(get()) }
     viewModel { MyApplicationsViewModel(get()) }
     viewModel { (publicId: String) -> TrainingDetailViewModel(publicId, get()) }
+
+    // 단기 사역 (#327)
+    single<ServeRepository> { ServeRepositoryImpl(get()) }
+    viewModel { ServeListViewModel(get(), get()) }
+    viewModel { (publicId: String) -> ServeDetailViewModel(publicId, get(), get()) }
 
     // Attendance
     single<AttendanceRepository> { AttendanceRepositoryImpl(get()) }
@@ -205,6 +221,7 @@ val appModule = module {
     // Notification
     single<NotificationRepository> { NotificationRepositoryImpl(get()) }
     single<PushPreferences> { PushPreferencesImpl(Settings()) }
-    viewModel { NotificationListViewModel(get()) }
-    viewModel { NotificationSettingsViewModel(get()) }
+    single { NotificationPermissionPrompt(get()) }
+    viewModel { NotificationListViewModel(get(), get()) }
+    viewModel { NotificationSettingsViewModel(get(), get(), get()) }
 }

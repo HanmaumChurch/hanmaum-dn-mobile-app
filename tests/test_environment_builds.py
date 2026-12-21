@@ -57,9 +57,9 @@ class EnvironmentBuilds(unittest.TestCase):
 
     def test_cached_environment_switches_regenerate_both_ios_targets(self):
         for environment, backend, auth, realm in [
-                ('st', 'https://api.staging.graceops.de', 'https://auth.graceops.de', 'hanmaum-dn-st'),
-                ('prod', 'https://api.prod.ldn-hanmaum.de', 'https://auth.ldn-hanmaum.de', 'hanmaum-dn-prod'),
-                ('st', 'https://api.staging.graceops.de', 'https://auth.graceops.de', 'hanmaum-dn-st')]:
+                ('st', 'https://dn-api.st.hanmaum.de', 'https://auth.hanmaum.de', 'hanmaum-dn-st'),
+                ('prod', 'https://dn-api.prod.hanmaum.de', 'https://auth.hanmaum.de', 'hanmaum-dn-prod'),
+                ('st', 'https://dn-api.st.hanmaum.de', 'https://auth.hanmaum.de', 'hanmaum-dn-st')]:
             result = self.run_gradle('-PdnEnvironment='+environment)
             self.assertEqual(0, result.returncode, result.stdout[-4000:]+result.stderr[-4000:])
             self.assert_ios_values(backend, auth, realm)
@@ -92,8 +92,8 @@ class EnvironmentBuilds(unittest.TestCase):
         result = self.run_gradle(tasks=(':composeApp:generateStDebugBuildConfig', ':composeApp:generateProdDebugBuildConfig'))
         self.assertEqual(0, result.returncode, result.stdout[-4000:]+result.stderr[-4000:])
         for flavor, backend, auth, realm in [
-                ('st', 'https://api.staging.graceops.de', 'https://auth.graceops.de', 'hanmaum-dn-st'),
-                ('prod', 'https://api.prod.ldn-hanmaum.de', 'https://auth.ldn-hanmaum.de', 'hanmaum-dn-prod')]:
+                ('st', 'https://dn-api.st.hanmaum.de', 'https://auth.hanmaum.de', 'hanmaum-dn-st'),
+                ('prod', 'https://dn-api.prod.hanmaum.de', 'https://auth.hanmaum.de', 'hanmaum-dn-prod')]:
             files = list((self.root/f'composeApp/build/generated/source/buildConfig/{flavor}/debug').rglob('BuildConfig.java'))
             self.assertEqual(1, len(files))
             source = files[0].read_text()

@@ -62,6 +62,7 @@ interface AppStrings {
     val churchOffice: String
     val authorAdmin: String
     val imageDescription: String
+    val announcementImageUnavailable: String
     val nextService: String
     val nothingScheduled: String
     val attendanceThisMonth: String
@@ -84,6 +85,40 @@ interface AppStrings {
     val attendanceThisYear: String
     val profileMinistries: String
     val profileChangePhoto: String
+    val profilePhoto: String
+    val profilePhotoNone: String
+    val profileCropTitle: String
+    val profileCropHint: String
+    val profileCropDone: String
+    val profilePhotoTooSmall: String
+    val profilePhotoChoose: String
+    val profilePhotoChooseOther: String
+    val profilePhotoRemove: String
+    val profilePhotoSavesItself: String
+    val profilePhotoUnsaved: String
+    val profilePhotoPreparing: String
+    val profilePhotoUploadingIndeterminate: String
+    val profilePhotoProcessing: String
+    val profilePhotoDeleting: String
+    val profilePhotoChecking: String
+    val profilePhotoUncertain: String
+    val profilePhotoRecheck: String
+    val profileMissing: String
+    val profilePhotoOffline: String
+    val profilePhotoDeleteTitle: String
+    val profilePhotoDeleteBody: String
+    val profilePhotoDeleteConfirm: String
+    val profilePhotoErrorTooLarge: String
+    val profilePhotoErrorUnsupported: String
+    val profilePhotoErrorInvalid: String
+    val profilePhotoErrorStorage: String
+    val profilePhotoErrorNetwork: String
+    val profilePhotoErrorAuth: String
+    val profilePhotoErrorDenied: String
+    val profilePhotoErrorUnavailable: String
+    val profilePhotoErrorUnreadable: String
+    val profilePhotoErrorUnknown: String
+    fun profilePhotoUploading(percent: Int): String
     val profileEditable: String
     val profileChurchManaged: String
     val profileContactPrefix: String
@@ -212,6 +247,7 @@ interface AppStrings {
     // Notifications
     val notifications: String
     val notificationsTitle: String
+    val backToNotifications: String
     val notificationsEmpty: String
     val notificationsReadAll: String
     val notificationsDeleteAll: String
@@ -236,7 +272,9 @@ interface AppStrings {
     val pushPrimingBody: String
     val pushPrimingEnable: String
     val settingsPushToggle: String
-    val settingsPushPermissionHint: String
+    val settingsPushPermissionOffTitle: String
+    val settingsPushOpenSystemSettings: String
+    val settingsPushSaveFailed: String
     // Profile screen
     val profileLogout: String
     val profileTimeTogether: String
@@ -298,7 +336,6 @@ interface AppStrings {
     val labelHouseNumber: String
     val labelZipCode: String
     val labelCity: String
-    val profileImageUrl: String
     // Ministry
     val ministryListTitle: String
     val ministryListSubtitle: String
@@ -408,6 +445,8 @@ interface AppStrings {
     // Date picker (BirthdayField)
     val selectDate: String
     // Home · daily passage card
+    val markQuietTime: String
+    val markRecitation: String
     val verseTodayTitle: String
     val verseReadAction: String
     val verseWeeklyTitle: String
@@ -603,6 +642,50 @@ interface AppStrings {
     val nurtureOptionConfirmation: String
     val nurtureOptionBaptism: String
     val nurtureOptionUnbaptized: String
+
+    // 단기 사역 (#327). Never "섬김의 기회".
+    val serveTitle: String
+    val participationServeHeadline: String
+    val participationServeCaption: String
+    val serveEmpty: String
+    val serveEmptyBody: String
+    /** 403 on 단기 사역, like [attendanceCheckInNotAllowed] for the check-in. */
+    val serveNotAllowed: String
+    val serveNotAllowedBody: String
+    val serveLoadFailed: String
+    val serveLoadFailedBody: String
+    val serveCategoryCleaning: String
+    val serveCategoryWorship: String
+    val serveCategoryService: String
+    val serveCategoryOther: String
+    val serveOpenToAll: String
+    val serveQualificationRequired: String
+    val serveTime: String
+    val servePlace: String
+    val serveContact: String
+    val serveSpots: String
+    val serveEligibility: String
+    val serveDescription: String
+    val serveRegister: String
+    val serveRegistering: String
+    val serveRegistered: String
+    /** The short badge on a list row, not the sentence in the detail. */
+    val serveRegisteredBadge: String
+    val serveFull: String
+    val serveStarted: String
+    val serveRegisterFailed: String
+    val serveRefreshFailed: String
+    val serveNotFound: String
+    val serveNotFoundBody: String
+    val serveCountUnavailable: String
+    val serveBackToList: String
+    /** Signed up of capacity, e.g. "8/12명". */
+    fun serveCount(count: Long, capacity: Int): String
+    /** [date] from [nurtureMonthDay], [weekday] an entry of [dayHeaders], [time] from [serveTimeOfDay]. */
+    fun serveDateTime(date: String, weekday: String, time: String): String
+
+    /** [clock] is a 12-hour "h:mm". */
+    fun serveTimeOfDay(isPm: Boolean, clock: String): String
 }
 
 object EnStrings : AppStrings {
@@ -665,6 +748,7 @@ object EnStrings : AppStrings {
     override val churchOffice = "Church office"
     override val authorAdmin = "Administrator"
     override val imageDescription = "Image"
+    override val announcementImageUnavailable = "Image could not be loaded"
     override val nextService = "Next service"
     override val nothingScheduled = "Not scheduled"
     override val attendanceThisMonth = "Attendance this month"
@@ -687,6 +771,40 @@ object EnStrings : AppStrings {
     override val attendanceThisYear = "Attendance this year"
     override val profileMinistries = "My ministries"
     override val profileChangePhoto = "Change photo"
+    override val profilePhoto = "Profile photo"
+    override val profilePhotoNone = "No profile photo"
+    override val profileCropTitle = "Adjust photo"
+    override val profileCropHint = "Pinch to zoom and drag to reposition."
+    override val profileCropDone = "Done"
+    override val profilePhotoTooSmall = "Choose a photo at least 200 pixels wide and tall."
+    override val profilePhotoChoose = "Choose photo"
+    override val profilePhotoChooseOther = "Choose another photo"
+    override val profilePhotoRemove = "Remove photo"
+    override val profilePhotoSavesItself = "The photo is uploaded privately. Tap Done to save the crop."
+    override val profilePhotoUnsaved = "Not saved yet"
+    override val profilePhotoPreparing = "Preparing photo…"
+    override val profilePhotoUploadingIndeterminate = "Uploading…"
+    override val profilePhotoProcessing = "Saving on the server…"
+    override val profilePhotoDeleting = "Removing photo…"
+    override val profilePhotoChecking = "Checking whether the photo was saved…"
+    override val profilePhotoUncertain = "We could not confirm whether the new photo was saved. Check again once you are online."
+    override val profilePhotoRecheck = "Check again"
+    override val profileMissing = "No profile was found for this account."
+    override val profilePhotoOffline = "You are offline. The photo can be changed once you are connected."
+    override val profilePhotoDeleteTitle = "Remove profile photo?"
+    override val profilePhotoDeleteBody = "Your initials will be shown instead, on all your devices."
+    override val profilePhotoDeleteConfirm = "Remove"
+    override val profilePhotoErrorTooLarge = "This photo is too large (max. 5 MB). Please choose another one."
+    override val profilePhotoErrorUnsupported = "This file type is not supported. Please choose a JPEG, PNG or HEIC photo."
+    override val profilePhotoErrorInvalid = "This photo could not be read. Please choose another one."
+    override val profilePhotoErrorStorage = "The photo storage is not reachable right now. Your current photo stays."
+    override val profilePhotoErrorNetwork = "No connection. Your current photo stays."
+    override val profilePhotoErrorAuth = "Your session has expired. Please sign in again."
+    override val profilePhotoErrorDenied = "You cannot change the photo right now."
+    override val profilePhotoErrorUnavailable = "Your profile is not available right now."
+    override val profilePhotoErrorUnreadable = "The selected photo could not be loaded. Please choose another one."
+    override val profilePhotoErrorUnknown = "The photo could not be saved. Your current photo stays."
+    override fun profilePhotoUploading(percent: Int) = "Uploading… $percent%"
     override val profileEditable = "Information you can edit"
     override val profileChurchManaged = "Information managed by the church"
     override val profileContactPrefix = "To request a change, contact\n"
@@ -815,6 +933,7 @@ object EnStrings : AppStrings {
     override val navAttendance = "Attendance"
     override val notifications = "Notifications"
     override val notificationsTitle = "Notifications"
+    override val backToNotifications = "Back to notifications"
     override val notificationsEmpty = "You'll see notifications here when they arrive"
     override val notificationsReadAll = "Mark all read"
     override val notificationsDeleteAll = "Delete all"
@@ -837,7 +956,9 @@ object EnStrings : AppStrings {
     override val pushPrimingBody = "We'll notify you when something new is posted"
     override val pushPrimingEnable = "Turn on notifications"
     override val settingsPushToggle = "Push notifications"
-    override val settingsPushPermissionHint = "Allow notifications in system settings"
+    override val settingsPushPermissionOffTitle = "Notifications are off"
+    override val settingsPushOpenSystemSettings = "Open phone settings"
+    override val settingsPushSaveFailed = "Couldn't save. Please try again."
     override val profileLogout = "Logout"
     override val profileTimeTogether = "Time together"
     override val profileQtRecord = "Quiet time"
@@ -886,7 +1007,6 @@ object EnStrings : AppStrings {
     override val labelHouseNumber = "HOUSE NO."
     override val labelZipCode = "ZIP CODE"
     override val labelCity = "CITY"
-    override val profileImageUrl = "PROFILE IMAGE URL"
     override val ministryListTitle = "Ministries"
     override val ministryListSubtitle = "Discover the ministries serving our church"
     override val ministryListEmpty = "No ministries yet"
@@ -976,6 +1096,8 @@ object EnStrings : AppStrings {
     override val lockedFieldHint = "Managed by the church office"
     override val profileSaved = "Saved"
     override val selectDate = "Select date"
+    override val markRecitation = "Complete today’s verse recitation"
+    override val markQuietTime = "Complete today’s quiet time"
     override val verseTodayTitle = "Today’s Passage"
     override val verseReadAction = "Read"
     override val verseWeeklyTitle = "Weekly Memory Verse"
@@ -1108,6 +1230,42 @@ object EnStrings : AppStrings {
     override val nurtureOptionConfirmation = "Confirmation"
     override val nurtureOptionBaptism = "Baptism"
     override val nurtureOptionUnbaptized = "Not baptized"
+    override val serveTitle = "Short-term serving"
+    override val participationServeHeadline = "Where hands are needed"
+    override val participationServeCaption = "Nearest date first. Sign up for what you can do."
+    override val serveEmpty = "No upcoming short-term serving"
+    override val serveEmptyBody = "New opportunities will show up here."
+    override val serveNotAllowed = "Not available"
+    override val serveNotAllowedBody = "This account is not allowed to see short-term serving."
+    override val serveLoadFailed = "Couldn't load this"
+    override val serveLoadFailedBody = "Check your connection and try again."
+    override val serveCategoryCleaning = "Cleaning"
+    override val serveCategoryWorship = "Worship"
+    override val serveCategoryService = "Service"
+    override val serveCategoryOther = "Other"
+    override val serveOpenToAll = "Anyone can join."
+    override val serveQualificationRequired = "Qualification needed"
+    override val serveTime = "When"
+    override val servePlace = "Where"
+    override val serveContact = "Contact"
+    override val serveSpots = "Signed up"
+    override val serveEligibility = "Who can join"
+    override val serveDescription = "Information"
+    override val serveRegister = "Sign up"
+    override val serveRegistering = "Signing up…"
+    override val serveRegistered = "You're signed up"
+    override val serveRegisteredBadge = "Signed up"
+    override val serveFull = "Full"
+    override val serveStarted = "Already started"
+    override val serveRegisterFailed = "We couldn't sign you up. Please check your connection."
+    override val serveRefreshFailed = "Couldn't load the latest information."
+    override val serveNotFound = "Not found"
+    override val serveNotFoundBody = "This short-term serving was deleted or is no longer visible."
+    override val serveCountUnavailable = "Unavailable"
+    override val serveBackToList = "Back to list"
+    override fun serveCount(count: Long, capacity: Int) = "$count/$capacity"
+    override fun serveDateTime(date: String, weekday: String, time: String) = "$weekday, $date · $time"
+    override fun serveTimeOfDay(isPm: Boolean, clock: String) = if (isPm) "$clock PM" else "$clock AM"
 }
 
 object KoStrings : AppStrings {
@@ -1170,6 +1328,7 @@ object KoStrings : AppStrings {
     override val churchOffice = "교회 사무실"
     override val authorAdmin = "관리자"
     override val imageDescription = "이미지"
+    override val announcementImageUnavailable = "이미지를 불러올 수 없음"
     override val nextService = "다음 예배"
     override val nothingScheduled = "예정 없음"
     override val attendanceThisMonth = "이번 달 출석"
@@ -1192,6 +1351,40 @@ object KoStrings : AppStrings {
     override val attendanceThisYear = "올해 출석"
     override val profileMinistries = "소속 사역"
     override val profileChangePhoto = "사진 변경"
+    override val profilePhoto = "프로필 사진"
+    override val profilePhotoNone = "프로필 사진 없음"
+    override val profileCropTitle = "사진 조정"
+    override val profileCropHint = "두 손가락으로 확대하고 드래그하여 위치를 조정하세요."
+    override val profileCropDone = "완료"
+    override val profilePhotoTooSmall = "가로와 세로가 각각 200픽셀 이상인 사진을 선택해 주세요."
+    override val profilePhotoChoose = "사진 선택"
+    override val profilePhotoChooseOther = "다른 사진 선택"
+    override val profilePhotoRemove = "사진 삭제"
+    override val profilePhotoSavesItself = "사진은 비공개로 업로드되며 완료를 누르면 저장돼요."
+    override val profilePhotoUnsaved = "아직 저장되지 않음"
+    override val profilePhotoPreparing = "사진 준비 중…"
+    override val profilePhotoUploadingIndeterminate = "업로드 중…"
+    override val profilePhotoProcessing = "서버에서 저장 중…"
+    override val profilePhotoDeleting = "사진 삭제 중…"
+    override val profilePhotoChecking = "사진이 저장됐는지 확인 중…"
+    override val profilePhotoUncertain = "새 사진이 저장됐는지 확인하지 못했어요. 연결되면 다시 확인해 주세요."
+    override val profilePhotoRecheck = "다시 확인"
+    override val profileMissing = "이 계정의 프로필을 찾을 수 없어요."
+    override val profilePhotoOffline = "오프라인 상태예요. 연결되면 사진을 바꿀 수 있어요."
+    override val profilePhotoDeleteTitle = "프로필 사진을 삭제할까요?"
+    override val profilePhotoDeleteBody = "모든 기기에서 사진 대신 이니셜이 표시돼요."
+    override val profilePhotoDeleteConfirm = "삭제"
+    override val profilePhotoErrorTooLarge = "사진이 너무 커요(최대 5MB). 다른 사진을 선택해 주세요."
+    override val profilePhotoErrorUnsupported = "지원하지 않는 형식이에요. JPEG, PNG, HEIC 사진을 선택해 주세요."
+    override val profilePhotoErrorInvalid = "사진을 읽을 수 없어요. 다른 사진을 선택해 주세요."
+    override val profilePhotoErrorStorage = "지금은 사진 저장소에 연결할 수 없어요. 현재 사진은 그대로예요."
+    override val profilePhotoErrorNetwork = "연결이 없어요. 현재 사진은 그대로예요."
+    override val profilePhotoErrorAuth = "로그인이 만료됐어요. 다시 로그인해 주세요."
+    override val profilePhotoErrorDenied = "지금은 사진을 바꿀 수 없어요."
+    override val profilePhotoErrorUnavailable = "지금은 프로필을 불러올 수 없어요."
+    override val profilePhotoErrorUnreadable = "선택한 사진을 불러오지 못했어요. 다른 사진을 선택해 주세요."
+    override val profilePhotoErrorUnknown = "사진을 저장하지 못했어요. 현재 사진은 그대로예요."
+    override fun profilePhotoUploading(percent: Int) = "업로드 중… $percent%"
     override val profileEditable = "직접 수정할 수 있는 정보"
     override val profileChurchManaged = "교회에서 관리하는 정보"
     override val profileContactPrefix = "변경이 필요하면\n"
@@ -1320,6 +1513,7 @@ object KoStrings : AppStrings {
     override val navAttendance = "출석 체크"
     override val notifications = "알림"
     override val notificationsTitle = "알림"
+    override val backToNotifications = "알림 목록으로"
     override val notificationsEmpty = "알림이 오면 여기에 표시됩니다"
     override val notificationsReadAll = "모두 읽음"
     override val notificationsDeleteAll = "모두 삭제"
@@ -1342,7 +1536,9 @@ object KoStrings : AppStrings {
     override val pushPrimingBody = "새로운 공지가 올라오면 알려드릴게요"
     override val pushPrimingEnable = "알림 켜기"
     override val settingsPushToggle = "푸시 알림"
-    override val settingsPushPermissionHint = "기기 설정에서 알림을 허용해주세요"
+    override val settingsPushPermissionOffTitle = "알림이 꺼져 있습니다"
+    override val settingsPushOpenSystemSettings = "휴대폰 설정 열기"
+    override val settingsPushSaveFailed = "저장하지 못했습니다. 다시 시도해주세요"
     override val profileLogout = "로그아웃"
     override val profileTimeTogether = "함께한 시간"
     override val profileQtRecord = "QT 기록"
@@ -1391,7 +1587,6 @@ object KoStrings : AppStrings {
     override val labelHouseNumber = "번지"
     override val labelZipCode = "우편번호"
     override val labelCity = "도시"
-    override val profileImageUrl = "프로필 사진 URL"
     override val ministryListTitle = "사역"
     override val ministryListSubtitle = "교회의 다양한 사역을 만나보세요"
     override val ministryListEmpty = "등록된 사역이 없습니다"
@@ -1481,6 +1676,8 @@ object KoStrings : AppStrings {
     override val lockedFieldHint = "교회에서 관리하는 정보입니다"
     override val profileSaved = "저장되었습니다"
     override val selectDate = "날짜 선택"
+    override val markRecitation = "오늘의 말씀 암송 완료"
+    override val markQuietTime = "오늘의 묵상 완료"
     override val verseTodayTitle = "오늘의 말씀"
     override val verseReadAction = "읽기"
     override val verseWeeklyTitle = "주간 암송 구절"
@@ -1610,6 +1807,42 @@ object KoStrings : AppStrings {
     override val nurtureOptionConfirmation = "입교"
     override val nurtureOptionBaptism = "세례"
     override val nurtureOptionUnbaptized = "미세례"
+    override val serveTitle = "단기 사역"
+    override val participationServeHeadline = "일손이 필요한 곳"
+    override val participationServeCaption = "가까운 날짜 순이에요. 할 수 있는 일에 신청해 주세요."
+    override val serveEmpty = "예정된 단기 사역이 없어요"
+    override val serveEmptyBody = "새로운 일이 올라오면 여기에 보여요."
+    override val serveNotAllowed = "이용할 수 없어요"
+    override val serveNotAllowedBody = "이 계정에는 단기 사역을 볼 권한이 없어요."
+    override val serveLoadFailed = "내용을 불러오지 못했어요"
+    override val serveLoadFailedBody = "연결을 확인하고 다시 시도해 주세요."
+    override val serveCategoryCleaning = "청소·정리"
+    override val serveCategoryWorship = "찬양·예배"
+    override val serveCategoryService = "나눔·봉사"
+    override val serveCategoryOther = "기타"
+    override val serveOpenToAll = "누구나 참여할 수 있어요."
+    override val serveQualificationRequired = "자격 필요"
+    override val serveTime = "일시"
+    override val servePlace = "장소"
+    override val serveContact = "담당자"
+    override val serveSpots = "신청 인원"
+    override val serveEligibility = "참여 자격"
+    override val serveDescription = "안내"
+    override val serveRegister = "신청하기"
+    override val serveRegistering = "신청 중…"
+    override val serveRegistered = "신청이 완료되었어요"
+    override val serveRegisteredBadge = "신청 완료"
+    override val serveFull = "마감"
+    override val serveStarted = "이미 시작되었어요"
+    override val serveRegisterFailed = "신청하지 못했어요. 연결을 확인해 주세요."
+    override val serveRefreshFailed = "최신 정보를 불러오지 못했어요."
+    override val serveNotFound = "찾을 수 없어요"
+    override val serveNotFoundBody = "삭제되었거나 더 이상 볼 수 없는 단기 사역이에요."
+    override val serveCountUnavailable = "확인할 수 없어요"
+    override val serveBackToList = "목록으로"
+    override fun serveCount(count: Long, capacity: Int) = "$count/${capacity}명"
+    override fun serveDateTime(date: String, weekday: String, time: String) = "$date ($weekday) $time"
+    override fun serveTimeOfDay(isPm: Boolean, clock: String) = if (isPm) "오후 $clock" else "오전 $clock"
 }
 
 /** The string set for [locale]; for code that runs outside Compose, where [LocalStrings] is unavailable. */
