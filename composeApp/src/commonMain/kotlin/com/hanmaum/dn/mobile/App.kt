@@ -77,6 +77,8 @@ import com.hanmaum.dn.mobile.features.pending.screen.PendingScreen
 import com.hanmaum.dn.mobile.features.pending.screen.SplashScreen
 import com.hanmaum.dn.mobile.features.profile.presentation.FaithLifeScreen
 import com.hanmaum.dn.mobile.features.profile.presentation.ProfileScreen
+import com.hanmaum.dn.mobile.features.profile.presentation.ProfileEditScreen
+import com.hanmaum.dn.mobile.features.profile.presentation.ProfileViewModel
 import org.koin.compose.KoinContext
 import org.koin.compose.koinInject
 
@@ -417,8 +419,17 @@ internal fun App(useAndroidMotion: Boolean = false) {
                                 }
                             },
                             onBack = { navController.popBackStack() },
+                            onEdit = { navController.navigate(ProfileEditRoute) { launchSingleTop = true } },
                             onFaithLife = { navController.navigate(FaithLifeRoute) },
                             onMyApplications = { navController.navigate(MyApplicationsRoute) },
+                        )
+                    }
+
+                    consentProtectedComposable<ProfileEditRoute>(consentViewModel, onConsentSignedOut) { entry ->
+                        val profile = remember(entry) { navController.getBackStackEntry(ProfileRoute) }
+                        ProfileEditScreen(
+                            viewModel = koinViewModel<ProfileViewModel>(viewModelStoreOwner = profile),
+                            onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
                         )
                     }
 

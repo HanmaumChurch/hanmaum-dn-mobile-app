@@ -26,6 +26,7 @@ import kotlinx.serialization.Serializable
 @Serializable object AnnouncementListRoute
 @Serializable data class AnnouncementDetailRoute(val id: String, val fromNotifications: Boolean = false)
 @Serializable object ProfileRoute
+@Serializable object ProfileEditRoute
 @Serializable object FaithLifeRoute
 @Serializable object MinistryListRoute
 @Serializable data class MinistryDetailRoute(val publicId: String)

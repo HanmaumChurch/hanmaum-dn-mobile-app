@@ -9,6 +9,12 @@ import kotlin.test.assertTrue
 
 class MenuTest {
     @Test
+    fun onlyProfileHubKeepsTheDockWhileEditingUsesDetailNavigation() {
+        assertTrue(ProfileRoute::class in menuPageRoutes)
+        assertTrue(ProfileEditRoute::class !in menuPageRoutes)
+    }
+
+    @Test
     fun faithLifeStartsTheLastRow() {
         val row = menuGroups(KoStrings).last().items.chunked(4).last()
         assertEquals(listOf("믿음 생활", "신청 확인"), row.take(2).map { it.label })

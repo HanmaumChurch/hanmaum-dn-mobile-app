@@ -95,6 +95,8 @@ interface AppStrings {
     val rsvpEmpty: String
     val rsvpEmptyBody: String
     val profileEdit: String
+    val profileEditSubtitle: String
+    val profileFaithSubtitle: String
     val attendanceThisYear: String
     val profileMinistries: String
     val profileChangePhoto: String
@@ -793,6 +795,8 @@ object EnStrings : AppStrings {
     override val rsvpEmpty = "No upcoming events"
     override val rsvpEmptyBody = "Events that need your response will appear here"
     override val profileEdit = "Edit profile"
+    override val profileEditSubtitle = "Change photo and personal details"
+    override val profileFaithSubtitle = "Attendance · Quiet time · Memorization"
     override val attendanceThisYear = "Attendance this year"
     override val profileMinistries = "My ministries"
     override val profileChangePhoto = "Change photo"
@@ -1387,6 +1391,8 @@ object KoStrings : AppStrings {
     override val rsvpEmpty = "예정된 행사가 없습니다"
     override val rsvpEmptyBody = "참석 확인이 필요한 행사가 생기면 여기에 표시됩니다"
     override val profileEdit = "프로필 수정"
+    override val profileEditSubtitle = "프로필 사진과 개인 정보 변경"
+    override val profileFaithSubtitle = "예배 출석 · 묵상 · 말씀 암송"
     override val attendanceThisYear = "올해 출석"
     override val profileMinistries = "소속 사역"
     override val profileChangePhoto = "사진 변경"
