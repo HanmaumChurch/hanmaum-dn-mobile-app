@@ -185,7 +185,7 @@ jobs:
           bundler-cache: true
           working-directory: iosApp
 
-      - name: Write .env (buildkonfig fields + iOS staging URLs)
+      - name: Write .env (buildkonfig fields)
         env:
           GOOGLE_CALENDAR_ID: ${{ secrets.GOOGLE_CALENDAR_ID }}
           GOOGLE_CALENDAR_API_KEY: ${{ secrets.GOOGLE_CALENDAR_API_KEY }}
@@ -198,9 +198,6 @@ jobs:
           echo "PCLOUD_FOLDER_ENDPOINT=${PCLOUD_FOLDER_ENDPOINT}" >> .env
           echo "PCLOUD_DOWNLOAD_ENDPOINT=${PCLOUD_DOWNLOAD_ENDPOINT}" >> .env
           echo "PRIVACY_POLICY_URL=${PRIVACY_POLICY_URL}" >> .env
-          echo "IOS_BACKEND_URL=https://dn-api.st.hanmaum.de" >> .env
-          echo "IOS_KEYCLOAK_URL=https://auth.hanmaum.de" >> .env
-          echo "IOS_KEYCLOAK_REALM=hanmaum-dn-st" >> .env
 
       - name: Build & upload to TestFlight
         working-directory: iosApp
@@ -283,7 +280,7 @@ jobs:
           bundler-cache: true
           working-directory: iosApp
 
-      - name: Write .env (buildkonfig fields + iOS prod URLs)
+      - name: Write .env (buildkonfig fields)
         env:
           GOOGLE_CALENDAR_ID: ${{ secrets.GOOGLE_CALENDAR_ID }}
           GOOGLE_CALENDAR_API_KEY: ${{ secrets.GOOGLE_CALENDAR_API_KEY }}
@@ -296,9 +293,6 @@ jobs:
           echo "PCLOUD_FOLDER_ENDPOINT=${PCLOUD_FOLDER_ENDPOINT}" >> .env
           echo "PCLOUD_DOWNLOAD_ENDPOINT=${PCLOUD_DOWNLOAD_ENDPOINT}" >> .env
           echo "PRIVACY_POLICY_URL=${PRIVACY_POLICY_URL}" >> .env
-          echo "IOS_BACKEND_URL=https://dn-api.prod.hanmaum.de" >> .env
-          echo "IOS_KEYCLOAK_URL=https://auth.hanmaum.de" >> .env
-          echo "IOS_KEYCLOAK_REALM=hanmaum-dn-prod" >> .env
 
       - name: Build & upload to App Store Connect
         working-directory: iosApp
