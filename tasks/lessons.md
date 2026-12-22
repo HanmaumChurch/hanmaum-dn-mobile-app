@@ -431,3 +431,7 @@ prüft auch den Zwischenstand.
 
 - **Mistake**: Ein Default-Getter mit Sprachabfrage verdeckte fehlende Übersetzungen und enthielt eine nicht auswählbare Sprache.
 - **Rule**: Neue Texte als Pflichtfeld in AppStrings deklarieren, in jeder unterstützten Sprache implementieren und im Vollständigkeitstest prüfen.
+
+### Lokale iOS-Overrides bei Umgebungsmatrizen erhalten
+- **Mistake**: Die ST-/PROD-Konfliktprüfung lief auch für implizites dev und blockierte mit vorhandener LAN-Konfiguration sämtliche Gradle-Aufrufe, einschließlich Android.
+- **Rule**: Lokales dev behält seine `.env`-Overrides und Defaults. Nur explizites ST/PROD gegen die versionierte Matrix prüfen; dev mit LAN-Override und widersprüchliches ST/PROD als echte Gradle-Regressionstests abdecken.

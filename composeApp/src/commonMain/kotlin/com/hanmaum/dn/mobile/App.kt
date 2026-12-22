@@ -34,7 +34,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.hanmaum.dn.mobile.features.geofence.domain.GeofenceCoordinator
 import com.hanmaum.dn.mobile.core.security.BiometricVault
-import com.hanmaum.dn.mobile.core.security.InstallationGuard
 import com.hanmaum.dn.mobile.core.i18n.appStringsFor
 import com.hanmaum.dn.mobile.core.i18n.ProvideAppLanguage
 import com.hanmaum.dn.mobile.core.navigation.*
@@ -81,14 +80,9 @@ import org.koin.compose.koinInject
 @Composable
 internal fun App(notificationMotion: NotificationMotion? = null) {
     KoinContext {
-        // First thing, before any screen composes and before anything reads a
-        // token: a fresh installation must not inherit what the Keychain kept
-        // from the app it replaced (#225).
-        val installationGuard = koinInject<InstallationGuard>()
-        remember { installationGuard.enforce() }
-
         // The one place the notification dialog is asked from, once per installation and
         // outside language selection, login and navigation, so no screen asks again (#338).
+        // InstallationGuard.enforce() now runs in initKoin, before Compose exists (HDN-318).
         StartupNotificationPermission()
 
         val languageViewModel = koinViewModel<LanguageViewModel>()
