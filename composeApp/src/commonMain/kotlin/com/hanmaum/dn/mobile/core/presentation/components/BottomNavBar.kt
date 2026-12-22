@@ -1,9 +1,8 @@
 package com.hanmaum.dn.mobile.core.presentation.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
@@ -24,8 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +36,7 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.navigation.TopLevelDestination
+import com.hanmaum.dn.mobile.core.navigation.DockNavigationAlpha
 import com.hanmaum.dn.mobile.core.navigation.dockFade
 import com.hanmaum.dn.mobile.core.navigation.isMenuPage
 import com.hanmaum.dn.mobile.core.presentation.glass.GlassLevel
@@ -97,29 +95,18 @@ fun BottomNavBar(
     onDestinationSelected: (TopLevelDestination<*>) -> Unit,
     modifier: Modifier = Modifier,
     visible: Boolean = true,
-    onHidden: (() -> Unit)? = null,
+    onFadingOut: (() -> Unit)? = null,
 ) {
-    val visibility = remember { MutableTransitionState(visible) }
-    visibility.targetState = visible
-    if (!visible && visibility.isIdle && !visibility.currentState && onHidden != null) {
-        LaunchedEffect(Unit) { onHidden() }
+    val opacity = animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = dockFade,
+        label = "dockOpacity",
+    )
+    if (!visible && opacity.value <= DockNavigationAlpha && onFadingOut != null) {
+        LaunchedEffect(Unit) { onFadingOut() }
     }
-    AnimatedVisibility(
-        visibleState = visibility,
-        modifier = modifier,
-        enter = fadeIn(dockFade),
-        exit = fadeOut(dockFade),
-    ) {
-        DockContent(currentDestination, onDestinationSelected, enabled = visible)
-    }
-}
+    if (!visible && opacity.value == 0f) return
 
-@Composable
-private fun DockContent(
-    currentDestination: NavDestination?,
-    onDestinationSelected: (TopLevelDestination<*>) -> Unit,
-    enabled: Boolean,
-) {
     val strings = LocalStrings.current
     val c = DnTheme.colors
     val shape = DnDock.Shape
@@ -130,7 +117,8 @@ private fun DockContent(
     )
 
     Row(
-        modifier = Modifier
+        modifier = modifier
+            .graphicsLayer { alpha = opacity.value }
             .dockBounds()
             .heightIn(min = DnDock.Height)
             .dropShadow(shape, shadow)
@@ -154,7 +142,7 @@ private fun DockContent(
                 modifier = Modifier
                     .weight(1f)
                     .semantics { this.selected = selected }
-                    .dnPressable(enabled = enabled, shape = RoundedCornerShape(20.dp), onClick = { onDestinationSelected(dest) })
+                    .dnPressable(enabled = visible, shape = RoundedCornerShape(20.dp), onClick = { onDestinationSelected(dest) })
                     .padding(vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(5.dp),

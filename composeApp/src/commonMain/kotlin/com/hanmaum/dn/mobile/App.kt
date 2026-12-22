@@ -553,15 +553,15 @@ internal fun App(useAndroidMotion: Boolean = false) {
                 if (dockAllowed && (showBottomBar || editingProfile)) {
                     BottomNavBar(
                         visible = showBottomBar && editRequest == null,
-                        // Let the fade finish before the first composition of the form can block a frame.
-                        onHidden = editRequest?.let { profile ->
+                        // Start the slide during the fade, keeping the first frames clear of form setup.
+                        onFadingOut = editRequest?.let { profile ->
                             {
                                 if (navController.currentBackStackEntry == profile) {
                                     navController.navigate(ProfileEditRoute) { launchSingleTop = true }
                                 }
                             }
                         },
-                        currentDestination = currentDestination,
+                        currentDestination = if (editingProfile) navController.previousBackStackEntry?.destination else currentDestination,
                         onDestinationSelected = { dest ->
                             when {
                                 currentDestination?.hasRoute(dest.routeClass) == true -> Unit
