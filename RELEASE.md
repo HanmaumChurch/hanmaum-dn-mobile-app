@@ -179,6 +179,22 @@ submit to the App Store (CLAUDE.md prod-lane invariant). When you mean to ship:
 environment approval). The build derives its marketing version from the latest
 `v*` tag via `git describe`.
 
+The lane uploads the build; submitting it for review stays a manual step in App
+Store Connect.
+
+## Which iOS target builds what
+
+The two iOS targets are started separately and never trigger each other.
+
+| Target | fastlane lane | Scheme / configuration | Environment |
+|---|---|---|---|
+| `ios-testflight` | `beta` | `iosApp-ST` / `Release-ST` | `st` |
+| `ios-appstore` | `release` | `iosApp-PROD` / `Release-PROD` | `prod` |
+
+URLs and realm come from `config/environments.properties`. Between build and
+upload, `scripts/verify-ios-ipa.py` reads them back out of the IPA; a missing or
+foreign value stops the lane before anything is uploaded.
+
 ## Troubleshooting
 
 Every row below actually happened in this repo.
@@ -190,6 +206,7 @@ Every row below actually happened in this repo.
 | Prod draft keeps reappearing with a version below what shipped | `include-pre-releases` was false, so the base ignored every `-st` release | Already fixed; if it returns, check that key in `release-drafter-prod.yml` |
 | `version-sync` fails: *GitHub Actions is not permitted to create or approve pull requests* | Repo setting is off | **Settings → Actions → General → Workflow permissions** → enable "Allow GitHub Actions to create and approve pull requests" |
 | `version-sync` is green but nothing changed | Its no-downgrade guard skipped the run — the tag's version is not above the current `versionName` | Expected; only a real bump opens a PR |
+| iOS build stops with *Choose iosApp-ST or iosApp-PROD* | The plain `Release` configuration was built; it has no environment | Build through the lanes, or pick `iosApp-ST` / `iosApp-PROD` in Xcode |
 | An entry sits above `## 🚀 Features` with no category | Its PR has no label in any category | Label the PR and re-run the drafter (`Actions → Release Drafter → Run workflow`) |
 
 ## Files
@@ -201,6 +218,9 @@ Every row below actually happened in this repo.
 - `.github/release-drafter-st.yml` / `-prod.yml` — per-track config.
 - `.github/workflows/distribute.yml` — every lane is a manual
   `workflow_dispatch`; no push and no tag starts a build.
+- `iosApp/fastlane/Fastfile` — the `beta` and `release` lanes behind the two iOS
+  targets.
+- `scripts/verify-ios-ipa.py` — checks the environment inside an IPA.
 
 ## Caveats / things to watch
 

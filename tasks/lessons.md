@@ -431,3 +431,11 @@ prüft auch den Zwischenstand.
 
 - **Mistake**: Ein Default-Getter mit Sprachabfrage verdeckte fehlende Übersetzungen und enthielt eine nicht auswählbare Sprache.
 - **Rule**: Neue Texte als Pflichtfeld in AppStrings deklarieren, in jeder unterstützten Sprache implementieren und im Vollständigkeitstest prüfen.
+
+### Lokale iOS-Overrides bei Umgebungsmatrizen erhalten
+- **Mistake**: Die ST-/PROD-Konfliktprüfung lief auch für implizites dev und blockierte mit vorhandener LAN-Konfiguration sämtliche Gradle-Aufrufe, einschließlich Android.
+- **Rule**: Lokales dev behält seine `.env`-Overrides und Defaults. Nur explizites ST/PROD gegen die versionierte Matrix prüfen; dev mit LAN-Override und widersprüchliches ST/PROD als echte Gradle-Regressionstests abdecken.
+
+### Xcode-Schemes und Distributions-Lanes gemeinsam ändern
+- **Mistake**: PR #320 ersetzte die Configuration `Release` durch ST/PROD, die fastlane-Lanes bauten aber weiter `iosApp` / `Release`. `ios-testflight` und `ios-appstore` waren damit nach dem Merge blockiert; der PR-Check bemerkte es nicht.
+- **Rule**: Wer Schemes, Configurations oder die Umgebungsmatrix ändert, passt Lanes und `distribute.yml` im selben PR an. `tests/test_ios_distribution.py` prüft die Zuordnung ohne Signierung oder Upload.

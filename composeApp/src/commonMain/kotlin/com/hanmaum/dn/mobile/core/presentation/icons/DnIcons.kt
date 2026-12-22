@@ -89,6 +89,14 @@ object DnIcons {
         )
     }
 
+    val Info: ImageVector by lazy {
+        stroked(
+            "Info",
+            "M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2 Z",
+            "M12 7.5 V7.6 M12 11 V16.5",
+        )
+    }
+
     val News: ImageVector by lazy {
         stroked(
             "News",

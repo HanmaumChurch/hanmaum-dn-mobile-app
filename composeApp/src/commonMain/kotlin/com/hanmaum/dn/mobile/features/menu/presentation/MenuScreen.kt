@@ -22,7 +22,6 @@ import com.hanmaum.dn.mobile.core.presentation.components.*
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import com.hanmaum.dn.mobile.core.presentation.theme.*
 import hanmaumdnapp.composeapp.generated.resources.Res
-import hanmaumdnapp.composeapp.generated.resources.home_ministry
 import hanmaumdnapp.composeapp.generated.resources.menu_heart
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -46,7 +45,7 @@ internal fun menuGroups(s: AppStrings) = listOf(
     MenuGroup(s.menuCommunity, listOf(
         MenuItem(s.navNews, AnnouncementListRoute, DnIcons.News),
         MenuItem(s.navCalendar, CalendarRoute, DnIcons.Calendar),
-        MenuItem(s.ministryAbout, AboutRoute, artwork = Res.drawable.home_ministry),
+        MenuItem(s.ministryAbout, AboutRoute, TopLevelDestination.About.icon),
         MenuItem(s.serveTitle, ServeListRoute, DnIcons.Users),
     )),
     MenuGroup(s.menuMore, listOf(

@@ -3,6 +3,7 @@ package com.hanmaum.dn.mobile.features.menu.presentation
 import com.hanmaum.dn.mobile.core.i18n.EnStrings
 import com.hanmaum.dn.mobile.core.i18n.KoStrings
 import com.hanmaum.dn.mobile.core.navigation.*
+import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -12,6 +13,13 @@ class MenuTest {
     fun onlyProfileHubKeepsTheDockWhileEditingUsesDetailNavigation() {
         assertTrue(ProfileRoute::class in menuPageRoutes)
         assertTrue(ProfileEditRoute::class !in menuPageRoutes)
+    }
+
+    @Test
+    fun aboutUsesInformationIconInMenuAndDock() {
+        val about = menuGroups(KoStrings).flatMap { it.items }.single { it.route == AboutRoute }
+        assertEquals(DnIcons.Info, TopLevelDestination.About.icon)
+        assertEquals(DnIcons.Info, about.icon)
     }
 
     @Test

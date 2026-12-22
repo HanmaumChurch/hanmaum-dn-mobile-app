@@ -7,7 +7,7 @@ APP_IDENTIFIER = "com.hanmaum.dn.mobile.HanmaumDnApp".freeze
 platform :ios do
   desc "Build the app and upload it to TestFlight (staging beta)"
   lane :beta do
-    api_key = build_signed_app
+    api_key = build_signed_app(environment: "st")
     upload_to_testflight(
       api_key: api_key,
       skip_waiting_for_build_processing: true,
@@ -17,7 +17,7 @@ platform :ios do
 
   desc "Build the app and upload it to App Store Connect for production"
   lane :release do
-    api_key = build_signed_app
+    api_key = build_signed_app(environment: "prod")
 
     # Upload the production binary to App Store Connect so it can be attached to
     # an App Store version. The build is NOT auto-submitted for review:
@@ -39,7 +39,12 @@ platform :ios do
 
   # Shared signing + archive. Returns the App Store Connect API key object so the
   # caller (beta → TestFlight, release → App Store) can run its own upload step.
-  private_lane :build_signed_app do
+  # The environment picks the scheme; there is no default, so no lane can ship
+  # an ambiguous build.
+  private_lane :build_signed_app do |options|
+    environment = options.fetch(:environment)
+    channel = environment.upcase
+
     key_id = ENV.fetch("APP_STORE_CONNECT_API_KEY_ID")
     issuer_id = ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID")
 
@@ -93,10 +98,10 @@ platform :ios do
     xcargs = "CURRENT_PROJECT_VERSION=#{build_number}"
     xcargs += " MARKETING_VERSION=#{marketing_version}" unless marketing_version.to_s.empty?
 
-    build_app(
+    ipa_path = build_app(
       project: "iosApp.xcodeproj",
-      scheme: "iosApp",
-      configuration: "Release",
+      scheme: "iosApp-#{channel}",
+      configuration: "Release-#{channel}",
       export_method: "app-store",
       xcargs: xcargs,
       export_options: {
@@ -109,6 +114,10 @@ platform :ios do
       output_name: "HanmaumDnApp.ipa",
       clean: true
     )
+
+    # Look inside the exported IPA: a wrong backend, auth host or realm raises
+    # here, before either lane reaches its upload.
+    sh("python3", File.expand_path("../../scripts/verify-ios-ipa.py", __dir__), environment, ipa_path)
 
     api_key
   end

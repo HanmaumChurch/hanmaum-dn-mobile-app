@@ -91,3 +91,6 @@ designs/IMG_*
 # hook (`graphify hook install`), so it is a derived artifact, not shared
 # state — graph.json is multi-MB and would churn on every commit.
 graphify-out/
+
+# Python configuration-contract tests
+__pycache__/
