@@ -109,7 +109,7 @@ class GeofenceCoordinator(
 
     /** The member is at church. May be reported more than once per visit. */
     suspend fun onEntered() = reminderMutex.withLock {
-        if (isMonitoringAllowed()) remind()
+        if (isMonitoringAllowed()) remind() else cancelScheduled(clock.now())
     }
 
     suspend fun onExited() = reminderMutex.withLock { cancelScheduled(clock.now()) }
@@ -119,15 +119,23 @@ class GeofenceCoordinator(
      * changed since it was scheduled, so it is decided again instead of just shown.
      */
     suspend fun onReminderDue(definitionId: String) = reminderMutex.withLock {
-        val reminders = store.reminders
-        // Cancelled in the meantime: the member left or turned location sharing off.
-        if (!isMonitoringAllowed() || reminders.none { it.definitionId == definitionId }) return@withLock
-        store.reminders = reminders.filterNot { it.definitionId == definitionId }
+        val now = clock.now()
+        if (!isMonitoringAllowed()) {
+            cancelScheduled(now)
+            return@withLock
+        }
+        // Not pending any more: the member left, or was reminded on returning.
+        val due = store.reminders.find { it.definitionId == definitionId && it.isPending(now) } ?: return@withLock
+        store.reminders -= due
         remind()
     }
 
-    private fun isMonitoringAllowed() =
-        locationPreferences.isSharingEnabled() && store.monitoredLocation != null
+    /** Asks the OS each time: the permission can be revoked without the app ever being opened. */
+    private fun isMonitoringAllowed() = locationPreferences.isSharingEnabled() &&
+        store.monitoredLocation != null && geofenceManager.isLocationPermissionGranted()
+
+    private fun CheckInReminder.isPending(now: Instant) =
+        !isShown && (dueAt > now || !notificationService.showsScheduledRemindersItself)
 
     private suspend fun remind() {
         val definitions = fetchDefinitions() ?: store.definitions ?: return
@@ -151,21 +159,21 @@ class GeofenceCoordinator(
             open.filterNot { it.definitionId in checkedIn || attendancePreferences.isCheckedIn(it.definitionId, today) }
                 .forEach {
                     notificationService.showCheckInReminder(it.definitionId, text)
-                    reminders += CheckInReminder(it.definitionId, today, now)
+                    reminders += CheckInReminder(it.definitionId, today, now, isShown = true)
                 }
         }
         upcoming.forEach {
             val dueAt = local.date.atTime(it.start).toInstant(ChurchTimeZone)
             notificationService.scheduleCheckInReminder(it.definitionId, dueAt, text)
-            reminders += CheckInReminder(it.definitionId, today, dueAt)
+            reminders += CheckInReminder(it.definitionId, today, dueAt, isShown = false)
         }
         store.reminders = reminders
     }
 
     private fun cancelScheduled(now: Instant) {
-        val (scheduled, delivered) = store.reminders.partition { it.dueAt > now }
-        scheduled.forEach { notificationService.cancelCheckInReminder(it.definitionId) }
-        store.reminders = delivered
+        val (pending, shown) = store.reminders.partition { it.isPending(now) }
+        pending.forEach { notificationService.cancelCheckInReminder(it.definitionId) }
+        store.reminders = shown
     }
 
     private suspend fun fetchDefinitions(): List<AttendanceDefinition>? =

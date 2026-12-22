@@ -32,6 +32,8 @@ class AndroidNotificationService(
 
     init { createChannel() }
 
+    override val showsScheduledRemindersItself = false
+
     override fun showCheckInReminder(definitionId: String, text: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=

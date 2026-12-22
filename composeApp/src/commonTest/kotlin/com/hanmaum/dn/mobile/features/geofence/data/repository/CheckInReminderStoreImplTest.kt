@@ -17,7 +17,11 @@ class CheckInReminderStoreImplTest {
         val settings = MapSettings()
         val location = ChurchLocation(50.1, 8.5, 100.0)
         val definitions = listOf(AttendanceDefinition("a", "Service", "SUNDAY", "11:40:00", "13:40:00"))
-        val reminders = listOf(CheckInReminder("a", "2026-12-20", Instant.parse("2026-12-20T10:40:00Z")))
+        val dueAt = Instant.parse("2026-12-20T10:40:00Z")
+        val reminders = listOf(
+            CheckInReminder("a", "2026-12-20", dueAt, isShown = true),
+            CheckInReminder("b", "2026-12-20", dueAt, isShown = false),
+        )
         CheckInReminderStoreImpl(settings).let {
             it.monitoredLocation = location
             it.definitions = definitions

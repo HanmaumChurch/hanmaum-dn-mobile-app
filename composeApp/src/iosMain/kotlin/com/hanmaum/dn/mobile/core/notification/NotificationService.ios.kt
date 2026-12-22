@@ -15,6 +15,8 @@ class IosNotificationService : NotificationService {
 
     private val center = UNUserNotificationCenter.currentNotificationCenter()
 
+    override val showsScheduledRemindersItself = true
+
     override fun showCheckInReminder(definitionId: String, text: String) = add(definitionId, text, trigger = null)
 
     override fun scheduleCheckInReminder(definitionId: String, dueAt: Instant, text: String) {

@@ -57,6 +57,7 @@ private class FakeGeofenceManager : GeofenceManager {
 }
 
 private class FakeNotificationService : NotificationService {
+    override var showsScheduledRemindersItself = false
     val shown = mutableListOf<String>()
     val scheduled = mutableMapOf<String, Instant>()
     var lastText: String? = null
@@ -256,6 +257,32 @@ class GeofenceCoordinatorTest {
         assertEquals(at("12:10"), f.notifications.scheduled["main"])
     }
 
+    @Test
+    fun `leaving before a late alarm arrives discards it and returning reminds once`() = reminderTest { f, coordinator ->
+        coordinator.onEntered()
+        f.clock.time = at("11:41")
+        coordinator.onExited()
+        assertTrue(f.notifications.scheduled.isEmpty())
+        f.clock.time = at("11:45")
+        f.newCoordinator().onReminderDue("main")
+        assertTrue(f.notifications.shown.isEmpty())
+
+        f.clock.time = at("11:50")
+        coordinator.onEntered()
+        coordinator.onReminderDue("main")
+        assertEquals(listOf("main"), f.notifications.shown)
+    }
+
+    @Test
+    fun `an alarm that arrives after the reminder was shown is ignored`() = reminderTest { f, coordinator ->
+        coordinator.onEntered()
+        f.clock.time = at("11:42")
+        coordinator.onEntered()
+        assertEquals(listOf("main"), f.notifications.shown)
+        coordinator.onReminderDue("main")
+        assertEquals(listOf("main"), f.notifications.shown)
+    }
+
     // At most once
 
     @Test
@@ -275,6 +302,7 @@ class GeofenceCoordinatorTest {
 
     @Test
     fun `a reminder the system delivered on its own counts as well`() = reminderTest { f, coordinator ->
+        f.notifications.showsScheduledRemindersItself = true
         coordinator.onEntered()
         f.clock.time = at("11:50")
         coordinator.onExited()
@@ -332,5 +360,22 @@ class GeofenceCoordinatorTest {
         f.geofence.permissionGranted = false
         f.newCoordinator().initialize()
         assertTrue(f.notifications.scheduled.isEmpty())
+    }
+
+    @Test
+    fun `a permission revoked after planning is noticed without opening the app`() = reminderTest { f, coordinator ->
+        f.attendance.definitions = Result.success(
+            listOf(definition("main", "11:40", "13:40"), definition("later", "14:00", "15:00")),
+        )
+        coordinator.onEntered()
+        assertEquals(setOf("main", "later"), f.notifications.scheduled.keys)
+
+        f.geofence.permissionGranted = false
+        f.clock.time = at("11:45")
+        f.newCoordinator().onReminderDue("main")
+        f.newCoordinator().onEntered()
+        assertTrue(f.notifications.shown.isEmpty())
+        assertTrue(f.notifications.scheduled.isEmpty())
+        assertTrue(f.store.reminders.isEmpty())
     }
 }

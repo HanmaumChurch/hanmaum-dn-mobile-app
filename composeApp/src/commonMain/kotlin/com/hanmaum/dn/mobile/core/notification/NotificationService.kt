@@ -4,6 +4,13 @@ import kotlin.time.Instant
 
 /** Local check-in reminders. [definitionId] identifies the window; [text] is already localized. */
 interface NotificationService {
+    /**
+     * True when the OS shows a scheduled reminder without asking the app (iOS), so one
+     * that is due has been shown. False when it only wakes the app (Android): until
+     * then a due reminder is still pending, because the alarm may arrive minutes late.
+     */
+    val showsScheduledRemindersItself: Boolean
+
     fun showCheckInReminder(definitionId: String, text: String)
 
     /**

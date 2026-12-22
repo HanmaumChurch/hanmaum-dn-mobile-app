@@ -33,11 +33,11 @@ class CheckInReminderStoreImpl(private val settings: Settings) : CheckInReminder
 
     override var reminders: List<CheckInReminder>
         get() = read(KEY_REMINDERS, ListSerializer(StoredReminder.serializer())).orEmpty()
-            .map { CheckInReminder(it.definitionId, it.date, Instant.fromEpochMilliseconds(it.dueAtMillis)) }
+            .map { CheckInReminder(it.definitionId, it.date, Instant.fromEpochMilliseconds(it.dueAtMillis), it.isShown) }
         set(value) = write(
             KEY_REMINDERS,
             ListSerializer(StoredReminder.serializer()),
-            value.map { StoredReminder(it.definitionId, it.date, it.dueAt.toEpochMilliseconds()) },
+            value.map { StoredReminder(it.definitionId, it.date, it.dueAt.toEpochMilliseconds(), it.isShown) },
         )
 
     /** Unreadable data from another app version counts as absent. */
@@ -61,7 +61,12 @@ class CheckInReminderStoreImpl(private val settings: Settings) : CheckInReminder
     )
 
     @Serializable
-    private data class StoredReminder(val definitionId: String, val date: String, val dueAtMillis: Long)
+    private data class StoredReminder(
+        val definitionId: String,
+        val date: String,
+        val dueAtMillis: Long,
+        val isShown: Boolean,
+    )
 
     private companion object {
         const val KEY_LOCATION = "check_in_reminder_location"
