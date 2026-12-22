@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -14,6 +15,7 @@ import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
+import com.hanmaum.dn.mobile.core.navigation.ProfileRoute
 import com.hanmaum.dn.mobile.core.navigation.TopLevelDestination
 import com.hanmaum.dn.mobile.core.navigation.isMenuPage
 import com.hanmaum.dn.mobile.core.presentation.glass.GlassLevel
@@ -67,6 +70,31 @@ object DnDock {
             WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 }
 
+private fun Modifier.dockBounds() = this
+    .fillMaxWidth()
+    // The dock owns its own bottom spacing so it can sit above the
+    // system navigation bar rather than underneath it.
+    .navigationBarsPadding()
+    .padding(bottom = DnDock.Gap)
+    .padding(horizontal = 20.dp)
+
+private fun Modifier.dockGlow(lime: Color) = drawWithCache {
+    val glow = Brush.radialGradient(
+        listOf(lime.copy(alpha = 0.18f), Color.Transparent),
+        radius = size.width * 0.62f,
+    )
+    onDrawBehind {
+        scale(1f, size.height * 1.65f / size.width) {
+            drawCircle(glow, radius = size.width * 0.62f)
+        }
+    }
+}
+
+@Composable
+internal fun DockBackgroundGlow(modifier: Modifier = Modifier) {
+    Spacer(modifier.dockBounds().height(DnDock.Height).dockGlow(DnTheme.colors.lime))
+}
+
 /**
  * Floating dock: a rounded bar that hovers over the content rather than
  * sitting on a solid strip at the bottom. Content scrolls underneath it and
@@ -88,25 +116,10 @@ fun BottomNavBar(
 
     Row(
         modifier = modifier
-            .fillMaxWidth()
-            // The dock owns its own bottom spacing so it can sit above the
-            // system navigation bar rather than underneath it.
-            .navigationBarsPadding()
-            .padding(bottom = DnDock.Gap)
-            .padding(horizontal = 20.dp)
+            .dockBounds()
             .heightIn(min = DnDock.Height)
-            // The halo is drawn outside the pill without increasing its layout or hit area.
-            .drawWithCache {
-                val glow = Brush.radialGradient(
-                    listOf(c.lime.copy(alpha = 0.18f), Color.Transparent),
-                    radius = size.width * 0.62f,
-                )
-                onDrawBehind {
-                    scale(1f, size.height * 1.65f / size.width) {
-                        drawCircle(glow, radius = size.width * 0.62f)
-                    }
-                }
-            }
+            // Profile draws the halo below its scroll content so it cannot tint Logout.
+            .then(if (currentDestination?.hasRoute<ProfileRoute>() == true) Modifier else Modifier.dockGlow(c.lime))
             .clip(shape)
             .border(1.dp, Brush.verticalGradient(listOf(c.glassStroke, c.strokeStrong)), shape)
             .dnGlass(shape = shape, level = GlassLevel.Strong)
