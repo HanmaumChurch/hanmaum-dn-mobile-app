@@ -4,6 +4,7 @@ import com.hanmaum.dn.mobile.BuildKonfig
 import com.hanmaum.dn.mobile.core.domain.model.ApiErrorResponse
 import com.hanmaum.dn.mobile.core.domain.repository.TokenStorage
 import com.hanmaum.dn.mobile.core.security.MobileAuthConfig
+import com.hanmaum.dn.mobile.core.security.accessTokenScope
 import io.ktor.client.*
 import io.ktor.client.call.body
 import io.ktor.client.call.save
@@ -76,6 +77,19 @@ internal fun isBackendOrigin(url: URLBuilder, backend: Url): Boolean =
     )
 
 /**
+ * Whether the access token a request was sent with still belongs to the stored
+ * session. A rotated token of the same member and realm counts; another member,
+ * a cleared session, or a token without readable identity that is no longer the
+ * stored one does not.
+ */
+internal fun sameSession(sentAccess: String?, storedAccess: String?): Boolean {
+    if (sentAccess == null || storedAccess == null) return false
+    if (sentAccess == storedAccess) return true
+    val scope = accessTokenScope(sentAccess) ?: return false
+    return scope == accessTokenScope(storedAccess)
+}
+
+/**
  * Whether the Keycloak bearer may ride along on this request.
  *
  * Scoped by **origin**, not by path: the app also talks to googleapis.com and S3,
@@ -97,14 +111,16 @@ internal fun shouldSendBearer(url: URLBuilder, backend: Url): Boolean =
 /**
  * Whether a call may appear in the INFO log (method, URL, status).
  *
- * Only backend calls, never Keycloak, and never the profile-image endpoint.
- * Avatar images are fetched through this client from the storage host with
- * signed URLs, and header sanitising does not hide a URL query — so foreign
- * hosts are not logged at all.
+ * Only backend calls, never Keycloak, the profile-image endpoint or the
+ * device-token endpoints. Avatar images are fetched through this client from
+ * the storage host with signed URLs, and `me/device-tokens/{token}` carries the
+ * push token in the path. Header sanitising hides neither — so those are not
+ * logged at all, nor are foreign hosts.
  */
 internal fun shouldLogRequest(url: URLBuilder, backend: Url): Boolean =
     isBackendOrigin(url, backend) &&
-        !url.encodedPath.contains("openid-connect") && !url.encodedPath.contains("profile-image")
+        !url.encodedPath.contains("openid-connect") && !url.encodedPath.contains("profile-image") &&
+        !url.encodedPath.contains("device-tokens")
 
 
 /**
@@ -127,6 +143,7 @@ fun createHttpClient(
     tokenStorage: TokenStorage,
     engine: HttpClientEngine? = null,
     consentRequired: ConsentRequiredSignal = ConsentRequiredSignal(),
+    requestLogger: Logger = Logger.DEFAULT,
 ): HttpClient {
     val clientConfig: HttpClientConfig<*>.() -> Unit = {
         install(ContentNegotiation) {
@@ -138,7 +155,7 @@ fun createHttpClient(
 
         install(Logging) {
             level = LogLevel.INFO
-            logger = Logger.DEFAULT
+            logger = requestLogger
             sanitizeHeader { it == HttpHeaders.Authorization }
             filter { shouldLogRequest(it.url, Url(BuildKonfig.BACKEND_URL)) }
         }
@@ -166,8 +183,15 @@ fun createHttpClient(
 
                 refreshTokens {
                     if (!shouldSendBearer(response.request.url, Url(BuildKonfig.BACKEND_URL))) return@refreshTokens null
+                    val sentAccess = response.request.headers[HttpHeaders.Authorization]?.removePrefix("Bearer ")
+                    val access = tokenStorage.getAccessToken()
                     val refreshToken = tokenStorage.getRefreshToken()
                         ?: return@refreshTokens null
+                    // The request that got the 401 belongs to the session that sent it. If the
+                    // member logged out or another account signed in since, that 401 is not
+                    // ours to repair: refreshing would run — and retry the old request — as
+                    // the new account.
+                    if (!sameSession(sentAccess, access)) return@refreshTokens null
                     try {
                         val response = client.submitForm(
                             url = MobileAuthConfig.tokenEndpoint,
@@ -177,16 +201,19 @@ fun createHttpClient(
                                 append("refresh_token", refreshToken)
                             }
                         ) { markAsRefreshTokenRequest() }
-                        if (tokenStorage.getRefreshToken() != refreshToken) {
-                            // The session changed while the refresh was in flight: a
-                            // logout cleared it or a new login replaced it. A late
-                            // answer for the old token must not restore or overwrite it.
-                            null
-                        } else if (response.status == HttpStatusCode.OK) {
+                        if (response.status == HttpStatusCode.OK) {
+                            // Decode first, then swap: the check and both writes are one
+                            // step in storage, so a logout or login cannot slip between them.
                             val tokens = response.body<RefreshTokenResponse>()
-                            tokenStorage.saveAccessToken(tokens.accessToken)
-                            tokens.refreshToken?.let { tokenStorage.saveRefreshToken(it) }
-                            BearerTokens(tokens.accessToken, tokens.refreshToken ?: refreshToken)
+                            val applied = tokenStorage.replaceSessionIfUnchanged(
+                                expectedAccess = access,
+                                expectedRefresh = refreshToken,
+                                access = tokens.accessToken,
+                                refresh = tokens.refreshToken,
+                            )
+                            // Not applied: the session changed while the refresh was in flight.
+                            // A late answer must neither restore nor overwrite it.
+                            if (applied) BearerTokens(tokens.accessToken, tokens.refreshToken ?: refreshToken) else null
                         } else {
                             // Don't clear storage here — a transient refresh failure
                             // must not destroy tokens that were just saved by a

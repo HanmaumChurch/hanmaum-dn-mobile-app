@@ -439,3 +439,7 @@ prüft auch den Zwischenstand.
 ### Xcode-Schemes und Distributions-Lanes gemeinsam ändern
 - **Mistake**: PR #320 ersetzte die Configuration `Release` durch ST/PROD, die fastlane-Lanes bauten aber weiter `iosApp` / `Release`. `ios-testflight` und `ios-appstore` waren damit nach dem Merge blockiert; der PR-Check bemerkte es nicht.
 - **Rule**: Wer Schemes, Configurations oder die Umgebungsmatrix ändert, passt Lanes und `distribute.yml` im selben PR an. `tests/test_ios_distribution.py` prüft die Zuordnung ohne Signierung oder Upload.
+
+### Asynchrone Sitzungswechsel an Anfrage und Speicherung absichern (#407)
+- **Mistake**: Der Refresh-Handler prüfte die Sitzung erst beim Refresh, nicht an der ursprünglichen Anfrage; Vergleich, Dekodierung und zwei Schreibzugriffe waren getrennt. Ein spätes 401 der alten Sitzung refreshte mit dem Token der neuen Anmeldung, ein Logout zwischen Lesen und Schreiben ließ sich überschreiben.
+- **Rule**: Bei jeder asynchronen Antwort, die Sitzungszustand schreibt, beide Stellen schützen: die Sitzung der Originalanfrage (aus ihrem gesendeten Header) und das Speichern der Antwort. Antwort zuerst dekodieren, dann Token-Paar per Compare-and-Swap unter demselben Lock wie Login und Logout ersetzen. Regressionstest mit Sitzungswechsel mitten im Aufruf; Pfade mit Geräte-Token nie loggen.

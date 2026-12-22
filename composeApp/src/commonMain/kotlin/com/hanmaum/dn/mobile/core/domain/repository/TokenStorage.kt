@@ -15,4 +15,22 @@ interface TokenStorage {
     fun saveRefreshToken(token: String?)
     fun getRefreshToken(): String?
     fun clear()
+
+    /**
+     * Swaps in refreshed tokens only if the stored pair is still the one the
+     * refresh started from, as a single step with respect to login and logout.
+     * Returns false, and writes nothing, when the session changed meanwhile.
+     * The default is not atomic; implementations shared across threads override it.
+     */
+    fun replaceSessionIfUnchanged(
+        expectedAccess: String?,
+        expectedRefresh: String?,
+        access: String,
+        refresh: String?,
+    ): Boolean {
+        if (getAccessToken() != expectedAccess || getRefreshToken() != expectedRefresh) return false
+        saveAccessToken(access)
+        if (refresh != null) saveRefreshToken(refresh)
+        return true
+    }
 }

@@ -101,4 +101,12 @@ class RequestLoggingScopeTest {
             shouldLogRequest(absolute("https://auth.hanmaum-dn.de/realms/dn/protocol/openid-connect/token"), BACKEND),
         )
     }
+
+    @Test
+    fun deviceTokenPathsAreNeverLogged() {
+        assertFalse(shouldLogRequest(relative("/me/device-tokens/placeholder-device-token"), BACKEND))
+        assertFalse(
+            shouldLogRequest(absolute("https://api.hanmaum-dn.de/api/v1/me/device-tokens/placeholder-device-token"), BACKEND),
+        )
+    }
 }

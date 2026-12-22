@@ -47,8 +47,9 @@ truth; update that file first and this table after it.
 
 Public client: `hanmaum-mobile`. Redirect: `com.hanmaum.dn.mobile:/oauth2redirect`.
 Both are BuildKonfig fields (Android delegates to flavor-aware BuildConfig).
-iOS environment URLs/realm continue to come from the `.env` values written by the
-existing distribution workflows. No secrets are used by this public client.
+On iOS, `dnEnvironment` (`dev`, `st`, `prod`) in `composeApp/build.gradle.kts` picks the
+values: ST and PROD come from `config/environments.properties`, and a conflicting
+legacy `IOS_*` value in `.env` fails the build. Only `dev` still reads `.env`. No secrets are used by this public client.
 
 ## Rollout gate
 

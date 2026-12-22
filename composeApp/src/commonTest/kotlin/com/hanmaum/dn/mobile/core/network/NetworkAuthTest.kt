@@ -4,7 +4,10 @@ import com.hanmaum.dn.mobile.BuildKonfig
 import com.hanmaum.dn.mobile.core.domain.repository.TokenStorage
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.logging.Logger
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.request.patch
 import io.ktor.http.*
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.CompletableDeferred
@@ -15,7 +18,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.io.encoding.Base64
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private class SessionTokens : TokenStorage {
     var access: String? = "access"
@@ -226,6 +232,99 @@ class NetworkAuthTest {
         })
         assertEquals(HttpStatusCode.Unauthorized, client.get("${BuildKonfig.BACKEND_URL}/api/v1/me").status)
         assertEquals(0, foreignRequests)
+        client.close()
+    }
+
+    private fun jwt(subject: String, signature: String = "sig") =
+        "h.${Base64.UrlSafe.encode("""{"sub":"$subject","iss":"https://auth.example/realms/dn"}""".encodeToByteArray()).trimEnd('=')}.$signature"
+
+    @Test fun late401FromTheOldSessionNeverRefreshesOrRetriesWithTheNewLogin() = runTest {
+        val sessionA = jwt("user-a")
+        val sessionB = jwt("user-b")
+        val tokens = SessionTokens().apply { access = sessionA; refresh = "refresh-a" }
+        val release = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
+        val patches = mutableListOf<String?>()
+        var refreshes = 0
+        val client = createHttpClient(tokens, MockEngine { request ->
+            if (request.url.encodedPath.contains("openid-connect")) {
+                refreshes++
+                respond("""{"access_token":"x","refresh_token":"y"}""", HttpStatusCode.OK,
+                    headersOf(HttpHeaders.ContentType, "application/json"))
+            } else {
+                patches += request.headers[HttpHeaders.Authorization]
+                started.complete(Unit)
+                release.await()
+                respond("", HttpStatusCode.Unauthorized, headersOf(HttpHeaders.WWWAuthenticate, "Bearer"))
+            }
+        })
+        val call = async { client.patch("${BuildKonfig.BACKEND_URL}/api/v1/me").status }
+        started.await()
+        tokens.clear()
+        tokens.saveAccessToken(sessionB)
+        tokens.saveRefreshToken("refresh-b")
+        client.invalidateBearerCache()
+        release.complete(Unit)
+        assertEquals(HttpStatusCode.Unauthorized, call.await())
+        assertEquals(listOf<String?>("Bearer $sessionA"), patches)
+        assertEquals(0, refreshes)
+        assertEquals(sessionB, tokens.access)
+        assertEquals("refresh-b", tokens.refresh)
+        client.close()
+    }
+
+    @Test fun sessionChangeBetweenReadAndWriteNeverRestoresTheOldSessionAndNextRequestUsesTheNewBearer() = runTest {
+        val sessionB = jwt("user-b")
+        val tokens = SessionTokens()
+        val release = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
+        val bearers = mutableListOf<String?>()
+        val client = createHttpClient(tokens, MockEngine { request ->
+            if (request.url.encodedPath.contains("openid-connect")) {
+                started.complete(Unit)
+                release.await()
+                respond("""{"access_token":"late-access","refresh_token":"late-refresh"}""",
+                    HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+            } else {
+                bearers += request.headers[HttpHeaders.Authorization]
+                if (bearers.size == 1) respond("", HttpStatusCode.Unauthorized, headersOf(HttpHeaders.WWWAuthenticate, "Bearer"))
+                else respond("", HttpStatusCode.OK)
+            }
+        })
+        val call = async { client.get("${BuildKonfig.BACKEND_URL}/api/v1/me").status }
+        started.await()
+        tokens.clear()
+        tokens.saveAccessToken(sessionB)
+        tokens.saveRefreshToken("refresh-b")
+        client.invalidateBearerCache()
+        release.complete(Unit)
+        call.await()
+        assertEquals(sessionB, tokens.access)
+        assertEquals("refresh-b", tokens.refresh)
+        client.get("${BuildKonfig.BACKEND_URL}/api/v1/me")
+        assertEquals("Bearer $sessionB", bearers.last())
+        client.close()
+    }
+
+    @Test fun sameSessionComparesTheSubjectNotTheRotatingToken() {
+        val a1 = jwt("user-a", "one")
+        val a2 = jwt("user-a", "two")
+        assertTrue(sameSession(a1, a2))
+        assertFalse(sameSession(a1, jwt("user-b")))
+        assertTrue(sameSession("opaque", "opaque"))
+        assertFalse(sameSession("opaque", "other"))
+        assertFalse(sameSession(null, a1))
+        assertFalse(sameSession(a1, null))
+    }
+
+    @Test fun deviceTokenNeverReachesTheRequestLog() = runTest {
+        val lines = mutableListOf<String>()
+        val recorder = object : Logger { override fun log(message: String) { lines += message } }
+        val client = createHttpClient(SessionTokens(), MockEngine { respond("", HttpStatusCode.NoContent) }, requestLogger = recorder)
+        client.delete("me/device-tokens/placeholder-device-token")
+        client.get("me")
+        assertTrue(lines.isNotEmpty())
+        assertTrue(lines.none { it.contains("placeholder-device-token") })
         client.close()
     }
 }
