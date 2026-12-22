@@ -38,6 +38,7 @@ import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.navigation.TopLevelDestination
 import com.hanmaum.dn.mobile.core.navigation.DockNavigationAlpha
 import com.hanmaum.dn.mobile.core.navigation.dockFade
+import com.hanmaum.dn.mobile.core.navigation.isAboutPage
 import com.hanmaum.dn.mobile.core.navigation.isMenuPage
 import com.hanmaum.dn.mobile.core.presentation.glass.GlassLevel
 import com.hanmaum.dn.mobile.core.presentation.glass.dnGlass
@@ -130,7 +131,8 @@ fun BottomNavBar(
     ) {
         TopLevelDestination.all.forEach { dest ->
             val selected = currentDestination?.hasRoute(dest.routeClass) == true ||
-                (dest == TopLevelDestination.Menu && currentDestination?.isMenuPage() == true)
+                (dest == TopLevelDestination.Menu && currentDestination?.isMenuPage() == true) ||
+                (dest == TopLevelDestination.About && currentDestination?.isAboutPage() == true)
             val label = when (dest) {
                 is TopLevelDestination.Home -> strings.navHome
                 is TopLevelDestination.News -> strings.navNews

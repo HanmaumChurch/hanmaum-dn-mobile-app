@@ -355,6 +355,11 @@ interface AppStrings {
     val ministryListTitle: String
     val ministryListSubtitle: String
     val ministryListEmpty: String
+    // 소개
+    val aboutMinistriesBody: String
+    val aboutPastorsTitle: String
+    val aboutPastorsBody: String
+    val aboutComingSoon: String
     val newsFeatured: String
     val newsReadFull: String
     val newsDetails: String
@@ -391,10 +396,6 @@ interface AppStrings {
     val ministryRecruitingClosed: String
     val ministryHeartTitle: String
     val ministryApply: String
-    val participationNurtureHeadline: String
-    val participationMinistryHeadline: String
-    val participationNurtureCaption: String
-    val participationMinistryCaption: String
     /** Active members of a 사역, from MinistrySummaryDto.memberCount. */
     fun ministryMemberCount(count: Int): String
     /** Shown after the email when Keycloak has not verified it (MemberResponse.emailVerified). */
@@ -546,6 +547,13 @@ interface AppStrings {
     val nurtureUnavailable: String
     val nurtureUnavailableContact: String
     val nurtureEmpty: String
+    val nurtureFilterAll: String
+    /** The chosen filter matches no course. */
+    val nurtureFilterEmpty: String
+    /** End of an open registration on the list card. */
+    fun nurtureDeadlineOpen(end: String): String
+    /** End of a registration that is over. */
+    fun nurtureDeadlineClosed(end: String): String
     val nurturePeriod: String
     val nurtureTime: String
     val nurturePlace: String
@@ -661,8 +669,6 @@ interface AppStrings {
 
     // 단기 사역 (#327). Never "섬김의 기회".
     val serveTitle: String
-    val participationServeHeadline: String
-    val participationServeCaption: String
     val serveEmpty: String
     val serveEmptyBody: String
     /** 403 on 단기 사역, like [attendanceCheckInNotAllowed] for the check-in. */
@@ -697,6 +703,8 @@ interface AppStrings {
     val serveBackToList: String
     /** Signed up of capacity, e.g. "8/12명". */
     fun serveCount(count: Long, capacity: Int): String
+    /** The same count on a list card, set wider. */
+    fun serveCardCount(count: Long, capacity: Int): String
     /** [date] from [nurtureMonthDay], [weekday] an entry of [dayHeaders], [time] from [serveTimeOfDay]. */
     fun serveDateTime(date: String, weekday: String, time: String): String
 
@@ -1039,6 +1047,10 @@ object EnStrings : AppStrings {
     override val ministryListTitle = "Ministries"
     override val ministryListSubtitle = "Discover the ministries serving our church"
     override val ministryListEmpty = "No ministries yet"
+    override val aboutMinistriesBody = "Meet the teams\nyou can serve with."
+    override val aboutPastorsTitle = "Our pastors"
+    override val aboutPastorsBody = "Soon you can meet the pastors\nserving our church."
+    override val aboutComingSoon = "Coming soon"
     override val newsFeatured = "FEATURED"
     override val newsReadFull = "READ FULL STORY →"
     override val newsDetails = "DETAILS →"
@@ -1068,10 +1080,6 @@ object EnStrings : AppStrings {
     override val ministryRecruitingClosed = "Closed"
     override val ministryHeartTitle = "Our heart"
     override val ministryApply = "Apply"
-    override val participationNurtureHeadline = "Courses to grow together"
-    override val participationMinistryHeadline = "Places to serve together"
-    override val participationNurtureCaption = "Courses that take you one step further in the Word."
-    override val participationMinistryCaption = "Teams that share their gifts and build the church together."
     override fun ministryMemberCount(count: Int) = if (count == 1) "1 member" else "$count members"
     override val profileEmailUnverified = "Not verified"
     override val checkStatus = "Check Status"
@@ -1156,6 +1164,10 @@ object EnStrings : AppStrings {
     override val nurtureUnavailable = "Coming soon."
     override val nurtureUnavailableContact = "Please contact the person in charge."
     override val nurtureEmpty = "No courses are open for application right now."
+    override val nurtureFilterAll = "All"
+    override val nurtureFilterEmpty = "No courses here right now."
+    override fun nurtureDeadlineOpen(end: String) = "Until $end"
+    override fun nurtureDeadlineClosed(end: String) = "Closed $end"
     override val nurturePeriod = "Period"
     override val nurtureTime = "Time"
     override val nurturePlace = "Place"
@@ -1261,8 +1273,6 @@ object EnStrings : AppStrings {
     override val nurtureOptionBaptism = "Baptism"
     override val nurtureOptionUnbaptized = "Not baptized"
     override val serveTitle = "Short-term serving"
-    override val participationServeHeadline = "Where hands are needed"
-    override val participationServeCaption = "Nearest date first. Sign up for what you can do."
     override val serveEmpty = "No upcoming short-term serving"
     override val serveEmptyBody = "New opportunities will show up here."
     override val serveNotAllowed = "Not available"
@@ -1294,6 +1304,7 @@ object EnStrings : AppStrings {
     override val serveCountUnavailable = "Unavailable"
     override val serveBackToList = "Back to list"
     override fun serveCount(count: Long, capacity: Int) = "$count/$capacity"
+    override fun serveCardCount(count: Long, capacity: Int) = "$count / $capacity"
     override fun serveDateTime(date: String, weekday: String, time: String) = "$weekday, $date · $time"
     override fun serveTimeOfDay(isPm: Boolean, clock: String) = if (isPm) "$clock PM" else "$clock AM"
 }
@@ -1635,6 +1646,10 @@ object KoStrings : AppStrings {
     override val ministryListTitle = "사역"
     override val ministryListSubtitle = "교회의 다양한 사역을 만나보세요"
     override val ministryListEmpty = "등록된 사역이 없습니다"
+    override val aboutMinistriesBody = "청년들이 함께할 수 있는\n사역팀을 만나보세요."
+    override val aboutPastorsTitle = "목회자 소개"
+    override val aboutPastorsBody = "우리 교회를 섬기는 목회자들을\n곧 소개할게요."
+    override val aboutComingSoon = "Coming soon"
     override val newsFeatured = "주요 소식"
     override val newsReadFull = "전체 보기 →"
     override val newsDetails = "자세히 보기 →"
@@ -1664,10 +1679,6 @@ object KoStrings : AppStrings {
     override val ministryRecruitingClosed = "모집 마감"
     override val ministryHeartTitle = "우리의 마음"
     override val ministryApply = "신청하기"
-    override val participationNurtureHeadline = "함께 자랄 과정"
-    override val participationMinistryHeadline = "함께 섬길 자리"
-    override val participationNurtureCaption = "말씀 안에서 한 걸음 더 나아가는 과정들입니다."
-    override val participationMinistryCaption = "은사를 나누며 교회를 함께 세워가는 팀들입니다."
     override fun ministryMemberCount(count: Int) = "${count}명"
     override val profileEmailUnverified = "미인증"
     override val checkStatus = "승인 상태 확인"
@@ -1752,6 +1763,10 @@ object KoStrings : AppStrings {
     override val nurtureUnavailable = "준비중입니다."
     override val nurtureUnavailableContact = "담당자에게 문의 바랍니다."
     override val nurtureEmpty = "현재 신청할 수 있는 양육이 없습니다."
+    override val nurtureFilterAll = "전체"
+    override val nurtureFilterEmpty = "해당하는 과정이 없습니다."
+    override fun nurtureDeadlineOpen(end: String) = "${end}까지"
+    override fun nurtureDeadlineClosed(end: String) = "$end 마감"
     override val nurturePeriod = "기간"
     override val nurtureTime = "시간"
     override val nurturePlace = "장소"
@@ -1854,8 +1869,6 @@ object KoStrings : AppStrings {
     override val nurtureOptionBaptism = "세례"
     override val nurtureOptionUnbaptized = "미세례"
     override val serveTitle = "단기 사역"
-    override val participationServeHeadline = "일손이 필요한 곳"
-    override val participationServeCaption = "가까운 날짜 순이에요. 할 수 있는 일에 신청해 주세요."
     override val serveEmpty = "예정된 단기 사역이 없어요"
     override val serveEmptyBody = "새로운 일이 올라오면 여기에 보여요."
     override val serveNotAllowed = "이용할 수 없어요"
@@ -1887,6 +1900,7 @@ object KoStrings : AppStrings {
     override val serveCountUnavailable = "확인할 수 없어요"
     override val serveBackToList = "목록으로"
     override fun serveCount(count: Long, capacity: Int) = "$count/${capacity}명"
+    override fun serveCardCount(count: Long, capacity: Int) = "$count / ${capacity}명"
     override fun serveDateTime(date: String, weekday: String, time: String) = "$date ($weekday) $time"
     override fun serveTimeOfDay(isPm: Boolean, clock: String) = if (isPm) "오후 $clock" else "오전 $clock"
 }

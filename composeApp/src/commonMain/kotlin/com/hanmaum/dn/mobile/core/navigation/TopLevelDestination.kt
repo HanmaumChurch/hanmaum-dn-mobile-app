@@ -47,4 +47,9 @@ internal val menuPageRoutes: Set<KClass<*>> = setOf(
     FaithLifeRoute::class, MyApplicationsRoute::class, RsvpRoute::class, SettingsRoute::class,
 )
 
+/** Pages under 소개 keep the dock with 소개 active; the team detail is a page of its own. */
+internal val aboutPageRoutes: Set<KClass<*>> = setOf(MinistryListRoute::class)
+
+internal fun NavDestination.isAboutPage(): Boolean = aboutPageRoutes.any { hasRoute(it) }
+
 internal fun NavDestination.isMenuPage(): Boolean = menuPageRoutes.any { hasRoute(it) }

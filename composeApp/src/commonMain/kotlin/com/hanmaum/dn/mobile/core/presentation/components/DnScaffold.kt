@@ -147,6 +147,12 @@ object DnGlows {
     )
 
     @Composable
+    fun participation(): List<DnGlow> = listOf(
+        DnGlow(DnTheme.colors.lime, 0.75f, -0.1f, 1.1f, 0.10f),
+        DnGlow(DnTheme.colors.blue, -0.2f, 0.6f, 0.9f, 0.06f),
+    )
+
+    @Composable
     fun information(): List<DnGlow> = listOf(
         DnGlow(DnTheme.colors.blue, 0.7f, -0.1f, 1.1f, 0.10f),
         DnGlow(DnTheme.colors.lime, -0.2f, 0.7f, 0.9f, 0.06f),

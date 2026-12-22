@@ -4,6 +4,7 @@ import com.hanmaum.dn.mobile.core.i18n.EnStrings
 import com.hanmaum.dn.mobile.core.i18n.KoStrings
 import com.hanmaum.dn.mobile.features.serve.domain.model.ServeCategory
 import com.hanmaum.dn.mobile.features.serve.domain.model.ServeEligibility
+import com.hanmaum.dn.mobile.features.serve.domain.model.ServeOpportunity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -64,5 +65,26 @@ class ServeFormatTest {
     fun theCountReadsAsSignedUpOfCapacity() {
         assertEquals("8/12명", KoStrings.serveCount(8, 12))
         assertEquals("8/12", EnStrings.serveCount(8, 12))
+    }
+
+    @Test
+    fun daysFollowBerlinAndKeepTheServerOrder() {
+        fun at(id: String, start: String) = ServeOpportunity(
+            publicId = id, title = id, category = ServeCategory.OTHER, startsAt = Instant.parse(start),
+            location = "본당", capacity = 3, eligibility = ServeEligibility.OPEN_TO_ALL,
+            registrationCount = 0, registered = false,
+        )
+        // 23:30 UTC on Saturday is already Sunday in Berlin.
+        val days = ServeFormat.byDay(
+            listOf(
+                at("a", "2026-12-12T09:00:00Z"), at("b", "2026-12-12T10:30:00Z"), at("c", "2026-12-12T23:30:00Z"),
+            ),
+        )
+
+        assertEquals(listOf(listOf("a", "b"), listOf("c")), days.values.map { day -> day.map { it.publicId } })
+        assertEquals(listOf("12월 12일", "12월 13일"), days.keys.map { ServeFormat.day(KoStrings, it) })
+        assertEquals(listOf("토요일", "일요일"), days.keys.map { ServeFormat.weekday(KoStrings, it) })
+        assertEquals("오전 10:00", ServeFormat.time(KoStrings, Instant.parse("2026-12-12T09:00:00Z")))
+        assertEquals("8 / 12명", KoStrings.serveCardCount(8, 12))
     }
 }

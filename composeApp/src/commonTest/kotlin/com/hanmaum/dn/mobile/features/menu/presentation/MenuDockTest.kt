@@ -28,4 +28,10 @@ class MenuDockTest {
         assertEquals(NotificationsRoute, inbox.route)
         assertTrue(NotificationsRoute::class in menuPageRoutes)
     }
+
+    @Test
+    fun theTeamListBelongsToAboutNotToMenu() {
+        assertTrue(MinistryListRoute::class in aboutPageRoutes)
+        assertTrue(aboutPageRoutes.none { it in menuPageRoutes })
+    }
 }

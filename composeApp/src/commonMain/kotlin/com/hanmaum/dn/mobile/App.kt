@@ -141,7 +141,8 @@ internal fun App(useAndroidMotion: Boolean = false) {
 
             val isTopLevel = TopLevelDestination.all.any { currentDestination?.hasRoute(it.routeClass) == true }
             val dockAllowed = consentState.phase == ConsentPhase.READY && consentViewModel.hasCurrentSession()
-            val showBottomBar = isTopLevel || currentDestination?.isMenuPage() == true
+            val showBottomBar = isTopLevel || currentDestination?.isMenuPage() == true ||
+                currentDestination?.isAboutPage() == true
             var editRequest by remember { mutableStateOf<NavBackStackEntry?>(null) }
             val editingProfile = currentDestination?.hasRoute(ProfileEditRoute::class) == true
 
@@ -297,10 +298,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
                     }
 
                     consentProtectedComposable<AboutRoute>(consentViewModel, onConsentSignedOut) {
-                        AboutScreen(
-                            onBack = { navController.popBackStack() },
-                            onMinistries = { navController.navigate(MinistryListRoute) },
-                        )
+                        AboutScreen(onMinistries = { navController.navigate(MinistryListRoute) })
                     }
 
                     consentProtectedComposable<MinistryListRoute>(consentViewModel, onConsentSignedOut) {

@@ -153,12 +153,13 @@ fun DnSegmented(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     counts: List<String?> = emptyList(),
+    track: Color = DnTheme.colors.surface2,
 ) {
     val c = DnTheme.colors
     Row(
         modifier
             .clip(RoundedCornerShape(24.dp))
-            .background(c.surface2, RoundedCornerShape(24.dp))
+            .background(track, RoundedCornerShape(24.dp))
             .border(1.dp, c.strokeSubtle, RoundedCornerShape(24.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),

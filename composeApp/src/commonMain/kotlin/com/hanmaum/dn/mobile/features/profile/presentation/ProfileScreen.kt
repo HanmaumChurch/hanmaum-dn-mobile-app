@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnTextField
+import com.hanmaum.dn.mobile.core.presentation.components.rememberPhotoFade
 import com.hanmaum.dn.mobile.features.login.domain.model.Countries
 import com.hanmaum.dn.mobile.features.login.presentation.FieldError
 import com.hanmaum.dn.mobile.features.login.presentation.messageFor
@@ -63,7 +64,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.PaddingValues
@@ -428,15 +428,7 @@ private fun ProfileActionCard(
     onClick: () -> Unit,
 ) {
     val c = DnTheme.colors
-    val fade = remember(c.surface) {
-        Brush.horizontalGradient(
-            0f to c.surface.copy(alpha = .99f),
-            .33f to c.surface.copy(alpha = .94f),
-            .56f to c.surface.copy(alpha = .83f),
-            .78f to c.surface.copy(alpha = .16f),
-            1f to c.surface.copy(alpha = .04f),
-        )
-    }
+    val fade = rememberPhotoFade()
     Box(
         Modifier.fillMaxWidth()
             .heightIn(min = minHeight)

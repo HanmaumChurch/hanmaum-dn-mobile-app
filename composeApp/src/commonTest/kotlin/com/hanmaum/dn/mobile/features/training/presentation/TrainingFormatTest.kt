@@ -92,4 +92,19 @@ class TrainingFormatTest {
             TrainingFormat.appliedOn(KoStrings, Instant.parse("2026-09-14T22:30:00Z"), berlin),
         )
     }
+
+    @Test
+    fun theCardDeadlineFollowsTheRegistrationState() {
+        val now = Instant.parse("2026-12-10T12:00:00Z")
+        fun text(start: String?, end: String?, open: Boolean, always: Boolean = false) =
+            TrainingFormat.deadline(KoStrings, window(start, end, always), open, now, berlin)
+
+        assertEquals("12월 15일까지", text(null, "2026-12-15T23:59:59+01:00", open = true))
+        assertEquals("11월 30일 마감", text(null, "2026-11-30T23:59:59+01:00", open = false))
+        assertEquals("상시 접수", text(null, "2099-03-12T23:59:59+01:00", open = true, always = true))
+        // Not open yet, and closed only for this member.
+        assertEquals("신청 1월 5일 ~", text("2027-01-05T00:00:00+01:00", "2027-01-20T00:00:00+01:00", open = false))
+        assertEquals("12월 15일까지", text(null, "2026-12-15T23:59:59+01:00", open = false))
+        assertNull(text(null, null, open = true))
+    }
 }
