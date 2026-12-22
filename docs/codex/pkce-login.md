@@ -28,7 +28,9 @@ The approved UX is the [PKCE login board in DN App](https://www.figma.com/design
   No realm-wide/end-session request is made: that would revoke the retained session.
 - Auth code exchange and refresh share `MobileAuthConfig`. All calls use the shared
   network client. Only the backend can trigger bearer re-authorization; every outgoing
-  send also strips bearer headers from foreign hosts, including challenge retries.
+  send also strips bearer headers from every other origin (scheme, host and port must
+  all match the backend), including challenge retries. A refresh answer that arrives
+  after a logout or a new login is discarded instead of restoring the old session.
   Authorization endpoints are excluded from HTTP logs; bearer headers are redacted.
 
 ## Environment matrix
@@ -37,8 +39,11 @@ The approved UX is the [PKCE login board in DN App](https://www.figma.com/design
 |---|---|---|---|
 | Android dev | `http://10.0.2.2:8080` | `hanmaum` | `http://10.0.2.2:8091` |
 | iOS local defaults | `http://localhost:8080` | `hanmaum` | `http://localhost:8091` |
-| Android ST / iOS TestFlight | `https://api.staging.graceops.de` | `hanmaum-dn-st` | `https://auth.graceops.de` |
-| Android prod / iOS App Store | `https://api.graceops.de` | `hanmaum-dn-prod` | `https://auth.graceops.de` |
+| Android ST / iOS TestFlight | `https://dn-api.st.hanmaum.de` | `hanmaum-dn-st` | `https://auth.hanmaum.de` |
+| Android prod / iOS App Store | `https://dn-api.prod.hanmaum.de` | `hanmaum-dn-prod` | `https://auth.hanmaum.de` |
+
+The ST and prod rows mirror `config/environments.properties`, which is the source of
+truth; update that file first and this table after it.
 
 Public client: `hanmaum-mobile`. Redirect: `com.hanmaum.dn.mobile:/oauth2redirect`.
 Both are BuildKonfig fields (Android delegates to flavor-aware BuildConfig).
