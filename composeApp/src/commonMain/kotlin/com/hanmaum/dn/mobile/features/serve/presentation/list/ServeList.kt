@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,6 +37,7 @@ import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.PhotoCardLayout
 import com.hanmaum.dn.mobile.core.presentation.theme.ServeCardLayout
+import com.hanmaum.dn.mobile.core.presentation.theme.fullLine
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
 import com.hanmaum.dn.mobile.features.serve.domain.model.ServeOpportunity
 import com.hanmaum.dn.mobile.features.serve.presentation.ServeFormat
@@ -109,11 +111,11 @@ private fun DayHeading(date: LocalDate, modifier: Modifier = Modifier) {
     ) {
         Text(
             ServeFormat.day(strings, date), Modifier.alignByBaseline(),
-            style = DnTheme.typography.titleLg, color = c.textPrimary,
+            style = DnTheme.typography.titleLg.fullLine(), color = c.textPrimary,
         )
         Text(
             ServeFormat.weekday(strings, date), Modifier.alignByBaseline(),
-            style = DnTheme.typography.bodyStrong, color = c.textSecondary,
+            style = DnTheme.typography.bodyStrong.fullLine(), color = c.textSecondary,
         )
     }
 }
@@ -141,11 +143,11 @@ private fun ServeCard(opportunity: ServeOpportunity, onClick: () -> Unit) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = ServeCardLayout.badgeRow),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 ServeFormat.time(strings, opportunity.startsAt),
-                style = DnTheme.typography.captionStrong,
+                Modifier.padding(top = ServeCardLayout.timeTop),
+                style = DnTheme.typography.captionStrong.fullLine(),
                 color = c.blue,
             )
             when {
@@ -161,10 +163,10 @@ private fun ServeCard(opportunity: ServeOpportunity, onClick: () -> Unit) {
             Text(
                 opportunity.title,
                 Modifier.weight(1f),
-                style = DnTheme.typography.headline,
+                style = DnTheme.typography.headline.fullLine(),
                 color = c.textPrimary,
             )
-            Icon(DnIcons.ChevronRight, null, Modifier.size(ServeCardLayout.chevron), tint = c.textSecondary)
+            Icon(DnIcons.ChevronRight, null, Modifier.offset(y = ServeCardLayout.chevronDrop).size(ServeCardLayout.chevron), tint = c.textSecondary)
         }
         Spacer(Modifier.height(ServeCardLayout.metaGap))
         Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
@@ -186,7 +188,7 @@ private fun ServeMeta(icon: ImageVector, text: String, modifier: Modifier = Modi
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ServeCardLayout.iconGap),
     ) {
-        Icon(icon, null, Modifier.size(ServeCardLayout.icon), tint = c.textSecondary)
-        Text(text, style = DnTheme.typography.caption, color = c.textSecondary)
+        Icon(icon, null, Modifier.offset(y = ServeCardLayout.iconDrop).size(ServeCardLayout.icon), tint = c.textSecondary)
+        Text(text, style = DnTheme.typography.caption.fullLine(), color = c.textSecondary)
     }
 }

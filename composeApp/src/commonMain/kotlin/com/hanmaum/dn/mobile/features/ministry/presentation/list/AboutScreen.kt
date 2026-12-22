@@ -22,9 +22,11 @@ import com.hanmaum.dn.mobile.core.presentation.components.DnPhotoCard
 import com.hanmaum.dn.mobile.core.presentation.components.DnStatusPill
 import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
 import com.hanmaum.dn.mobile.core.presentation.theme.DnDarkColors
+import com.hanmaum.dn.mobile.core.presentation.theme.DnLightColors
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.LocalDnColors
 import com.hanmaum.dn.mobile.core.presentation.theme.PhotoCardLayout
+import com.hanmaum.dn.mobile.core.presentation.theme.fullLine
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
 import com.hanmaum.dn.mobile.features.ministry.domain.model.Ministry
 import hanmaumdnapp.composeapp.generated.resources.Res
@@ -52,6 +54,8 @@ internal fun AboutScreen(onMinistries: () -> Unit) {
                         minHeight = PhotoCardLayout.height,
                         onClick = onMinistries,
                         photo = Res.drawable.about_ministries,
+                        titleGap = PhotoCardLayout.entryGap,
+                        bottom = PhotoCardLayout.entryBottom,
                     )
                 }
             }
@@ -65,8 +69,7 @@ internal fun AboutScreen(onMinistries: () -> Unit) {
                         photo = Res.drawable.about_pastors,
                         muted = true,
                     ) {
-                        val c = DnTheme.colors
-                        DnStatusPill(s.aboutComingSoon, c.inverse, c.textInverse)
+                        DnStatusPill(s.aboutComingSoon, DnLightColors.surface, DnLightColors.textPrimary)
                     }
                 }
             }
@@ -99,12 +102,12 @@ internal fun MinistryListContent(
             } else LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = PhotoCardLayout.inset, top = AppSpacing.sm,
+                    start = PhotoCardLayout.inset, top = PhotoCardLayout.teamListTop,
                     end = PhotoCardLayout.inset, bottom = DnDock.contentInset(),
                 ),
                 verticalArrangement = Arrangement.spacedBy(PhotoCardLayout.teamGap),
             ) {
-                item { Text(s.ministryListSubtitle, style = DnTheme.typography.body, color = c.textPrimary) }
+                item { Text(s.ministryListSubtitle, style = DnTheme.typography.body.fullLine(), color = c.textPrimary) }
                 items(state.ministries, key = { it.publicId }) { ministry ->
                     DarkPhotoCards { MinistryCard(ministry, onClick = { onOpen(ministry.publicId) }) }
                 }
@@ -124,12 +127,13 @@ private fun MinistryCard(ministry: Ministry, onClick: () -> Unit) {
         onClick = onClick,
         photo = ministryPhoto(ministry.name),
         imageUrl = ministry.imageUrl?.takeIf { it.isNotBlank() },
-        titleGap = AppSpacing.sm,
+        titleGap = PhotoCardLayout.teamCopyGap,
+        top = PhotoCardLayout.teamTop,
         bottom = PhotoCardLayout.teamBottom,
     ) {
         Text(
-            "$leader  ·  ${s.ministryMemberCount(ministry.memberCount)}",
-            style = DnTheme.typography.captionStrong,
+            "$leader   ·   ${s.ministryMemberCount(ministry.memberCount)}",
+            style = DnTheme.typography.captionStrong.fullLine(),
             color = DnTheme.colors.textPrimary,
         )
     }

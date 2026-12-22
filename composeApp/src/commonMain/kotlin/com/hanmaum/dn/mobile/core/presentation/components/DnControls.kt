@@ -154,6 +154,9 @@ fun DnSegmented(
     modifier: Modifier = Modifier,
     counts: List<String?> = emptyList(),
     track: Color = DnTheme.colors.surface2,
+    /** Relative tab widths; equal when empty. */
+    weights: List<Float> = emptyList(),
+    tabPadding: Dp = 11.dp,
 ) {
     val c = DnTheme.colors
     Row(
@@ -168,10 +171,10 @@ fun DnSegmented(
             val on = i == selectedIndex
             Row(
                 Modifier
-                    .weight(1f)
+                    .weight(weights.getOrElse(i) { 1f })
                     .dnPressable(shape = RoundedCornerShape(20.dp), onClick = { onSelect(i) })
                     .background(if (on) c.inverse else Color.Transparent, RoundedCornerShape(20.dp))
-                    .padding(vertical = 11.dp),
+                    .padding(vertical = tabPadding),
                 horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

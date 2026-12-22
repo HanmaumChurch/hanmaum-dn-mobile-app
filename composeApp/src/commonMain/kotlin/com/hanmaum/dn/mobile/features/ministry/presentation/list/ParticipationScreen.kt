@@ -24,8 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
-import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnDock
+import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlow
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
@@ -38,6 +38,7 @@ import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.PhotoCardLayout
+import com.hanmaum.dn.mobile.core.presentation.theme.fullLine
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
 import com.hanmaum.dn.mobile.features.serve.presentation.list.ServeList
 import com.hanmaum.dn.mobile.features.serve.presentation.list.ServeListViewModel
@@ -134,8 +135,10 @@ internal fun NurtureList(
                         },
                         selectedIndex = filter.ordinal,
                         onSelect = { filter = TrainingFilter.entries[it] },
-                        modifier = Modifier.fillMaxWidth().padding(bottom = AppSpacing.xs),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = PhotoCardLayout.filterGap),
                         track = DnTheme.colors.surface,
+                        weights = PhotoCardLayout.filterWeights,
+                        tabPadding = PhotoCardLayout.filterTabPadding,
                     )
                 }
                 if (shown.isEmpty()) {
@@ -172,7 +175,7 @@ private fun NurtureCard(training: Training, onClick: () -> Unit) {
             if (open) DnStatusPill(strings.nurtureOpen, c.limeDim, c.limeInk)
             else DnStatusPill(strings.nurtureClosed, c.surface2, c.textSecondary)
             TrainingFormat.deadline(strings, training.window, open)?.let {
-                Text(it, style = DnTheme.typography.captionStrong, color = c.textSecondary)
+                Text(it, style = DnTheme.typography.captionStrong.fullLine(), color = c.textSecondary)
             }
         }
     }

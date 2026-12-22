@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
@@ -30,6 +31,7 @@ import com.hanmaum.dn.mobile.core.presentation.theme.DnPillShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.PhotoCardLayout
 import com.hanmaum.dn.mobile.core.presentation.theme.ProfileLayout
+import com.hanmaum.dn.mobile.core.presentation.theme.fullLine
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -73,6 +75,7 @@ internal fun DnPhotoCard(
     /** Colour of the description and the arrow. */
     ink: Color = DnTheme.colors.textPrimary,
     titleGap: Dp = PhotoCardLayout.copyGap,
+    top: Dp = PhotoCardLayout.top,
     bottom: Dp = PhotoCardLayout.bottom,
     footer: (@Composable () -> Unit)? = null,
 ) {
@@ -99,26 +102,48 @@ internal fun DnPhotoCard(
         Column(
             Modifier.fillMaxWidth(PhotoCardLayout.COPY_FRACTION)
                 .heightIn(min = minHeight)
-                .padding(start = PhotoCardLayout.inset, top = PhotoCardLayout.top, bottom = bottom),
-            verticalArrangement = if (footer == null) Arrangement.Center else Arrangement.SpaceBetween,
+                .padding(start = PhotoCardLayout.inset, top = top, bottom = bottom),
+            verticalArrangement = if (footer == null) {
+                Arrangement.spacedBy(titleGap, Alignment.CenterVertically)
+            } else {
+                FooterArrangement(titleGap)
+            },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(titleGap)) {
-                Text(title, style = DnTheme.typography.title, color = c.textPrimary)
-                description?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = DnTheme.typography.body, color = ink)
-                }
+            Text(title, style = DnTheme.typography.title.fullLine(), color = c.textPrimary)
+            description?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = DnTheme.typography.body.fullLine(), color = ink)
             }
-            footer?.let { Box(Modifier.padding(top = PhotoCardLayout.footerGap)) { it() } }
+            footer?.let { Box { it() } }
         }
         if (onClick != null) {
             Box(
-                Modifier.align(Alignment.CenterEnd).padding(end = PhotoCardLayout.listGap)
+                Modifier.align(Alignment.CenterEnd).padding(end = PhotoCardLayout.arrowEnd)
                     .size(ProfileLayout.arrowCircle)
-                    .background(c.surface.copy(alpha = .9f), DnPillShape),
+                    .background(c.surface.copy(alpha = .88f), DnPillShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(DnIcons.ChevronRight, null, Modifier.size(ProfileLayout.arrowIcon), tint = ink)
             }
+        }
+    }
+}
+
+/**
+ * Title on top, footer at the bottom, copy [gap] below the title. Longer copy first moves up
+ * towards the title; only then does the card grow.
+ */
+private class FooterArrangement(private val gap: Dp) : Arrangement.Vertical {
+    override val spacing = PhotoCardLayout.tightGap
+
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        if (sizes.isEmpty()) return
+        val last = sizes.lastIndex
+        outPositions[last] = totalSize - sizes[last]
+        outPositions[0] = 0
+        if (last == 2) {
+            val wanted = sizes[0] + gap.roundToPx()
+            val lowest = outPositions[last] - PhotoCardLayout.footerGap.roundToPx() - sizes[1]
+            outPositions[1] = minOf(wanted, lowest).coerceAtLeast(sizes[0] + spacing.roundToPx())
         }
     }
 }
@@ -130,7 +155,7 @@ internal fun DnStatusPill(label: String, container: Color, ink: Color, modifier:
         label,
         modifier.background(container, DnPillShape)
             .padding(horizontal = PhotoCardLayout.pillHorizontal, vertical = PhotoCardLayout.pillVertical),
-        style = DnTheme.typography.captionStrong,
+        style = DnTheme.typography.captionStrong.fullLine(),
         color = ink,
     )
 }
