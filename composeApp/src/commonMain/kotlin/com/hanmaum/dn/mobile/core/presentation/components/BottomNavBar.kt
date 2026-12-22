@@ -8,9 +8,6 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import hanmaumdnapp.composeapp.generated.resources.Res
-import hanmaumdnapp.composeapp.generated.resources.home_ministry
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -141,12 +138,7 @@ fun BottomNavBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val tint = if (selected) c.onLime else c.textSecondary
-                    val icon = dest.icon
-                    if (icon == null) {
-                        Icon(painterResource(Res.drawable.home_ministry), null, Modifier.size(21.dp), tint)
-                    } else {
-                        Icon(icon, null, Modifier.size(21.dp), tint)
-                    }
+                    Icon(dest.icon, null, Modifier.size(21.dp), tint)
                 }
                 Text(
                     text = label,

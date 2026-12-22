@@ -3,11 +3,19 @@ package com.hanmaum.dn.mobile.features.menu.presentation
 import com.hanmaum.dn.mobile.core.i18n.EnStrings
 import com.hanmaum.dn.mobile.core.i18n.KoStrings
 import com.hanmaum.dn.mobile.core.navigation.*
+import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class MenuTest {
+    @Test
+    fun aboutUsesInformationIconInMenuAndDock() {
+        val about = menuGroups(KoStrings).flatMap { it.items }.single { it.route == AboutRoute }
+        assertEquals(DnIcons.Info, TopLevelDestination.About.icon)
+        assertEquals(DnIcons.Info, about.icon)
+    }
+
     @Test
     fun faithLifeStartsTheLastRow() {
         val row = menuGroups(KoStrings).last().items.chunked(4).last()

@@ -10,7 +10,7 @@ import kotlin.reflect.KClass
 sealed class TopLevelDestination<T : Any>(
     val routeClass: KClass<T>,
     val routeInstance: T,
-    val icon: ImageVector?,
+    val icon: ImageVector,
 ) {
     data object Home : TopLevelDestination<HomeRoute>(
         routeClass = HomeRoute::class,
@@ -30,8 +30,7 @@ sealed class TopLevelDestination<T : Any>(
         icon = DnIcons.Calendar,
     )
 
-    // The Figma handshake is a drawable, shared with the Menu and ministry announcements.
-    data object About : TopLevelDestination<AboutRoute>(AboutRoute::class, AboutRoute, null)
+    data object About : TopLevelDestination<AboutRoute>(AboutRoute::class, AboutRoute, DnIcons.Info)
 
     data object Menu : TopLevelDestination<MenuRoute>(MenuRoute::class, MenuRoute, DnIcons.ListBulleted)
 
