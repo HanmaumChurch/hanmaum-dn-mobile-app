@@ -30,6 +30,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,6 +53,8 @@ import com.hanmaum.dn.mobile.core.presentation.theme.typography
  * it occupies instead of guessing at a magic number.
  */
 object DnDock {
+    internal val Shape = RoundedCornerShape(34.dp)
+
     /** Height of the pill itself. */
     val Height = 76.dp
 
@@ -91,8 +96,13 @@ private fun Modifier.dockGlow(lime: Color) = drawWithCache {
 }
 
 @Composable
-internal fun DockBackgroundGlow(modifier: Modifier = Modifier) {
-    Spacer(modifier.dockBounds().height(DnDock.Height).dockGlow(DnTheme.colors.lime))
+internal fun ProfileDockShadow(modifier: Modifier = Modifier) {
+    val shadow = Shadow(
+        radius = 12.dp,
+        offset = DpOffset(0.dp, 4.dp),
+        color = Color.Black.copy(alpha = if (DnTheme.colors.isDark) 0.52f else 0.14f),
+    )
+    Spacer(modifier.dockBounds().height(DnDock.Height).dropShadow(DnDock.Shape, shadow))
 }
 
 /**
@@ -112,13 +122,13 @@ fun BottomNavBar(
 ) {
     val strings = LocalStrings.current
     val c = DnTheme.colors
-    val shape = RoundedCornerShape(34.dp)
+    val shape = DnDock.Shape
 
     Row(
         modifier = modifier
             .dockBounds()
             .heightIn(min = DnDock.Height)
-            // Profile draws the halo below its scroll content so it cannot tint Logout.
+            // Profile draws a neutral shadow below its scroll content so it cannot tint Logout.
             .then(if (currentDestination?.hasRoute<ProfileRoute>() == true) Modifier else Modifier.dockGlow(c.lime))
             .clip(shape)
             .border(1.dp, Brush.verticalGradient(listOf(c.glassStroke, c.strokeStrong)), shape)
