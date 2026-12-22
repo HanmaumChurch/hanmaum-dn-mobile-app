@@ -17,6 +17,10 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 
+// Start navigation after the dock has faded by half, about 35 ms at normal speed.
+internal const val DockNavigationAlpha = 0.5f
+internal val dockFade = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 2400f, visibilityThreshold = 0.04f)
+
 internal val navigationSlide = spring<IntOffset>(
     dampingRatio = Spring.DampingRatioNoBouncy,
     stiffness = 400f,

@@ -130,6 +130,13 @@ class ProfileViewModel(
     private val ProfileUiState.Success.blocksRefresh: Boolean
         get() = isEditing || isDirty || isSaving || avatarActivity.isBusy || (_crop.value != null && avatarActivity !is AvatarActivity.Uncertain)
 
+    /** Called once the hub is visible again, including after a completed system back gesture. */
+    fun onProfileResumed() {
+        val state = _uiState.value as? ProfileUiState.Success ?: return
+        if (state.isEditing) cancelEditing()
+        if (state.saveSuccess) consumeSaveSuccess()
+    }
+
     fun startEditing() {
         val current = _uiState.value as? ProfileUiState.Success ?: return
         _uiState.value = current.copy(isEditing = true, saveError = null)

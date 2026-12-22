@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,7 +48,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -61,7 +63,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.sizeIn
+import com.hanmaum.dn.mobile.core.presentation.components.dnPressable
+import com.hanmaum.dn.mobile.core.presentation.theme.DnPillShape
+import com.hanmaum.dn.mobile.core.presentation.theme.ProfileLayout
+import hanmaumdnapp.composeapp.generated.resources.Res
+import hanmaumdnapp.composeapp.generated.resources.profile_applications
+import hanmaumdnapp.composeapp.generated.resources.profile_edit
+import hanmaumdnapp.composeapp.generated.resources.profile_faith
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.unit.dp
 import com.hanmaum.dn.mobile.core.i18n.AppLocale
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
@@ -73,8 +88,6 @@ import com.hanmaum.dn.mobile.core.presentation.components.DnPrimaryButton
 import com.hanmaum.dn.mobile.core.presentation.components.DnTintedButton
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
-import com.hanmaum.dn.mobile.core.presentation.theme.DnCardShape
-import com.hanmaum.dn.mobile.core.presentation.theme.DnInnerShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTileShape
@@ -95,95 +108,100 @@ import com.hanmaum.dn.mobile.features.profile.domain.ProfileImagePicker
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-/**
- * 프로필.
- *
- * Viewing and editing stay one screen driven by the existing `isEditing`
- * flag — splitting them would have meant a new route and a second view model
- * for no behavioural gain. Settings is available from the full menu.
- */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     onLogout: () -> Unit,
     onBack: () -> Unit,
     onFaithLife: () -> Unit,
     onMyApplications: () -> Unit,
+    onEdit: () -> Unit,
     viewModel: ProfileViewModel = koinViewModel(),
+) {
+    LaunchedEffect(viewModel) { viewModel.loadProfile() }
+    val loggedOut by viewModel.loggedOut.collectAsState()
+    LaunchedEffect(loggedOut) { if (loggedOut) onLogout() }
+
+    // During a swipe back the hub is composed before the gesture commits.
+    // Wait for RESUMED so cancelling the gesture leaves the draft intact.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onProfileResumed()
+        onPauseOrDispose { }
+    }
+    ProfilePage(LocalStrings.current.navProfile, onBack, viewModel) { state ->
+        ProfileViewContent(
+            profile = state.profile,
+            avatar = state.avatar,
+            imageLoader = koinInject(),
+            onAvatarLoadFailed = viewModel::onAvatarLoadFailed,
+            onEdit = onEdit,
+            onFaithLife = onFaithLife,
+            onMyApplications = onMyApplications,
+            onLogout = viewModel::logout,
+        )
+    }
+}
+
+@Composable
+internal fun ProfileEditScreen(viewModel: ProfileViewModel, onBack: () -> Unit) {
+    val picker = rememberProfileImagePicker()
+    val imageLoader: ProfileImageLoader = koinInject()
+    // The editor can be restored before its parent has loaded.
+    LaunchedEffect(viewModel) {
+        if (viewModel.uiState.value is ProfileUiState.Loading) viewModel.loadProfile()
+    }
+    ProfilePage(LocalStrings.current.profileEdit, onBack, viewModel) { state ->
+        LifecycleResumeEffect(viewModel, state.saveSuccess) {
+            if (state.saveSuccess) onBack() else if (!state.isEditing) viewModel.startEditing()
+            onPauseOrDispose { }
+        }
+        val crop by viewModel.crop.collectAsState()
+        val preview = state.avatarPreview
+        if (preview != null) {
+            // The private upload may still be in flight. Show a cancellable preview immediately.
+            val activity = state.avatarActivity
+            val visibleCrop = crop ?: when (activity) {
+                is AvatarActivity.Uploading, AvatarActivity.AwaitingServer -> PhotoCrop(preview.width, preview.height)
+                else -> null
+            }
+            visibleCrop?.let { ProfileCropEditor(it, preview, activity, imageLoader, viewModel) }
+        }
+
+        Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
+            ProfileEditContent(state, viewModel, picker, imageLoader, Modifier.weight(1f))
+            ProfileEditActions(state, viewModel, onBack)
+        }
+    }
+}
+
+@Composable
+private fun ProfilePage(
+    title: String,
+    onBack: () -> Unit,
+    viewModel: ProfileViewModel,
+    content: @Composable (ProfileUiState.Success) -> Unit,
 ) {
     val strings = LocalStrings.current
     val uiState by viewModel.uiState.collectAsState()
-    val loggedOut by viewModel.loggedOut.collectAsState()
-    val c = DnTheme.colors
-    val picker = rememberProfileImagePicker()
-    val imageLoader: ProfileImageLoader = koinInject()
-
-    // Without this the screen sits on ProfileUiState.Loading for ever: nothing
-    // else asks the ViewModel to load, and it has no init that would. Keyed on
-    // Unit rather than on a lifecycle event because loadProfile() refreshes
-    // silently when data is already there — it is cheap to repeat and stale
-    // data (a profile edited in the web app) is the thing being avoided.
-    LaunchedEffect(Unit) { viewModel.loadProfile() }
-
-    LaunchedEffect(loggedOut) { if (loggedOut) onLogout() }
-
-    val crop by viewModel.crop.collectAsState()
-    val current = uiState as? ProfileUiState.Success
-    val preview = current?.avatarPreview
-    if (preview != null) {
-        // The private upload may still be in flight. Show a cancellable preview immediately.
-        val activity = current.avatarActivity
-        val visibleCrop = crop ?: when (activity) {
-            is AvatarActivity.Uploading, AvatarActivity.AwaitingServer -> PhotoCrop(preview.width, preview.height)
-            else -> null
-        }
-        visibleCrop?.let { ProfileCropEditor(it, preview, activity, imageLoader, viewModel) }
-    }
-
     DnBackground(glows = DnGlows.action()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            val editing = (uiState as? ProfileUiState.Success)?.isEditing == true
-            DnTopBar(
-                title = if (editing) strings.profileEdit else strings.navProfile,
-                onBack = { if (editing) viewModel.cancelEditing() else onBack() },
-            )
-
+            DnTopBar(title = title, onBack = onBack)
             when (val state = uiState) {
                 is ProfileUiState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                    CircularProgressIndicator(color = c.lime)
+                    CircularProgressIndicator(color = DnTheme.colors.lime)
                 }
-
-                is ProfileUiState.Error ->
-                    DnErrorState(
-                        title = strings.navProfile,
-                        body = when (state.failure) {
-                            ProfileFailure.Missing -> strings.profileMissing
-                            ProfileFailure.Server -> strings.profilePhotoErrorUnavailable
-                            ProfileFailure.Connection -> strings.errorBody
-                        },
-                        onRetry = viewModel::loadProfile,
-                    )
-
-                is ProfileUiState.Success -> {
-                    if (state.isEditing) {
-                        ProfileEditContent(state = state, viewModel = viewModel, picker = picker, imageLoader = imageLoader)
-                    } else {
-                        ProfileViewContent(
-                            profile = state.profile,
-                            avatar = state.avatar,
-                            imageLoader = imageLoader,
-                            onAvatarLoadFailed = viewModel::onAvatarLoadFailed,
-                            onEdit = viewModel::startEditing,
-                            onFaithLife = onFaithLife,
-                            onMyApplications = onMyApplications,
-                            onLogout = viewModel::logout,
-                        )
-                    }
-                }
+                is ProfileUiState.Error -> DnErrorState(
+                    title = title,
+                    body = when (state.failure) {
+                        ProfileFailure.Missing -> strings.profileMissing
+                        ProfileFailure.Server -> strings.profilePhotoErrorUnavailable
+                        ProfileFailure.Connection -> strings.errorBody
+                    },
+                    onRetry = viewModel::loadProfile,
+                )
+                is ProfileUiState.Success -> content(state)
             }
         }
     }
-
 }
 
 // ─────────────────────────── view mode ───────────────────────────
@@ -201,66 +219,84 @@ private fun ProfileViewContent(
 ) {
     val c = DnTheme.colors
     val strings = LocalStrings.current
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Spacer(Modifier.height(20.dp))
-
-        // Same source and cache key as the edit form, so both show the same photo.
-        ProfileAvatarImage(
-            avatar = avatar,
-            loader = imageLoader,
-            size = 92.dp,
-            onLoadFailed = onAvatarLoadFailed,
-        )
-
-        Spacer(Modifier.height(12.dp))
-        Text(
-            "${profile.lastName}${profile.firstName}",
-            style = DnTheme.typography.titleLg,
-            color = c.textPrimary,
-        )
-
-        // The chip carries 교구 · 순, which is why the 순 has no tile of
-        // its own — repeating it below the name would say the same twice.
-        val role = listOfNotNull(profile.division, profile.groupName)
-            .filter { it.isNotBlank() }
-            .joinToString(" · ")
-        if (role.isNotBlank()) {
-            Spacer(Modifier.height(6.dp))
-            Box(
-                Modifier
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(c.limeDim, RoundedCornerShape(percent = 50))
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
-            ) {
-                Text(role, style = DnTheme.typography.label, color = c.limeInk)
-            }
+    val role = listOfNotNull(profile.division, profile.groupName)
+        .filter { it.isNotBlank() }
+        .joinToString(" · ")
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val dockInset = DnDock.contentInset(extra = AppSpacing.md)
+        val type = DnTheme.typography
+        val cardHeight = with(LocalDensity.current) {
+            ProfileLayout.cardMinHeight(
+                available = maxHeight - dockInset,
+                nameHeight = type.titleLg.lineHeight.toDp(),
+                roleHeight = type.label.lineHeight.toDp().takeIf { role.isNotBlank() },
+            )
         }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ProfileLayout.inset),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(ProfileLayout.inset))
 
-        Spacer(Modifier.height(22.dp))
+            // Same source and cache key as the edit form, so both show the same photo.
+            ProfileAvatarImage(
+                avatar = avatar,
+                loader = imageLoader,
+                size = ProfileLayout.avatarSize,
+                onLoadFailed = onAvatarLoadFailed,
+            )
 
-        MenuRow(DnIcons.User, strings.profileEdit, null, onEdit)
-        Spacer(Modifier.height(10.dp))
-        MenuRow(DnIcons.BarChart, strings.faithLifeTitle, null, onFaithLife)
-        Spacer(Modifier.height(10.dp))
-        MenuRow(
-            icon = DnIcons.ListBulleted,
-            label = strings.myApplicationsTitle,
-            value = null,
-            onClick = onMyApplications,
-            subtitle = strings.myApplicationsMenuSubtitle,
-        )
+            Spacer(Modifier.height(ProfileLayout.nameGap))
+            Text(
+                "${profile.lastName}${profile.firstName}",
+                style = DnTheme.typography.titleLg,
+                color = c.textPrimary,
+            )
 
-        Spacer(Modifier.height(18.dp))
+            if (role.isNotBlank()) {
+                Spacer(Modifier.height(ProfileLayout.roleGap))
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(c.limeDim, RoundedCornerShape(percent = 50))
+                        .padding(horizontal = 12.dp, vertical = ProfileLayout.rolePadding),
+                ) {
+                    Text(role, style = DnTheme.typography.label, color = c.limeInk)
+                }
+            }
 
-        DnTintedButton(strings.profileLogout, onLogout, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(ProfileLayout.identityGap))
+            ProfileActionCard(cardHeight, strings.profileEdit, strings.profileEditSubtitle, Res.drawable.profile_edit, onEdit)
+            Spacer(Modifier.height(ProfileLayout.cardGap))
+            ProfileActionCard(cardHeight, strings.faithLifeTitle, strings.profileFaithSubtitle, Res.drawable.profile_faith, onFaithLife)
+            Spacer(Modifier.height(ProfileLayout.cardGap))
+            ProfileActionCard(
+                cardHeight,
+                strings.myApplicationsTitle,
+                strings.myApplicationsMenuSubtitle,
+                Res.drawable.profile_applications,
+                onMyApplications,
+            )
 
-        Spacer(Modifier.height(DnDock.contentInset()))
+            Spacer(Modifier.height(AppSpacing.lg))
+            DnTintedButton(
+                label = strings.profileLogout,
+                onClick = onLogout,
+                modifier = Modifier.sizeIn(
+                    minWidth = ProfileLayout.logoutMinWidth,
+                    minHeight = ProfileLayout.logoutMinHeight,
+                ),
+                icon = DnIcons.LogOut,
+                iconSize = AppSpacing.md,
+                showBorder = false,
+                contentPadding = PaddingValues(horizontal = AppSpacing.md, vertical = ProfileLayout.logoutPadding),
+            )
+
+            Spacer(Modifier.height(dockInset))
+        }
     }
 }
 
@@ -383,57 +419,48 @@ private fun StatTile(label: String, value: String, accent: androidx.compose.ui.g
     }
 }
 
-/**
- * One row of the account menu.
- *
- * [subtitle] is for a row whose name does not say enough on its own — 나의 신청 확인하기 needs
- * to name what is inside. It grows the icon tile with it, which is how the Figma board draws
- * the two-line variant; the plain rows keep the size they have always had.
- */
 @Composable
-private fun MenuRow(
-    icon: ImageVector,
-    label: String,
-    value: String?,
+private fun ProfileActionCard(
+    minHeight: Dp,
+    title: String,
+    subtitle: String,
+    photo: DrawableResource,
     onClick: () -> Unit,
-    subtitle: String? = null,
 ) {
     val c = DnTheme.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(DnTileShape)
-            .background(c.surface, DnTileShape)
-            .border(1.dp, c.strokeSubtle, DnTileShape)
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    val fade = remember(c.surface) {
+        Brush.horizontalGradient(
+            0f to c.surface.copy(alpha = .99f),
+            .33f to c.surface.copy(alpha = .94f),
+            .56f to c.surface.copy(alpha = .83f),
+            .78f to c.surface.copy(alpha = .16f),
+            1f to c.surface.copy(alpha = .04f),
+        )
+    }
+    Box(
+        Modifier.fillMaxWidth()
+            .heightIn(min = minHeight)
+            .dnPressable(shape = ProfileLayout.cardShape, onClick = onClick)
+            .border(ProfileLayout.stroke, c.strokeSubtle, ProfileLayout.cardShape),
+        contentAlignment = Alignment.CenterStart,
     ) {
+        Image(painterResource(photo), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.matchParentSize().background(fade))
+        // Keep the text on the opaque side of the gradient and allow taller cards at larger font scales.
+        Column(
+            Modifier.fillMaxWidth(.63f).padding(start = AppSpacing.lg, top = AppSpacing.md, bottom = AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            Text(title, style = DnTheme.typography.title, color = c.textPrimary)
+            Text(subtitle, style = DnTheme.typography.captionStrong, color = c.textPrimary.copy(alpha = .8f))
+        }
         Box(
-            Modifier
-                .size(if (subtitle != null) 44.dp else 34.dp)
-                .clip(RoundedCornerShape(13.dp))
-                .background(c.surface2),
+            Modifier.align(Alignment.CenterEnd).padding(end = ProfileLayout.cardEnd)
+                .size(ProfileLayout.arrowCircle).background(c.surface, DnPillShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                icon,
-                null,
-                tint = c.textSecondary,
-                modifier = Modifier.size(if (subtitle != null) 20.dp else 17.dp),
-            )
+            Icon(DnIcons.ChevronRight, null, Modifier.size(ProfileLayout.arrowIcon), tint = c.textPrimary)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = DnTheme.typography.captionStrong, color = c.textPrimary)
-            subtitle?.let {
-                Text(it, style = DnTheme.typography.label, color = c.textTertiary)
-            }
-        }
-        if (value != null) {
-            Text(value, style = DnTheme.typography.caption, color = c.textTertiary)
-        }
-        Icon(DnIcons.ChevronRight, null, tint = c.textTertiary, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -445,6 +472,7 @@ private fun ProfileEditContent(
     viewModel: ProfileViewModel,
     picker: ProfileImagePicker,
     imageLoader: ProfileImageLoader,
+    modifier: Modifier,
 ) {
     val c = DnTheme.colors
     val strings = LocalStrings.current
@@ -500,10 +528,8 @@ private fun ProfileEditContent(
     }
 
     Column(
-        Modifier
-            .fillMaxSize()
-            .navigationBarsPadding()
-            .imePadding()
+        modifier
+            .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             // Address fields and a phone number, none of them with a Done
             // key on iOS — tapping off a field is the way out (#218).
@@ -525,21 +551,6 @@ private fun ProfileEditContent(
             onRecheck = viewModel::recheckAvatar,
             onRetryConnection = viewModel::retryConnection,
             onLoadFailed = viewModel::onAvatarLoadFailed,
-        )
-
-        Spacer(Modifier.height(40.dp))
-
-        // 교구/순 are what the church calls church_groups.division and .name;
-        // the labels live in AppStrings so all three languages say the same (#194).
-        LockedGroup(
-            rows = listOf(
-                strings.labelName to "${p.lastName}${p.firstName}",
-                strings.labelEmail to (
-                    p.email?.let { if (p.emailVerified == false) "$it · ${strings.profileEmailUnverified}" else it } ?: "—"
-                ),
-                strings.labelDivision to (p.division ?: "—"),
-                strings.labelGroup to (p.groupName ?: "—"),
-            )
         )
 
         Spacer(Modifier.height(24.dp))
@@ -634,25 +645,39 @@ private fun ProfileEditContent(
             Text(strings.message(it), style = DnTheme.typography.caption, color = c.red)
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(32.dp))
 
-        // two separate actions, not a segmented pair — a toggle look would
-        // suggest switching between them rather than choosing one
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            DnTintedButton(strings.cancel, viewModel::cancelEditing, Modifier.weight(1f))
-            DnPrimaryButton(
-                label = if (state.isSaving) strings.saving else strings.save,
-                onClick = viewModel::saveProfile,
-                // One mutation at a time: the form waits for the photo to settle.
-                enabled = !state.isSaving && !state.avatarActivity.isBusy,
-                modifier = Modifier.weight(1f),
+        // 교구/순 are what the church calls church_groups.division and .name;
+        // the labels live in AppStrings so all three languages say the same (#194).
+        LockedGroup(
+            rows = listOf(
+                strings.labelName to "${p.lastName}${p.firstName}",
+                strings.labelEmail to (
+                    p.email?.let { if (p.emailVerified == false) "$it · ${strings.profileEmailUnverified}" else it } ?: "—"
+                ),
+                strings.labelDivision to (p.division ?: "—"),
+                strings.labelGroup to (p.groupName ?: "—"),
             )
-        }
+        )
 
-        Spacer(Modifier.height(DnDock.contentInset()))
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun ProfileEditActions(state: ProfileUiState.Success, viewModel: ProfileViewModel, onCancel: () -> Unit) {
+    val strings = LocalStrings.current
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        DnTintedButton(strings.cancel, onCancel, Modifier.weight(1f))
+        DnPrimaryButton(
+            label = if (state.isSaving) strings.saving else strings.save,
+            onClick = viewModel::saveProfile,
+            enabled = state.canSave,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

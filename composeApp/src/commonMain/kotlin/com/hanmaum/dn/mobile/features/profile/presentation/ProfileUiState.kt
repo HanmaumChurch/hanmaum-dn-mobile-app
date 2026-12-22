@@ -64,10 +64,7 @@ sealed class ProfileUiState {
         val houseNumberError: RegisterFieldError? = null,
         val zipCodeError: RegisterFieldError? = null,
         val cityError: RegisterFieldError? = null,
-        /**
-         * The redesigned profile edits in place instead of pushing a separate
-         * screen, so the same state carries both modes.
-         */
+        /** Protect the draft from background refreshes while the editor is open. */
         val isEditing: Boolean = false,
         val isSaving: Boolean = false,
         val saveError: UiMessage? = null,
@@ -86,6 +83,9 @@ sealed class ProfileUiState {
         /** Photo actions are off while any mutation runs or the server is out of reach. */
         val canChangeAvatar: Boolean
             get() = !avatarActivity.isBusy && avatarActivity !is AvatarActivity.Uncertain && !isSaving && !isOffline
+
+        val canSave: Boolean
+            get() = isEditing && !isSaving && !avatarActivity.isBusy && isDirty
 
         /** True when any edit field differs from the loaded profile — gates the Save button. */
         val isDirty: Boolean

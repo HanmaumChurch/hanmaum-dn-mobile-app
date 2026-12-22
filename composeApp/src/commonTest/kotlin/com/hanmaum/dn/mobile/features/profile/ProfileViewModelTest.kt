@@ -353,6 +353,58 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun editActionsFollowDraftAndReturnToProfileOnCancel() = runTest {
+        val viewModel = vm(FakeMemberRepository())
+        viewModel.loadProfile()
+        advanceUntilIdle()
+        viewModel.startEditing()
+        val original = success(viewModel)
+        assertTrue(original.isEditing)
+        assertFalse(original.canSave)
+        viewModel.updatePhone("15123456789")
+        val edited = success(viewModel)
+        assertTrue(edited.canSave)
+        assertFalse(edited.copy(isSaving = true).canSave)
+        assertFalse(edited.copy(avatarActivity = AvatarActivity.Preparing).canSave)
+        viewModel.updatePhone(original.editPhone)
+        assertFalse(success(viewModel).canSave)
+        viewModel.updateCity("Bonn")
+        viewModel.cancelEditing()
+        assertFalse(success(viewModel).isEditing)
+        assertFalse(success(viewModel).canSave)
+    }
+
+    @Test
+    fun resumingProfileAfterBackDiscardsDraftAndAllowsReopening() = runTest {
+        val model = vm(FakeMemberRepository())
+        model.loadProfile()
+        advanceUntilIdle()
+        val original = success(model)
+        model.startEditing()
+        model.updateCity("Berlin")
+        model.onProfileResumed()
+        assertEquals(original, success(model))
+        model.startEditing()
+        assertTrue(success(model).isEditing)
+        assertFalse(success(model).canSave)
+    }
+
+    @Test
+    fun returningAfterSaveConsumesNavigationEventAndKeepsUpdatedProfile() = runTest {
+        val model = vm(FakeMemberRepository())
+        model.loadProfile()
+        advanceUntilIdle()
+        model.startEditing()
+        model.updateCity("Bonn")
+        model.saveProfile()
+        advanceUntilIdle()
+        val saved = success(model)
+        assertTrue(saved.saveSuccess)
+        model.onProfileResumed()
+        assertEquals(saved.copy(saveSuccess = false), success(model))
+    }
+
+    @Test
     fun `save converts birth date to iso format`() = runTest {
         val repo = FakeMemberRepository()
         val viewModel = vm(repo)

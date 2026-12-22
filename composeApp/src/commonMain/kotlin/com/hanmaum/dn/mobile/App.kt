@@ -76,6 +76,8 @@ import com.hanmaum.dn.mobile.features.pending.screen.PendingScreen
 import com.hanmaum.dn.mobile.features.pending.screen.SplashScreen
 import com.hanmaum.dn.mobile.features.profile.presentation.FaithLifeScreen
 import com.hanmaum.dn.mobile.features.profile.presentation.ProfileScreen
+import com.hanmaum.dn.mobile.features.profile.presentation.ProfileEditScreen
+import com.hanmaum.dn.mobile.features.profile.presentation.ProfileViewModel
 import org.koin.compose.KoinContext
 import org.koin.compose.koinInject
 
@@ -138,8 +140,14 @@ internal fun App(useAndroidMotion: Boolean = false) {
             }
 
             val isTopLevel = TopLevelDestination.all.any { currentDestination?.hasRoute(it.routeClass) == true }
-            val showBottomBar = consentState.phase == ConsentPhase.READY &&
-                consentViewModel.hasCurrentSession() && (isTopLevel || currentDestination?.isMenuPage() == true)
+            val dockAllowed = consentState.phase == ConsentPhase.READY && consentViewModel.hasCurrentSession()
+            val showBottomBar = isTopLevel || currentDestination?.isMenuPage() == true
+            var editRequest by remember { mutableStateOf<NavBackStackEntry?>(null) }
+            val editingProfile = currentDestination?.hasRoute(ProfileEditRoute::class) == true
+
+            LaunchedEffect(navBackStackEntry, dockAllowed) {
+                if (!dockAllowed || editRequest != navBackStackEntry) editRequest = null
+            }
 
             // A notification tap has to be handled here rather than inside a
             // screen: it arrives whatever the member was last looking at, and a
@@ -403,7 +411,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
                         FaithLifeScreen(onBack = { navController.popBackStack() })
                     }
 
-                    consentProtectedComposable<ProfileRoute>(consentViewModel, onConsentSignedOut) {
+                    consentProtectedComposable<ProfileRoute>(consentViewModel, onConsentSignedOut) { entry ->
                         ProfileScreen(
                             onLogout = {
                                 navController.navigate(LoginRoute()) {
@@ -411,8 +419,17 @@ internal fun App(useAndroidMotion: Boolean = false) {
                                 }
                             },
                             onBack = { navController.popBackStack() },
+                            onEdit = { editRequest = entry },
                             onFaithLife = { navController.navigate(FaithLifeRoute) },
                             onMyApplications = { navController.navigate(MyApplicationsRoute) },
+                        )
+                    }
+
+                    consentProtectedComposable<ProfileEditRoute>(consentViewModel, onConsentSignedOut) { entry ->
+                        val profile = remember(entry) { navController.getBackStackEntry(ProfileRoute) }
+                        ProfileEditScreen(
+                            viewModel = koinViewModel<ProfileViewModel>(viewModelStoreOwner = profile),
+                            onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
                         )
                     }
 
@@ -532,9 +549,19 @@ internal fun App(useAndroidMotion: Boolean = false) {
                     consentProtectedComposable<CalendarRoute>(consentViewModel, onConsentSignedOut) { CalendarScreen(onBackClick = { navController.popBackStack() }) }
                 }
 
-                if (showBottomBar) {
+                // Keep the dock's transition alive across Profile ↔ Edit, never across sign-out.
+                if (dockAllowed && (showBottomBar || editingProfile)) {
                     BottomNavBar(
-                        currentDestination = currentDestination,
+                        visible = showBottomBar && editRequest == null,
+                        // Start the slide during the fade, keeping the first frames clear of form setup.
+                        onFadingOut = editRequest?.let { profile ->
+                            {
+                                if (navController.currentBackStackEntry == profile) {
+                                    navController.navigate(ProfileEditRoute) { launchSingleTop = true }
+                                }
+                            }
+                        },
+                        currentDestination = if (editingProfile) navController.previousBackStackEntry?.destination else currentDestination,
                         onDestinationSelected = { dest ->
                             when {
                                 currentDestination?.hasRoute(dest.routeClass) == true -> Unit

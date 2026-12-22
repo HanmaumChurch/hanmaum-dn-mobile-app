@@ -1,10 +1,11 @@
 package com.hanmaum.dn.mobile.core.presentation.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -25,6 +26,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -32,6 +36,8 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.navigation.TopLevelDestination
+import com.hanmaum.dn.mobile.core.navigation.DockNavigationAlpha
+import com.hanmaum.dn.mobile.core.navigation.dockFade
 import com.hanmaum.dn.mobile.core.navigation.isMenuPage
 import com.hanmaum.dn.mobile.core.presentation.glass.GlassLevel
 import com.hanmaum.dn.mobile.core.presentation.glass.dnGlass
@@ -44,6 +50,8 @@ import com.hanmaum.dn.mobile.core.presentation.theme.typography
  * it occupies instead of guessing at a magic number.
  */
 object DnDock {
+    internal val Shape = RoundedCornerShape(34.dp)
+
     /** Height of the pill itself. */
     val Height = 76.dp
 
@@ -64,6 +72,14 @@ object DnDock {
             WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 }
 
+private fun Modifier.dockBounds() = this
+    .fillMaxWidth()
+    // The dock owns its own bottom spacing so it can sit above the
+    // system navigation bar rather than underneath it.
+    .navigationBarsPadding()
+    .padding(bottom = DnDock.Gap)
+    .padding(horizontal = 20.dp)
+
 /**
  * Floating dock: a rounded bar that hovers over the content rather than
  * sitting on a solid strip at the bottom. Content scrolls underneath it and
@@ -78,32 +94,34 @@ fun BottomNavBar(
     currentDestination: NavDestination?,
     onDestinationSelected: (TopLevelDestination<*>) -> Unit,
     modifier: Modifier = Modifier,
+    visible: Boolean = true,
+    onFadingOut: (() -> Unit)? = null,
 ) {
+    val opacity = animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = dockFade,
+        label = "dockOpacity",
+    )
+    if (!visible && opacity.value <= DockNavigationAlpha && onFadingOut != null) {
+        LaunchedEffect(Unit) { onFadingOut() }
+    }
+    if (!visible && opacity.value == 0f) return
+
     val strings = LocalStrings.current
     val c = DnTheme.colors
-    val shape = RoundedCornerShape(34.dp)
+    val shape = DnDock.Shape
+    val shadow = Shadow(
+        radius = 12.dp,
+        offset = DpOffset(0.dp, 4.dp),
+        color = Color.Black.copy(alpha = if (c.isDark) 0.52f else 0.14f),
+    )
 
     Row(
         modifier = modifier
-            .fillMaxWidth()
-            // The dock owns its own bottom spacing so it can sit above the
-            // system navigation bar rather than underneath it.
-            .navigationBarsPadding()
-            .padding(bottom = DnDock.Gap)
-            .padding(horizontal = 20.dp)
+            .graphicsLayer { alpha = opacity.value }
+            .dockBounds()
             .heightIn(min = DnDock.Height)
-            // The halo is drawn outside the pill without increasing its layout or hit area.
-            .drawWithCache {
-                val glow = Brush.radialGradient(
-                    listOf(c.lime.copy(alpha = 0.18f), Color.Transparent),
-                    radius = size.width * 0.62f,
-                )
-                onDrawBehind {
-                    scale(1f, size.height * 1.65f / size.width) {
-                        drawCircle(glow, radius = size.width * 0.62f)
-                    }
-                }
-            }
+            .dropShadow(shape, shadow)
             .clip(shape)
             .border(1.dp, Brush.verticalGradient(listOf(c.glassStroke, c.strokeStrong)), shape)
             .dnGlass(shape = shape, level = GlassLevel.Strong)
@@ -124,7 +142,7 @@ fun BottomNavBar(
                 modifier = Modifier
                     .weight(1f)
                     .semantics { this.selected = selected }
-                    .dnPressable(shape = RoundedCornerShape(20.dp), onClick = { onDestinationSelected(dest) })
+                    .dnPressable(enabled = visible, shape = RoundedCornerShape(20.dp), onClick = { onDestinationSelected(dest) })
                     .padding(vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(5.dp),
