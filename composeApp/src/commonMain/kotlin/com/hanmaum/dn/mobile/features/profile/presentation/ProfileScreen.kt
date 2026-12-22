@@ -31,7 +31,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import com.hanmaum.dn.mobile.core.presentation.components.DnDock
-import com.hanmaum.dn.mobile.core.presentation.components.ProfileDockShadow
 import com.hanmaum.dn.mobile.core.presentation.components.DnTextField
 import com.hanmaum.dn.mobile.features.login.domain.model.Countries
 import com.hanmaum.dn.mobile.features.login.presentation.FieldError
@@ -224,7 +223,6 @@ private fun ProfileViewContent(
         .filter { it.isNotBlank() }
         .joinToString(" · ")
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        ProfileDockShadow(Modifier.align(Alignment.BottomCenter))
         val dockInset = DnDock.contentInset(extra = AppSpacing.md)
         val type = DnTheme.typography
         val cardHeight = with(LocalDensity.current) {
