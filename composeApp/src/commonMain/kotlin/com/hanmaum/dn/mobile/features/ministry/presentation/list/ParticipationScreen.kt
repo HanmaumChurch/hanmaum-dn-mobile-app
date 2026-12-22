@@ -25,9 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,12 +35,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
+import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnScrollEdge
-import com.hanmaum.dn.mobile.core.navigation.ParticipationRoute
-import com.hanmaum.dn.mobile.core.presentation.components.DnSegmented
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import com.hanmaum.dn.mobile.core.presentation.theme.DnCardShape
@@ -61,115 +57,61 @@ import com.hanmaum.dn.mobile.features.training.presentation.list.TrainingListUiS
 import com.hanmaum.dn.mobile.features.training.presentation.list.TrainingListViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
-/**
- * 양육 · 단기 사역 — two peer lists in one screen.
- *
- * Both answer the same question ("where can I join in?") and share the same
- * shape: browse, open, sign up. Two separate screens would have doubled the
- * navigation without expressing a difference that exists. 단기 사역 took the
- * place of 사역 here (#327); 사역 itself moves to the 소개 page (#336).
- *
- * The title follows the active tab, as specified.
- */
 @Composable
-fun ParticipationScreen(
-    initialTab: String,
-    onBackClick: () -> Unit,
-    onServeClick: (String) -> Unit,
-    onNurtureClick: (String) -> Unit,
-    onNavigateToPending: () -> Unit,
-) {
-    val serveViewModel: ServeListViewModel = koinViewModel()
-    val serve by serveViewModel.uiState.collectAsStateWithLifecycle()
-    val trainingViewModel: TrainingListViewModel = koinViewModel()
-    val nurture by trainingViewModel.uiState.collectAsStateWithLifecycle()
-    val c = DnTheme.colors
-    val strings = LocalStrings.current
+internal fun NurtureListScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
+    val vm: TrainingListViewModel = koinViewModel()
+    val state by vm.uiState.collectAsStateWithLifecycle()
+    val s = LocalStrings.current
+    ParticipationPage(s.nurtureTitle, s.participationNurtureHeadline, s.participationNurtureCaption, onBack) {
+        NurtureList(state, rememberLazyListState(), vm::load, onOpen)
+    }
+}
 
-    // rememberSaveable, not remember: navigating into a detail takes this
-    // screen out of composition, and a plain remember loses the tab. On the way
-    // back it was then re-derived from the route argument, so a 양육 detail
-    // returned the member to the other tab (#162). Navigation Compose keeps saveable
-    // state per back stack entry, so the saved tab wins over the argument —
-    // which stays the fallback for a fresh entry from elsewhere.
-    var tab by rememberSaveable { mutableIntStateOf(participationTabIndex(initialTab)) }
-    // The scroll position deserves the same treatment; returning to the top of
-    // a long list is the same class of lost context.
-    val nurtureListState = rememberLazyListState()
-    val serveListState = rememberLazyListState()
-    // No count while the list is loading or unavailable: "0" would claim there is nothing.
-    val nurtureCount = nurture.trainings.size.takeIf { !nurture.isLoading && !nurture.isUnavailable }
-
-    // 단기 사역 counts change with every sign-up, here or elsewhere: re-read them when the tab
-    // opens and whenever the screen resumes — which includes coming back from a detail.
-    LifecycleResumeEffect(tab) {
-        if (tab == TAB_SERVE_INDEX) serveViewModel.refresh()
+@Composable
+internal fun ServeListScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onNavigateToPending: () -> Unit) {
+    val vm: ServeListViewModel = koinViewModel()
+    val state by vm.uiState.collectAsStateWithLifecycle()
+    val s = LocalStrings.current
+    LifecycleResumeEffect(vm) {
+        vm.refresh()
         onPauseOrDispose { }
     }
-    LaunchedEffect(serve.navigateToPending) {
-        if (serve.navigateToPending) {
-            serveViewModel.onPendingNavigationHandled()
+    LaunchedEffect(state.navigateToPending) {
+        if (state.navigateToPending) {
+            vm.onPendingNavigationHandled()
             onNavigateToPending()
         }
     }
+    ParticipationPage(s.serveTitle, s.participationServeHeadline, s.participationServeCaption, onBack) {
+        ServeList(state, rememberLazyListState(), vm::refresh, onOpen)
+    }
+}
 
+@Composable
+private fun ParticipationPage(
+    title: String,
+    headline: String,
+    caption: String,
+    onBack: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val c = DnTheme.colors
     DnBackground(glows = DnGlows.action()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            DnTopBar(
-                title = if (tab == TAB_NURTURE_INDEX) strings.nurtureTitle else strings.serveTitle,
-                onBack = onBackClick,
-            )
-
-            Spacer(Modifier.height(14.dp))
-
-            DnSegmented(
-                options = listOf(strings.nurtureTitle, strings.serveTitle),
-                selectedIndex = tab,
-                onSelect = { tab = it },
-                counts = listOf(nurtureCount?.toString(), serve.count?.toString()),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            )
-
+            DnTopBar(title = title, onBack = onBack)
             Spacer(Modifier.height(18.dp))
-
             Column(Modifier.padding(horizontal = 20.dp)) {
-                Text(
-                    if (tab == TAB_NURTURE_INDEX) strings.participationNurtureHeadline else strings.participationServeHeadline,
-                    style = DnTheme.typography.titleLg,
-                    color = c.textPrimary,
-                )
+                Text(headline, style = DnTheme.typography.titleLg, color = c.textPrimary)
                 Spacer(Modifier.height(6.dp))
-                Text(
-                    if (tab == TAB_NURTURE_INDEX) strings.participationNurtureCaption else strings.participationServeCaption,
-                    style = DnTheme.typography.caption,
-                    color = c.textSecondary,
-                )
+                Text(caption, style = DnTheme.typography.caption, color = c.textSecondary)
             }
-
             Spacer(Modifier.height(18.dp))
-
-            if (tab == TAB_SERVE_INDEX) {
-                ServeList(
-                    state = serve,
-                    listState = serveListState,
-                    onRetry = serveViewModel::refresh,
-                    onOpportunityClick = onServeClick,
-                )
-            } else {
-                NurtureList(
-                    state = nurture,
-                    listState = nurtureListState,
-                    onRetry = trainingViewModel::load,
-                    onNurtureClick = onNurtureClick,
-                )
-            }
+            content()
         }
-
         DnScrollEdge()
     }
 }
 
-/** The 양육 tab. Figma: section `22 · 양육 신청 · Zustände`, board `양육 리스트`. */
 @Composable
 private fun NurtureList(
     state: TrainingListUiState,
@@ -188,7 +130,7 @@ private fun NurtureList(
         state.trainings.isEmpty() -> NurtureMessageCard(DnIcons.Book, strings.nurtureEmpty, edge)
         else -> LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 60.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = DnDock.contentInset()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(state.trainings, key = { it.publicId }) { training: Training ->
@@ -207,21 +149,6 @@ private fun NurtureList(
         }
     }
 }
-
-/**
- * Which tab a route argument selects, and the fallback for anything else.
- *
- * A function rather than a comparison buried in the composable, so the
- * fallback the issue asks for is stated once and can be tested. It reads
- * `ParticipationRoute`'s own constants — this file used to keep a second
- * `TAB_SERVE` with the same value, which would have sent every entry to 양육
- * the day one of the two changed, without a compile error.
- */
-fun participationTabIndex(routeTab: String): Int =
-    if (routeTab == ParticipationRoute.TAB_SERVE) TAB_SERVE_INDEX else TAB_NURTURE_INDEX
-
-const val TAB_NURTURE_INDEX = 0
-const val TAB_SERVE_INDEX = 1
 
 /** One row of either list. Also used by 단기 사역, which lives in its own feature package. */
 @Composable

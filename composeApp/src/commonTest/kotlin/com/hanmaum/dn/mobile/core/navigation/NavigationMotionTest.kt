@@ -9,7 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class NotificationMotionTest {
+class NavigationMotionTest {
     @Test
     fun navigationBackdropIsOpaqueInBothThemes() {
         assertEquals(1f, DnDarkColors.canvas.alpha)
@@ -17,11 +17,11 @@ class NotificationMotionTest {
     }
 
     @Test
-    fun detailSlidesWithoutReversingOrOvershootingEitherEdge() {
+    fun navigationSlidesWithoutReversingOrOvershootingEitherEdge() {
         for (width in listOf(720, 1080, 1440)) {
             for ((start, end) in listOf(width to 0, 0 to width)) {
                 val animation = TargetBasedAnimation(
-                    NotificationMotion.slide, IntOffset.VectorConverter,
+                    navigationSlide, IntOffset.VectorConverter,
                     IntOffset(start, 0), IntOffset(end, 0),
                 )
                 var previous = start

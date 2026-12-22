@@ -32,14 +32,17 @@ import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import com.hanmaum.dn.mobile.features.calendar.domain.model.CalendarEvent
+import com.hanmaum.dn.mobile.features.calendar.domain.repository.CalendarRepository
+import com.hanmaum.dn.mobile.core.i18n.KoStrings
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private class FakeAnnouncementRepository : AnnouncementRepository {
-    override suspend fun getAnnouncements(): List<Announcement> = emptyList()
+private class FakeAnnouncementRepository(var feed: List<Announcement> = emptyList()) : AnnouncementRepository {
+    override suspend fun getAnnouncements(): List<Announcement> = feed
     override suspend fun getAnnouncementById(id: String): AnnouncementLookup = AnnouncementLookup.NotFound
 }
 
@@ -124,7 +127,54 @@ class HomeViewModelTest {
         verseRecords: FakeVerseRecordRepository = FakeVerseRecordRepository(),
         versePreferences: VersePreferences = FakeVersePreferences(),
         push: PushManager = FakePushManager(token = null),
-    ) = HomeViewModel(announcements, notifications, member, verses, verseRecords, versePreferences, push)
+    ) = HomeViewModel(announcements, notifications, member, verses, verseRecords, versePreferences, push,
+        object : CalendarRepository {
+            override suspend fun getEvents(year: Int, month: Int) = Result.success(emptyList<CalendarEvent>())
+            override suspend fun getYearEvents(year: Int) = Result.success(emptyList<CalendarEvent>())
+        },
+    )
+
+    @Test
+    fun onlyPinnedCardsShowAndRefreshUsesTheLatestContact() = runTest(dispatcher) {
+        val pinned = Announcement("1", "Notice", "", "2026-01-01", null, true, "NOTICE", contact = " Team ")
+        val regular = pinned.copy(id = "2", isPinned = false)
+        val repo = FakeAnnouncementRepository()
+        val home = vm(announcements = repo)
+        fun refresh(item: Announcement): List<Announcement> {
+            repo.feed = listOf(regular, item)
+            home.loadAnnouncements()
+            advanceUntilIdle()
+            return home.uiState.value.banners
+        }
+        assertEquals("문의 Team", refresh(pinned).single().homeContact(KoStrings))
+        assertEquals("문의 Office", refresh(pinned.copy(contact = "Office")).single().homeContact(KoStrings))
+        for (empty in listOf(null, "", "   ")) {
+            assertEquals(null, refresh(pinned.copy(contact = empty)).single().homeContact(KoStrings))
+        }
+        assertEquals(emptyList(), refresh(pinned.copy(isPinned = false)))
+        val list = AnnouncementListViewModel(repo)
+        advanceUntilIdle()
+        assertEquals(setOf("1", "2"), list.uiState.value.list.map { it.id }.toSet())
+    }
+
+    @Test
+    fun greetingJoinsOnlySeparateKoreanNameFields() = runTest(dispatcher) {
+        val repo = FakeMemberRepository()
+        val home = vm(member = repo)
+        fun checkName(family: String, given: String, expected: String) {
+            repo.profile = MemberResponse("member", given, family, status = MemberStatus.ACTIVE)
+            home.loadMember()
+            advanceUntilIdle()
+            assertEquals(expected, home.uiState.value.memberName)
+        }
+
+        checkName("김", "서진", "김서진")
+        checkName(" 남궁 ", " 민 수 ", "남궁민 수")
+        checkName("김", "Alex", "김 Alex")
+        checkName("van der Meer", "Anna Maria", "van der Meer Anna Maria")
+        checkName("", "김 민수", "김 민수")
+        checkName("김 민수", "", "김 민수")
+    }
 
     @Test
     fun avatarFollowsVersionRemovalFailureAndAccountSwitch() = runTest(dispatcher) {
@@ -210,6 +260,14 @@ class HomeViewModelTest {
         val vm = vm(verses = FakeVerseRepository(Result.success(verse)))
         vm.loadAnnouncements(); advanceUntilIdle()
         assertEquals(verse, vm.uiState.value.dailyVerse)
+        assertEquals(verse.sourceUrl, vm.uiState.value.dailyVerse?.readingUrl)
+    }
+
+    @Test
+    fun `quiet time opens the Bible homepage when the passage link is missing or blank`() {
+        val daily = DailyVerse(DailyVerseState.PASSAGE, "신명기 3:1-11", "", "", null)
+        assertEquals("https://bible.asher.design/index.php", daily.readingUrl)
+        assertEquals(daily.readingUrl, daily.copy(sourceUrl = "  ").readingUrl)
     }
 
     @Test

@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 class AttendanceViewModel(
@@ -37,6 +36,7 @@ class AttendanceViewModel(
 
     private val _uiState = MutableStateFlow(AttendanceUiState())
     val uiState: StateFlow<AttendanceUiState> = _uiState.asStateFlow()
+    private var schedule: List<AttendanceDefinition> = emptyList()
     private var isFirstResume = true
 
     init {
@@ -61,19 +61,8 @@ class AttendanceViewModel(
         viewModelScope.launch {
             repository.getActiveDefinitions().fold(
                 onSuccess = { definitions ->
-                    val now = kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-                    val today = now.date.toString() // ISO "yyyy-MM-dd"
-                    val todayName = now.dayOfWeek.name // "MONDAY" … "SUNDAY"
-                    val todayDef = definitions.firstOrNull { it.dayOfWeek == todayName }
-                    // Restore immediately from the persisted shared status. The
-                    // concurrent history refresh reconciles it with the server.
-                    val alreadyCheckedIn = todayDef != null && preferences.isCheckedIn(todayDef.publicId, today)
-                    _uiState.update { it.copy(
-                        definition    = todayDef,
-                        isInWindow    = todayDef?.let { d -> isCurrentlyInWindow(d, now.hour, now.minute, now.second) } ?: false,
-                        isCheckedIn   = alreadyCheckedIn,
-                        checkedInDate = if (alreadyCheckedIn) today else null,
-                    )}
+                    schedule = definitions
+                    updateServiceWindow()
                 },
                 onFailure = { err -> println("[AttendanceViewModel] Failed to load definitions: ${err.message}") },
             )
@@ -99,7 +88,8 @@ class AttendanceViewModel(
                 onSuccess = { history ->
                     if (reconcileCheckInStatus) {
                         val serverCheckIn = history.entries
-                            .firstOrNull { it.checkedIn && it.date == todayIso() }
+                            .filter { it.checkedIn && it.date == todayIso() }
+                            .maxByOrNull { it.checkedInAt.orEmpty() }
                         if (serverCheckIn != null) {
                             preferences.markCheckedIn(serverCheckIn.definitionPublicId, serverCheckIn.date)
                         } else {
@@ -209,22 +199,27 @@ class AttendanceViewModel(
     }
 
     private fun todayIso(): String =
-        kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
+        kotlin.time.Clock.System.now().toLocalDateTime(churchTimeZone).date.toString()
 
     private fun markCheckedInForToday() {
         val def = _uiState.value.definition ?: return
         preferences.markCheckedIn(def.publicId, todayIso())
     }
 
-    /** Returns true if current time (hour:minute:second) falls within the definition's window. */
-    private fun isCurrentlyInWindow(def: AttendanceDefinition, hour: Int, minute: Int, second: Int): Boolean {
-        return try {
-            val startParts = def.windowStart.split(":")
-            val endParts   = def.windowEnd.split(":")
-            val nowSecs    = hour * 3600 + minute * 60 + second
-            val startSecs  = startParts[0].toInt() * 3600 + startParts[1].toInt() * 60 + startParts[2].toInt()
-            val endSecs    = endParts[0].toInt()   * 3600 + endParts[1].toInt()   * 60 + endParts[2].toInt()
-            nowSecs in startSecs..endSecs
-        } catch (_: Exception) { false }
+    fun updateServiceWindow() {
+        val now = kotlin.time.Clock.System.now().toLocalDateTime(churchTimeZone)
+        val today = now.date.toString()
+        val services = serviceSchedule(schedule, now)
+        val checked = services.today?.let { preferences.isCheckedIn(it.publicId, today) } == true
+        _uiState.update {
+            it.copy(
+                definitions = schedule,
+                definition = services.today,
+                nextService = services.next,
+                isInWindow = services.open,
+                isCheckedIn = checked,
+                checkedInDate = today.takeIf { checked },
+            )
+        }
     }
 }

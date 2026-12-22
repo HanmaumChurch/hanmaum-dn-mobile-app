@@ -35,7 +35,20 @@ interface AppStrings {
     fun consentProblem(problem: ConsentProblem): String
     val bulletin: BulletinStrings
     val languageTag: String
-    val homeWelcome: String
+    val homeMainHall: String
+    fun servicePart(number: Int): String
+    val navMenu: String
+    val menuTitle: String
+    val menuWorship: String
+    val menuCommunity: String
+    val menuMore: String
+    val menuAttendance: String
+    val menuFaithLife: String get() = faithLifeTitle
+    val menuApplications: String get() = myApplicationsTitle
+    val homePinned: String
+    val homeAllNews: String
+    val homeBulletin: String
+    val homeSchedule: String
     val attendanceSlideToCheckIn: String
     val fullWeekdays: List<String>
     val initialLanguageHint: String
@@ -509,6 +522,7 @@ interface AppStrings {
 
     // 나의 신청 (the member's own applications)
     /** Title of the page and of the 프로필 row that opens it. */
+    val faithLifeTitle: String
     val myApplicationsTitle: String
     /** Second line of that 프로필 row. */
     val myApplicationsMenuSubtitle: String
@@ -725,7 +739,18 @@ object EnStrings : AppStrings {
         ConsentProblem.POLICY_UNAVAILABLE -> consentUnavailable
         ConsentProblem.WITHDRAW -> consentWithdrawFailed
     }
-    override val homeWelcome = "Welcome"
+    override val homeMainHall = "Main sanctuary"
+    override fun servicePart(number: Int) = "Service $number"
+    override val navMenu = "Menu"
+    override val menuTitle = "Full menu"
+    override val menuWorship = "Worship and Scripture"
+    override val menuCommunity = "Community"
+    override val menuMore = "More"
+    override val menuAttendance = "Attendance"
+    override val homePinned = "Pinned announcements"
+    override val homeAllNews = "All news"
+    override val homeBulletin = "View bulletin"
+    override val homeSchedule = "View service schedule"
     override val attendanceSlideToCheckIn = "Slide to check in"
     override val fullWeekdays = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
     override fun calendarDayEvents(day: Int) = "Events on day $day"
@@ -1098,9 +1123,9 @@ object EnStrings : AppStrings {
     override val selectDate = "Select date"
     override val markRecitation = "Complete today’s verse recitation"
     override val markQuietTime = "Complete today’s quiet time"
-    override val verseTodayTitle = "Today’s Passage"
+    override val verseTodayTitle = "Quiet time"
     override val verseReadAction = "Read"
-    override val verseWeeklyTitle = "Weekly Memory Verse"
+    override val verseWeeklyTitle = "Memory verse"
     override val verseSundayServiceTitle = "Sunday service"
     override val verseSundayServiceHint = "Read along with today’s sermon passage"
     override fun verseRecordsUnavailable(reason: String) = "Could not load your record. Please try again."
@@ -1112,6 +1137,7 @@ object EnStrings : AppStrings {
     override fun verseWeekRange(startMonth: Int, startDay: Int, endMonth: Int, endDay: Int) =
         "${months[startMonth].take(3)} $startDay – ${months[endMonth].take(3)} $endDay"
 
+    override val faithLifeTitle = "My faith life"
     override val myApplicationsTitle = "My applications"
     override val myApplicationsMenuSubtitle = "Discipleship and ministry, and how they stand"
     override val myApplicationsEmpty = "You have not applied for anything yet."
@@ -1305,7 +1331,20 @@ object KoStrings : AppStrings {
         ConsentProblem.POLICY_UNAVAILABLE -> consentUnavailable
         ConsentProblem.WITHDRAW -> consentWithdrawFailed
     }
-    override val homeWelcome = "환영합니다"
+    override val homeMainHall = "본당"
+    override fun servicePart(number: Int) = "${number}부"
+    override val navMenu = "메뉴"
+    override val menuTitle = "전체 메뉴"
+    override val menuWorship = "예배와 말씀"
+    override val menuCommunity = "공동체"
+    override val menuMore = "더보기"
+    override val menuAttendance = "출석 현황"
+    override val menuFaithLife = "믿음 생활"
+    override val menuApplications = "신청 확인"
+    override val homePinned = "고정 공지"
+    override val homeAllNews = "전체 소식"
+    override val homeBulletin = "주보 보기"
+    override val homeSchedule = "예배 일정 보기"
     override val attendanceSlideToCheckIn = "밀어서 출석하기"
     override val fullWeekdays = listOf("일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일")
     override fun calendarDayEvents(day: Int) = "${day}일 일정"
@@ -1678,9 +1717,9 @@ object KoStrings : AppStrings {
     override val selectDate = "날짜 선택"
     override val markRecitation = "오늘의 말씀 암송 완료"
     override val markQuietTime = "오늘의 묵상 완료"
-    override val verseTodayTitle = "오늘의 말씀"
+    override val verseTodayTitle = "큐티 말씀"
     override val verseReadAction = "읽기"
-    override val verseWeeklyTitle = "주간 암송 구절"
+    override val verseWeeklyTitle = "암송 말씀"
     override val verseSundayServiceTitle = "주일 말씀"
     override val verseSundayServiceHint = "설교 본문으로 함께 읽어요"
     override fun verseRecordsUnavailable(reason: String) = "기록을 불러오지 못했어요. 다시 시도해 주세요."
@@ -1692,6 +1731,7 @@ object KoStrings : AppStrings {
     override fun verseWeekRange(startMonth: Int, startDay: Int, endMonth: Int, endDay: Int) =
         "${months[startMonth]} ${startDay}일 ~ ${months[endMonth]} ${endDay}일"
 
+    override val faithLifeTitle = "나의 믿음 생활"
     override val myApplicationsTitle = "나의 신청 확인하기"
     override val myApplicationsMenuSubtitle = "양육 · 사역 신청 내역과 진행 상황"
     override val myApplicationsEmpty = "아직 신청한 내역이 없습니다."

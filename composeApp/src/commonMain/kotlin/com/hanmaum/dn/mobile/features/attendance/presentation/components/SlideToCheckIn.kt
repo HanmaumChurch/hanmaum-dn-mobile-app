@@ -29,10 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.hanmaum.dn.mobile.core.presentation.components.CompletionMotion
@@ -48,6 +51,9 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+internal fun canSlideToCheckIn(enabled: Boolean, checkedIn: Boolean, isBusy: Boolean) =
+    enabled && !checkedIn && !isBusy
+
 internal fun shouldCheckIn(progress: Float) = progress > .75f
 
 /** The gesture submits once. Only a confirmed check-in reveals the completed track. */
@@ -60,6 +66,7 @@ fun SlideToCheckIn(
     onCheckIn: () -> Unit,
     modifier: Modifier = Modifier,
     disabledLabel: String = label,
+    highlightAvailable: Boolean = false,
 ) {
     val c = DnTheme.colors
     val density = LocalDensity.current
@@ -93,15 +100,24 @@ fun SlideToCheckIn(
             if (checkedIn && motion == null) 1f else animatedProgress
         }
     }
-    val charcoal = DnDarkColors.surface3
+    val canSlide = canSlideToCheckIn(enabled, checkedIn, isBusy)
     val track = when {
-        checkedIn && motion == null -> charcoal
-        enabled || checkedIn || isBusy -> c.limeDim
+        checkedIn -> if (motion == null) c.surface2 else c.surface3
+        enabled || isBusy -> c.limeDim
         else -> c.surface2
     }
-    Box(modifier.fillMaxWidth().height(64.dp).onSizeChanged { trackWidthPx = it.width.toFloat() }) {
-        Canvas(Modifier.matchParentSize().clip(DnPillShape).background(track).border(1.dp, charcoal, DnPillShape)) {
-            if (enabled || isBusy || motion != null) {
+    val outline = when {
+        checkedIn -> c.strokeStrong
+        highlightAvailable -> c.lime
+        else -> DnDarkColors.surface3
+    }
+    Box(
+        modifier.fillMaxWidth().height(64.dp)
+            .semantics(mergeDescendants = true) { if (!canSlide) disabled() }
+            .onSizeChanged { trackWidthPx = it.width.toFloat() },
+    ) {
+        Canvas(Modifier.matchParentSize().clip(DnPillShape).background(track).border(1.dp, outline, DnPillShape)) {
+            if (!checkedIn && (enabled || isBusy || motion != null)) {
                 val width = size.height + maxDrag * progress.coerceIn(0f, 1f)
                 drawRoundRect(
                     c.lime.copy(alpha = .35f),
@@ -112,7 +128,7 @@ fun SlideToCheckIn(
             if (checkedIn && motion != null) {
                 val radius = knob.toPx() / 2f + size.width * motion.fill.value
                 if (motion.fill.value > 0f) {
-                    drawCircle(charcoal, radius, Offset(size.width - center.y, center.y))
+                    drawCircle(c.surface2, radius, Offset(size.width - center.y, center.y))
                 }
             }
         }
@@ -120,7 +136,7 @@ fun SlideToCheckIn(
             text = if (checkedIn || enabled) label else disabledLabel,
             style = DnTheme.typography.bodyStrong,
             color = when {
-                checkedIn -> DnDarkColors.textPrimary
+                checkedIn -> c.textSecondary
                 enabled -> c.limeInk
                 else -> c.textTertiary
             },
@@ -129,7 +145,7 @@ fun SlideToCheckIn(
             },
         )
 
-        if (enabled && !checkedIn) {
+        if (canSlide) {
             Icon(
                 imageVector = DnIcons.ChevronsRight,
                 contentDescription = null,
@@ -153,9 +169,9 @@ fun SlideToCheckIn(
                     scaleX = 1f + pop
                     scaleY = 1f + pop
                 }
-                .background(if (checkedIn) charcoal else if (enabled) c.lime else c.surface3, DnPillShape)
+                .background(if (checkedIn) Color.Transparent else if (enabled) c.lime else c.surface3, DnPillShape)
                 .then(
-                    if (enabled && !checkedIn && !isBusy) {
+                    if (canSlide) {
                         Modifier.draggable(
                             orientation = Orientation.Horizontal,
                             state = rememberDraggableState { delta ->
@@ -181,10 +197,10 @@ fun SlideToCheckIn(
                     color = c.onLime,
                 )
                 checkedIn -> Canvas(Modifier.size(24.dp)) {
-                    drawCompletionCheck(c.lime, motion?.check?.value ?: 1f)
+                    drawCompletionCheck(c.textSecondary, motion?.check?.value ?: 1f)
                     val burst = motion?.burst?.value ?: 1f
                     if (burst > 0f && burst < 1f) {
-                        val color = DnDarkColors.textPrimary.copy(alpha = ((1f - burst) * 3f).coerceAtMost(1f))
+                        val color = c.textPrimary.copy(alpha = ((1f - burst) * 3f).coerceAtMost(1f))
                         val radius = (20f + 40f * burst).dp.toPx()
                         drawCircle(color, radius, style = Stroke(1.dp.toPx()))
                         repeat(16) { i ->

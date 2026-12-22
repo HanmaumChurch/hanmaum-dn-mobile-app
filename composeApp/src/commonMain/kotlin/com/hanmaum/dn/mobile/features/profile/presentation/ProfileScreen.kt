@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
+import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnTextField
 import com.hanmaum.dn.mobile.features.login.domain.model.Countries
 import com.hanmaum.dn.mobile.features.login.presentation.FieldError
@@ -40,6 +42,8 @@ import com.hanmaum.dn.mobile.features.login.presentation.components.PhoneCountry
 import com.hanmaum.dn.mobile.features.login.presentation.components.PhoneCountryPrefix
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -71,6 +76,7 @@ import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import com.hanmaum.dn.mobile.core.presentation.theme.DnCardShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnInnerShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
+import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTileShape
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
 import com.hanmaum.dn.mobile.features.member.data.model.MemberResponse
@@ -94,27 +100,20 @@ import org.koin.compose.viewmodel.koinViewModel
  *
  * Viewing and editing stay one screen driven by the existing `isEditing`
  * flag — splitting them would have meant a new route and a second view model
- * for no behavioural gain. Everything the member configures now lives behind
- * the 설정 row — theme, language, sign-in and location in one place, instead of
- * a growing list of toggles wedged between the profile and the logout button.
+ * for no behavioural gain. Settings is available from the full menu.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     onLogout: () -> Unit,
     onBack: () -> Unit,
-    onSettings: () -> Unit,
+    onFaithLife: () -> Unit,
     onMyApplications: () -> Unit,
     viewModel: ProfileViewModel = koinViewModel(),
 ) {
     val strings = LocalStrings.current
-    // The same AttendanceViewModel Home already uses, so the 올해 출석 figure
-    // costs no request of its own here.
-    val attendanceViewModel: AttendanceViewModel = koinViewModel()
-    val attendance by attendanceViewModel.uiState.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
     val loggedOut by viewModel.loggedOut.collectAsState()
-    val verseRecords by viewModel.verseRecords.collectAsState()
     val c = DnTheme.colors
     val picker = rememberProfileImagePicker()
     val imageLoader: ProfileImageLoader = koinInject()
@@ -174,10 +173,8 @@ fun ProfileScreen(
                             avatar = state.avatar,
                             imageLoader = imageLoader,
                             onAvatarLoadFailed = viewModel::onAvatarLoadFailed,
-                            summary = attendance.summary,
-                            verseRecords = verseRecords,
                             onEdit = viewModel::startEditing,
-                            onSettings = onSettings,
+                            onFaithLife = onFaithLife,
                             onMyApplications = onMyApplications,
                             onLogout = viewModel::logout,
                         )
@@ -197,10 +194,8 @@ private fun ProfileViewContent(
     avatar: ProfileAvatar?,
     imageLoader: ProfileImageLoader,
     onAvatarLoadFailed: (ProfileAvatar, Int?) -> Unit,
-    summary: AttendanceSummary?,
-    verseRecords: VerseRecords?,
     onEdit: () -> Unit,
-    onSettings: () -> Unit,
+    onFaithLife: () -> Unit,
     onMyApplications: () -> Unit,
     onLogout: () -> Unit,
 ) {
@@ -249,8 +244,65 @@ private fun ProfileViewContent(
 
         Spacer(Modifier.height(22.dp))
 
+        MenuRow(DnIcons.User, strings.profileEdit, null, onEdit)
+        Spacer(Modifier.height(10.dp))
+        MenuRow(DnIcons.BarChart, strings.faithLifeTitle, null, onFaithLife)
+        Spacer(Modifier.height(10.dp))
+        MenuRow(
+            icon = DnIcons.ListBulleted,
+            label = strings.myApplicationsTitle,
+            value = null,
+            onClick = onMyApplications,
+            subtitle = strings.myApplicationsMenuSubtitle,
+        )
+
+        Spacer(Modifier.height(18.dp))
+
+        DnTintedButton(strings.profileLogout, onLogout, Modifier.fillMaxWidth())
+
+        Spacer(Modifier.height(DnDock.contentInset()))
+    }
+}
+
+@Composable
+internal fun FaithLifeScreen(
+    onBack: () -> Unit,
+    viewModel: ProfileViewModel = koinViewModel(),
+    attendanceViewModel: AttendanceViewModel = koinViewModel(),
+) {
+    val profile by viewModel.uiState.collectAsState()
+    val attendance by attendanceViewModel.uiState.collectAsState()
+    val records by viewModel.verseRecords.collectAsState()
+    val strings = LocalStrings.current
+    LaunchedEffect(viewModel) { viewModel.loadFaithLife() }
+
+    DnBackground(glows = DnGlows.action()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            DnTopBar(title = strings.faithLifeTitle, onBack = onBack)
+            when (val state = profile) {
+                ProfileUiState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
+                    CircularProgressIndicator(color = DnTheme.colors.lime)
+                }
+                is ProfileUiState.Error -> DnErrorState(onRetry = viewModel::loadFaithLife)
+                is ProfileUiState.Success -> Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        .padding(horizontal = AppSpacing.md, vertical = AppSpacing.lg),
+                ) {
+                    FaithLifeStats(state.profile, attendance.summary, records)
+                    Spacer(Modifier.height(DnDock.contentInset()))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FaithLifeStats(profile: MemberResponse, summary: AttendanceSummary?, verseRecords: VerseRecords?) {
+    val c = DnTheme.colors
+    val strings = LocalStrings.current
+    Column(Modifier.fillMaxWidth()) {
         // Three membership metrics on top, the two 말씀 records below — the
-        // grid the Figma profile frame defines. Both rows run on the same
+        // grid used on 나의 믿음 생활. Both rows run on the same
         // three columns, so the second row's tiles line up with the first's
         // and simply leave the third slot empty.
         val today = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
@@ -298,26 +350,6 @@ private fun ProfileViewContent(
             )
             Spacer(Modifier.weight(1f))
         }
-
-        Spacer(Modifier.height(22.dp))
-
-        MenuRow(DnIcons.User, strings.profileEdit, null, onEdit)
-        Spacer(Modifier.height(10.dp))
-        MenuRow(
-            icon = DnIcons.ListBulleted,
-            label = strings.myApplicationsTitle,
-            value = null,
-            onClick = onMyApplications,
-            subtitle = strings.myApplicationsMenuSubtitle,
-        )
-        Spacer(Modifier.height(10.dp))
-        MenuRow(DnIcons.Settings, strings.settingsTitle, null, onSettings)
-
-        Spacer(Modifier.height(18.dp))
-
-        DnTintedButton(strings.profileLogout, onLogout, Modifier.fillMaxWidth())
-
-        Spacer(Modifier.height(60.dp))
     }
 }
 
@@ -333,7 +365,20 @@ private fun StatTile(label: String, value: String, accent: androidx.compose.ui.g
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text(value, style = DnTheme.typography.stat, color = accent, maxLines = 1)
+        // The localized membership duration can be wider than a three-column tile.
+        val stat = DnTheme.typography.stat
+        val lineHeight = with(LocalDensity.current) { stat.lineHeight.toDp() }
+        Box(Modifier.heightIn(min = lineHeight), contentAlignment = Alignment.Center) {
+            BasicText(
+                text = value,
+                style = stat.copy(color = accent),
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = DnTheme.typography.captionStrong.fontSize,
+                    maxFontSize = stat.fontSize,
+                ),
+            )
+        }
         Text(label, style = DnTheme.typography.label, color = c.textTertiary)
     }
 }
@@ -607,7 +652,7 @@ private fun ProfileEditContent(
             )
         }
 
-        Spacer(Modifier.height(60.dp))
+        Spacer(Modifier.height(DnDock.contentInset()))
     }
 }
 

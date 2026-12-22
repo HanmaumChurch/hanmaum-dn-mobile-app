@@ -89,6 +89,14 @@ object DnIcons {
         )
     }
 
+    val Info: ImageVector by lazy {
+        stroked(
+            "Info",
+            "M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2 Z",
+            "M12 7.5 V7.6 M12 11 V16.5",
+        )
+    }
+
     val News: ImageVector by lazy {
         stroked(
             "News",
@@ -332,6 +340,10 @@ object DnIcons {
         "M12 10.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z",
         "M12 17.1a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z",
         )
+    }
+
+    val BarChart: ImageVector by lazy {
+        stroked("BarChart", "M3 4v15a1 1 0 0 0 1 1h17", "M8 15v-4", "M13 15V5", "M18 15V8")
     }
 
     val ListBulleted: ImageVector by lazy {

@@ -5,6 +5,7 @@ import com.hanmaum.dn.mobile.core.i18n.EnStrings
 import com.hanmaum.dn.mobile.core.i18n.KoStrings
 import com.hanmaum.dn.mobile.core.presentation.components.CompletionMotion
 import com.hanmaum.dn.mobile.core.presentation.theme.AppMotion
+import com.hanmaum.dn.mobile.features.attendance.presentation.components.canSlideToCheckIn
 import com.hanmaum.dn.mobile.features.attendance.presentation.components.shouldCheckIn
 import com.hanmaum.dn.mobile.features.verse.domain.model.VerseRecordKind
 import com.hanmaum.dn.mobile.features.verse.presentation.components.markLabel
@@ -27,6 +28,14 @@ class CompletionMotionTest {
             delay(16)
             return onFrame(currentTime * 1_000_000L)
         }
+    }
+
+    @Test
+    fun sliderOnlyAllowsAnAvailableUnconfirmedService() {
+        assertTrue(canSlideToCheckIn(enabled = true, checkedIn = false, isBusy = false))
+        assertFalse(canSlideToCheckIn(enabled = true, checkedIn = true, isBusy = false))
+        assertFalse(canSlideToCheckIn(enabled = true, checkedIn = false, isBusy = true))
+        assertFalse(canSlideToCheckIn(enabled = false, checkedIn = false, isBusy = false))
     }
 
     @Test

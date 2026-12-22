@@ -1,98 +1,77 @@
 package com.hanmaum.dn.mobile.features.announcement.presentation
 
-import androidx.compose.runtime.key
-import org.koin.compose.koinInject
-import com.hanmaum.dn.mobile.features.profile.presentation.ProfileAvatarImage
-import com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar
-import com.hanmaum.dn.mobile.core.i18n.AppStrings
-import com.hanmaum.dn.mobile.core.i18n.displayDate
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.hanmaum.dn.mobile.core.domain.repository.RememberedWeeklyVerse
+import com.hanmaum.dn.mobile.core.i18n.AppStrings
+import com.hanmaum.dn.mobile.core.i18n.KoStrings
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
-import com.hanmaum.dn.mobile.features.verse.domain.model.DailyVerse
-import com.hanmaum.dn.mobile.features.verse.domain.model.DailyVerseState
-import com.hanmaum.dn.mobile.features.verse.domain.model.VerseRecordKind
-import com.hanmaum.dn.mobile.features.verse.domain.model.VerseStreak
-import com.hanmaum.dn.mobile.features.verse.domain.model.WeeklyVerse
-import com.hanmaum.dn.mobile.features.verse.presentation.components.StreakBar
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
+import com.hanmaum.dn.mobile.core.i18n.message
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
-import com.hanmaum.dn.mobile.core.presentation.components.DnGlassIconButton
-import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnDock
-import com.hanmaum.dn.mobile.core.presentation.components.DnScrollEdge
+import com.hanmaum.dn.mobile.core.presentation.components.DnGlassIconButton
 import com.hanmaum.dn.mobile.core.presentation.components.dnPressable
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
-import com.hanmaum.dn.mobile.core.presentation.theme.DnCardShape
+import com.hanmaum.dn.mobile.core.presentation.theme.AppSize
+import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
 import com.hanmaum.dn.mobile.core.presentation.theme.DnPillShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
-import com.hanmaum.dn.mobile.core.presentation.theme.DnTileShape
+import com.hanmaum.dn.mobile.core.presentation.theme.HomeLayout
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
-import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
-import com.hanmaum.dn.mobile.features.bulletin.presentation.BulletinViewModel
-import com.hanmaum.dn.mobile.features.bulletin.presentation.BulletinHomeCard
-import com.hanmaum.dn.mobile.features.announcement.domain.model.Announcement
-import com.hanmaum.dn.mobile.features.attendance.domain.model.AttendanceSummary
+import com.hanmaum.dn.mobile.features.attendance.presentation.AttendanceUiState
 import com.hanmaum.dn.mobile.features.attendance.presentation.AttendanceViewModel
+import com.hanmaum.dn.mobile.features.attendance.presentation.churchTimeZone
 import com.hanmaum.dn.mobile.features.attendance.presentation.components.SlideToCheckIn
+import com.hanmaum.dn.mobile.features.bulletin.presentation.BulletinViewModel
+import com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar
+import com.hanmaum.dn.mobile.features.profile.presentation.ProfileAvatarImage
+import com.hanmaum.dn.mobile.features.verse.domain.model.DailyVerseState
+import com.hanmaum.dn.mobile.features.verse.domain.model.VerseRecordKind
+import com.hanmaum.dn.mobile.features.verse.presentation.components.StreakBar
+import hanmaumdnapp.composeapp.generated.resources.Res
+import hanmaumdnapp.composeapp.generated.resources.home_horizon_dark
+import hanmaumdnapp.composeapp.generated.resources.home_horizon_light
+import kotlinx.coroutines.delay
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.painterResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-/**
- * Home.
- *
- * Everything on this screen is driven by endpoints the app already calls,
- * except the explicitly marked verse placeholders.
- */
 @Composable
 fun HomeScreen(
     onAnnouncementClick: (String) -> Unit,
     onViewAllClick: () -> Unit,
-    onFloorPlanClick: () -> Unit,
     onProfileClick: () -> Unit,
     onNotificationsClick: () -> Unit,
-    onNurtureClick: () -> Unit,
-    onServeClick: () -> Unit,
-    onAttendanceClick: () -> Unit,
-    onCommunityClick: () -> Unit,
-    onBulletinClick: () -> Unit,
+    onBulletinClick: (LocalDate) -> Unit,
 ) {
     val viewModel: HomeViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -103,19 +82,8 @@ fun HomeScreen(
         onPauseOrDispose { }
     }
 
-    // Nothing else asks for the content: the ViewModel's init only wires up the
-    // push-token collector. Without this, banners, announcements and the
-    // greeting name all stay empty for ever.
-    //
-    // On entry rather than on resume, which is the split loadUnseenCount()
-    // documents: the badge is cheap and goes stale the moment the notification
-    // list opens, the whole list is neither.
-    LaunchedEffect(Unit) { viewModel.loadAnnouncements() }
-
-    // The badge is cleared server-side the moment the list opens, so it has to
-    // be re-read on the way back — otherwise Home keeps showing a stale count.
     LifecycleResumeEffect(Unit) {
-        viewModel.loadUnseenCount()
+        viewModel.loadAnnouncements()
         viewModel.loadMember()
         onPauseOrDispose { viewModel.clearMember() }
     }
@@ -127,121 +95,311 @@ fun HomeScreen(
         onPauseOrDispose { }
     }
 
-    val uriHandler = LocalUriHandler.current
-    val strings = LocalStrings.current
-    val today = remember {
-        kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
-    }
-
-    val c = DnTheme.colors
-
-    DnBackground(glows = DnGlows.action()) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .statusBarsPadding(),
-        ) {
-            HomeHeader(
-                memberName = state.memberName,
-                avatar = state.avatar,
-                onProfileClick = onProfileClick,
-                onNotificationsClick = onNotificationsClick,
-                unseenCount = state.unseenCount,
-            )
-
-            Spacer(Modifier.height(14.dp))
-
-            QuickMenuRow(
-                entries = quickMenuEntries(
-                    strings = LocalStrings.current,
-                    onNurtureClick = onNurtureClick,
-                    onServeClick = onServeClick,
-                    onFloorPlanClick = onFloorPlanClick,
-                    onAttendanceClick = onAttendanceClick,
-                    onCommunityClick = onCommunityClick,
-                    onBulletinClick = onBulletinClick,
-                ),
-            )
-
-            bulletin.content?.let { read ->
-                Spacer(Modifier.height(AppSpacing.md))
-                BulletinHomeCard(read, onBulletinClick, Modifier.padding(horizontal = AppSpacing.md))
+    var now by remember { mutableStateOf(localNow()) }
+    val today = now.date
+    LaunchedEffect(attendanceViewModel) {
+        while (true) {
+            delay(30_000)
+            attendanceViewModel.updateServiceWindow()
+            val previous = now.date
+            now = localNow()
+            if (previous != now.date) {
+                viewModel.loadAnnouncements()
+                bulletinViewModel.refreshIfStale()
             }
-
-            Spacer(Modifier.height(20.dp))
-
-            NewsCarousel(
-                banners = state.banners.ifEmpty { state.announcements },
-                onClick = onAnnouncementClick,
-            )
-
-            Spacer(Modifier.height(20.dp))
-
-            Box(Modifier.padding(horizontal = 20.dp)) {
-                SlideToCheckIn(
-                    label = if (attendance.isCheckedIn) strings.attendanceCheckedIn else strings.attendanceSlideToCheckIn,
-                    disabledLabel = strings.attendanceNotInWindow,
-                    enabled = attendance.isInWindow && !attendance.isCheckedIn,
-                    checkedIn = attendance.isCheckedIn,
-                    isBusy = attendance.isCheckingIn,
-                    onCheckIn = attendanceViewModel::checkIn,
-                )
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            HomeTiles(
-                serviceTitle = attendance.definition?.title,
-                serviceTime = attendance.definition?.let { def ->
-                    "${dayLabel(def.dayOfWeek, strings)} ${def.windowStart.take(5)}"
-                },
-                // Same AttendanceViewModel that drives the check-in slider above,
-                // so the tile costs no second request.
-                summary = attendance.summary,
-                onAttendanceClick = onAttendanceClick,
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            // Hidden on days the plan has no entry, and while the call is in
-            // flight — an empty passage card is worse than none.
-            state.dailyVerse?.let { verse ->
-                DailyPassageCard(
-                    verse = verse,
-                    streak = state.verseRecords?.quietTime,
-                    streakError = state.verseRecordsError,
-                    today = today,
-                    onReadClick = { verse.sourceUrl?.let(uriHandler::openUri) },
-                    onMarkToday = { viewModel.markVerseRecord(VerseRecordKind.QUIET_TIME) },
-                )
-
-                Spacer(Modifier.height(12.dp))
-            }
-
-            // Never hidden: with the verse, or with the reason there is none plus
-            // whatever this device still remembers.
-            WeeklyVerseCard(
-                verse = state.weeklyVerse,
-                error = state.weeklyVerseError,
-                loaded = state.weeklyVerseLoaded,
-                remembered = state.rememberedWeeklyVerse,
-                streak = state.verseRecords?.recitation,
-                streakError = state.verseRecordsError,
-                today = today,
-                onMarkToday = { viewModel.markVerseRecord(VerseRecordKind.RECITATION) },
-            )
-
-            // room for the floating dock plus its scroll edge
-            Spacer(Modifier.height(DnDock.contentInset(extra = 22.dp)))
         }
+    }
+    val scheduled = attendance.displayService(today)
+    LaunchedEffect(scheduled?.date) { scheduled?.let { viewModel.loadServiceEvents(it.date) } }
+    val strings = LocalStrings.current
+    val edition = bulletin.content?.bulletin
+    val active = attendance.isInWindow || attendance.isCheckedIn || attendance.isCheckingIn
+    val service = remember(scheduled, state.serviceEvents, edition, now, strings, active) {
+        scheduled?.details(state.serviceEvents, edition, now, strings, active) ?: edition?.takeIf {
+            it.serviceDate >= today && it.serviceDate.dayOfWeek == DayOfWeek.SUNDAY
+        }?.let {
+            HomeService(it.serviceName.orEmpty(), it.serviceDate, it.serviceStartTime, strings.homeMainHall, false, it.serviceDate)
+        }
+    }
+    HomeContent(
+        state, attendance, service, today, attendanceViewModel::checkIn, viewModel::markVerseRecord,
+        onAnnouncementClick, onViewAllClick, onProfileClick, onNotificationsClick, onBulletinClick,
+    )
+}
 
-        DnScrollEdge()
+@Composable
+internal fun HomeContent(
+    state: HomeUiState,
+    attendance: AttendanceUiState,
+    service: HomeService?,
+    today: LocalDate,
+    onCheckIn: () -> Unit,
+    onMark: (VerseRecordKind) -> Unit,
+    onAnnouncementClick: (String) -> Unit,
+    onViewAllClick: () -> Unit,
+    onProfileClick: () -> Unit,
+    onNotificationsClick: () -> Unit,
+    onBulletinClick: (LocalDate) -> Unit,
+) {
+    var showSchedule by remember { mutableStateOf(false) }
+    val c = DnTheme.colors
+    if (showSchedule) ServiceTimes(attendance) { showSchedule = false }
+    // Home has a profile and date header over the service artwork instead of a back bar.
+    DnBackground {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val bottom = DnDock.contentInset(extra = HomeLayout.gap)
+            val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val available = maxHeight - top - bottom
+            val compact = available < HomeLayout.compactContentHeight
+            val tight = available < HomeLayout.shortContentHeight
+            Column(Modifier.fillMaxSize().padding(bottom = bottom)) {
+                Box {
+                    Image(
+                        painterResource(if (c.isDark) Res.drawable.home_horizon_dark else Res.drawable.home_horizon_light),
+                        null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds,
+                    )
+                    Column(Modifier.statusBarsPadding().padding(top = if (tight) AppSpacing.xs else AppSpacing.md)) {
+                        HomeHeader(today, state.avatar, state.memberName, onProfileClick, onNotificationsClick, state.unseenCount)
+                        ServicePanel(service, today, attendance, onCheckIn,
+                            onBulletinClick, { showSchedule = true }, tight)
+                        if (!tight) Spacer(Modifier.height(if (compact) AppSpacing.sm else AppSpacing.xl))
+                        Column(Modifier.padding(horizontal = HomeLayout.inset)) {
+                            PinnedNewsHeading(onViewAllClick)
+                            if (!tight) Spacer(Modifier.height(AppSpacing.sm))
+                        }
+                    }
+                }
+                // Reserve the checks before measuring the flexible announcement area.
+                Column(Modifier.weight(1f, fill = false).padding(horizontal = HomeLayout.inset)) {
+                    PinnedNews(state.banners, onAnnouncementClick, compact)
+                }
+                Box(Modifier.padding(horizontal = HomeLayout.inset)) {
+                    Readings(state, today, onMark, compact)
+                }
+            }
+        }
+    }
+}
+
+private fun localNow() = kotlin.time.Clock.System.now().toLocalDateTime(churchTimeZone)
+
+@Composable
+private fun ServicePanel(
+    service: HomeService?,
+    today: LocalDate,
+    attendance: AttendanceUiState,
+    onCheckIn: () -> Unit,
+    onBulletin: (LocalDate) -> Unit,
+    onSchedule: () -> Unit,
+    tight: Boolean,
+) {
+    val c = DnTheme.colors
+    val strings = LocalStrings.current
+    val active = attendance.isInWindow || attendance.isCheckedIn || attendance.isCheckingIn
+    Column(
+        Modifier.fillMaxWidth().padding(
+            start = HomeLayout.inset, end = HomeLayout.inset,
+            top = if (tight) AppSpacing.sm else AppSpacing.xl + AppSpacing.lg,
+        ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(service?.title?.ifBlank { strings.nextService } ?: strings.nothingScheduled,
+            style = DnTheme.typography.display, color = c.textPrimary, textAlign = TextAlign.Center)
+        Row(Modifier.heightIn(min = AppSize.touchTarget), verticalAlignment = Alignment.CenterVertically) {
+            if (service != null) {
+                val day = when {
+                    today != service.date -> strings.nurtureMonthDay(service.date.month.ordinal + 1, service.date.day)
+                    !active -> strings.notificationsToday
+                    else -> null
+                }
+                val time = service.time?.let(strings::serviceTime)
+                val label = listOfNotNull(day, strings.attendanceCheckIn.takeIf { service.checkInTimeOnly }, time)
+                    .joinToString(" ")
+                val details = listOfNotNull(label.takeIf { it.isNotBlank() }, service.location)
+                Text(details.joinToString("   ·   "),
+                    Modifier.weight(1f, fill = false), style = DnTheme.typography.headline,
+                    color = c.textPrimary, textAlign = TextAlign.Center)
+            }
+            service?.bulletinDate?.let { date ->
+                // Include the link's touch padding in the spacing after the separator.
+                Text("·", Modifier.padding(start = HomeLayout.gap, end = HomeLayout.gap - AppSpacing.sm),
+                    style = DnTheme.typography.headline, color = c.textPrimary)
+                Row(
+                    Modifier.dnPressable(shape = DnPillShape) { onBulletin(date) }
+                        .heightIn(min = AppSize.touchTarget)
+                        .padding(horizontal = AppSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(HomeLayout.smallGap),
+                ) {
+                    Icon(DnIcons.Book, null, Modifier.size(HomeLayout.bulletinIcon), tint = c.textPrimary)
+                    Text(strings.homeBulletin, style = DnTheme.typography.headline, color = c.textPrimary)
+                    Icon(DnIcons.ChevronRight, null, Modifier.size(HomeLayout.bulletinIcon), tint = c.textPrimary)
+                }
+            }
+        }
+        Spacer(Modifier.height(if (tight) AppSpacing.xs else AppSpacing.md))
+        if (active) {
+            SlideToCheckIn(
+                label = if (attendance.isCheckedIn) strings.attendanceCheckedIn else strings.attendanceSlideToCheckIn,
+                enabled = attendance.isInWindow && !attendance.isCheckedIn,
+                checkedIn = attendance.isCheckedIn,
+                isBusy = attendance.isCheckingIn,
+                onCheckIn = onCheckIn,
+                highlightAvailable = true,
+            )
+            val error = if (attendance.checkInNotAllowed) strings.attendanceCheckInNotAllowed
+                else attendance.checkInError?.let(strings::message)
+            error?.let { Text(it, color = c.red, style = DnTheme.typography.caption) }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = HomeLayout.serviceAction)
+                    .dnPressable(shape = HomeLayout.card, onClick = onSchedule)
+                    .background(c.surface, HomeLayout.card).padding(horizontal = HomeLayout.inset),
+                horizontalArrangement = Arrangement.spacedBy(HomeLayout.gap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(DnIcons.Clock, null, Modifier.size(HomeLayout.badge), tint = c.blue)
+                Text(strings.nextService, Modifier.weight(1f), style = DnTheme.typography.bodyStrong, color = c.textPrimary)
+                Text(strings.homeSchedule, style = DnTheme.typography.caption, color = c.textSecondary)
+                Icon(DnIcons.ChevronRight, null, Modifier.size(HomeLayout.icon), tint = c.textSecondary)
+            }
+        }
+    }
+}
+
+private fun AppStrings.serviceTime(time: LocalTime): String {
+    val clock = "${(time.hour + 11) % 12 + 1}:${time.minute.toString().padStart(2, '0')}"
+    return serveTimeOfDay(time.hour >= 12, clock)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ServiceTimes(state: AttendanceUiState, onDismiss: () -> Unit) {
+    val c = DnTheme.colors
+    val strings = LocalStrings.current
+    val schedule = remember(state.definitions) {
+        state.definitions.mapNotNull { definition ->
+            DayOfWeek.entries.find { it.name == definition.dayOfWeek }?.let { it to definition }
+        }.sortedWith(compareBy({ it.first.ordinal }, { it.second.windowStart }))
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.surface, contentColor = c.textPrimary) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(AppSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+            Text(strings.homeSchedule, style = DnTheme.typography.title)
+            if (schedule.isEmpty()) Text(strings.nothingScheduled, style = DnTheme.typography.body)
+            schedule.forEach { (day, definition) ->
+                val weekday = strings.fullWeekdays[(day.ordinal + 1) % 7]
+                val times = definition.worshipTimes()
+                Column {
+                    Text("$weekday · ${definition.title}", style = DnTheme.typography.headline)
+                    val label = if (times.isEmpty()) {
+                        "${strings.attendanceCheckIn} ${definition.windowStart.take(5)}"
+                    } else times.mapIndexed { i, time ->
+                        val prefix = if (times.size > 1) "${strings.servicePart(i + 1)} " else ""
+                        prefix + strings.serviceTime(time)
+                    }.joinToString(" · ")
+                    Text(label, style = DnTheme.typography.body, color = c.textSecondary)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Readings(
+    state: HomeUiState,
+    today: LocalDate,
+    onMark: (VerseRecordKind) -> Unit,
+    compact: Boolean,
+) {
+    val c = DnTheme.colors
+    val strings = LocalStrings.current
+    val uri = LocalUriHandler.current
+    val weekly = state.weeklyVerse
+    val remembered = state.rememberedWeeklyVerse
+    if (state.dailyVerse == null && !state.weeklyVerseLoaded && remembered == null) return
+    Column(
+        Modifier.fillMaxWidth().background(c.surface, HomeLayout.card)
+            .padding(
+                start = AppSpacing.md,
+                top = if (compact) AppSpacing.xs else AppSpacing.md,
+                end = AppSpacing.md,
+                bottom = AppSpacing.md,
+            ),
+    ) {
+        state.dailyVerse?.let { daily ->
+            val sunday = daily.state == DailyVerseState.SUNDAY_SERVICE
+            val reference = when {
+                sunday -> strings.verseSundayServiceTitle
+                strings == KoStrings -> daily.referenceKo.ifBlank { daily.referenceEn }
+                else -> daily.referenceEn.ifBlank { daily.referenceKo }
+            }
+            ReadingTitle(DnIcons.Book, strings.verseTodayTitle, reference) {
+                uri.openUri(daily.readingUrl)
+            }
+            if (sunday) Text(strings.verseSundayServiceHint, style = DnTheme.typography.caption, color = c.textSecondary)
+            state.verseRecords?.quietTime?.let { StreakBar(it, today, { onMark(it.kind) }) }
+        }
+        if (state.weeklyVerseLoaded || remembered != null) {
+            var expanded by remember(weekly) { mutableStateOf(false) }
+            if (state.dailyVerse != null) Spacer(Modifier.height(if (compact) AppSpacing.sm else AppSpacing.md))
+            ReadingTitle(DnIcons.Sparkle, strings.verseWeeklyTitle, weekly?.reference.orEmpty(),
+                if (weekly != null) ({ expanded = !expanded }) else null)
+            if (weekly != null) {
+                if (expanded) {
+                    ModalBottomSheet(onDismissRequest = { expanded = false }, containerColor = c.surface) {
+                        Column(
+                            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(AppSpacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                        ) {
+                            Text(weekly.reference, style = DnTheme.typography.title, color = c.textPrimary)
+                            Text(weekly.text, style = DnTheme.typography.body, color = c.textPrimary)
+                            weekRangeLabel(weekly.weekStart, weekly.weekEnd)?.let {
+                                Text(it, style = DnTheme.typography.caption, color = c.textSecondary)
+                            }
+                        }
+                    }
+                }
+                if (weekly.weekEnd?.let { it < today } == true) {
+                    weekRangeLabel(weekly.weekStart, weekly.weekEnd)?.let {
+                        Text(it, style = DnTheme.typography.caption, color = c.textSecondary)
+                    }
+                }
+            } else {
+                if (state.weeklyVerseLoaded) Text(
+                    if (state.weeklyVerseError != null) strings.verseWeeklyUnavailable else strings.verseWeeklyEmpty,
+                    style = DnTheme.typography.caption, color = c.textSecondary,
+                )
+                remembered?.let {
+                    Text(listOfNotNull(strings.verseWeeklyRemembered(it.reference), weekRangeLabel(it.weekStart, it.weekEnd))
+                        .joinToString(" · "), style = DnTheme.typography.caption, color = c.textSecondary)
+                }
+            }
+            state.verseRecords?.recitation?.let { StreakBar(it, today, { onMark(it.kind) }) }
+        }
+        (state.verseRecordError ?: state.verseRecordsError)?.let {
+            Text(strings.verseRecordsUnavailable(it), style = DnTheme.typography.caption, color = c.textSecondary)
+        }
+    }
+}
+
+@Composable
+private fun ReadingTitle(icon: ImageVector, title: String, reference: String, onClick: (() -> Unit)?) {
+    val c = DnTheme.colors
+    val action = if (onClick != null) Modifier.dnPressable(onClick = onClick) else Modifier
+    Row(Modifier.fillMaxWidth().then(action).heightIn(min = AppSize.touchTarget),
+        horizontalArrangement = Arrangement.spacedBy(HomeLayout.gap), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(HomeLayout.icon), tint = c.amber)
+        Text(title, style = DnTheme.typography.bodyStrong, color = c.textPrimary)
+        Text(reference, Modifier.weight(1f), style = DnTheme.typography.caption, color = c.textSecondary)
+        if (onClick != null) Icon(DnIcons.ArrowUpRight, null, Modifier.size(HomeLayout.icon), tint = c.textSecondary)
     }
 }
 
 @Composable
 private fun HomeHeader(
+    today: LocalDate,
     avatar: ProfileAvatar?,
     memberName: String?,
     onProfileClick: () -> Unit,
@@ -253,24 +411,25 @@ private fun HomeHeader(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 6.dp),
+            .padding(horizontal = HomeLayout.inset, vertical = HomeLayout.smallGap),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(HomeLayout.gap),
     ) {
         // the avatar is how you reach the profile now that it left the dock
         key(avatar?.cacheKey) {
             ProfileAvatarImage(
                 avatar = avatar,
                 loader = koinInject(),
-                size = com.hanmaum.dn.mobile.core.presentation.theme.AppSize.touchTarget,
+                size = AppSize.touchTarget,
                 description = strings.navProfile,
                 onLoadFailed = { _, _ -> },
-                modifier = Modifier.clip(RoundedCornerShape(percent = 50)).clickable(onClick = onProfileClick),
+                modifier = Modifier.clip(DnPillShape).clickable(onClick = onProfileClick),
             )
         }
 
         Column(Modifier.weight(1f)) {
-            Text(strings.homeWelcome, style = DnTheme.typography.caption, color = c.textSecondary)
+            val day = strings.fullWeekdays[(today.dayOfWeek.ordinal + 1) % 7]
+            Text("${strings.nurtureMonthDay(today.month.ordinal + 1, today.day)} $day", style = DnTheme.typography.caption, color = c.textSecondary)
             Text(
                 text = memberName ?: "…",
                 style = DnTheme.typography.headline,
@@ -288,10 +447,10 @@ private fun HomeHeader(
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
-                        .size(18.dp)
-                        .clip(RoundedCornerShape(percent = 50))
+                        .size(HomeLayout.badge)
+                        .clip(DnPillShape)
                         .background(c.red)
-                        .border(2.dp, c.canvas, RoundedCornerShape(percent = 50)),
+                        .border(HomeLayout.badgeStroke, c.canvas, DnPillShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -305,439 +464,6 @@ private fun HomeHeader(
     }
 }
 
-internal fun quickMenuEntries(
-    strings: AppStrings,
-    onNurtureClick: () -> Unit,
-    onServeClick: () -> Unit,
-    onFloorPlanClick: () -> Unit,
-    onAttendanceClick: () -> Unit,
-    onCommunityClick: () -> Unit,
-    onBulletinClick: () -> Unit,
-) = listOf(
-    strings.bulletin.title to onBulletinClick,
-    strings.nurtureTitle to onNurtureClick,
-    strings.serveTitle to onServeClick,
-    strings.floorPlanTitle to onFloorPlanClick,
-    strings.navAttendance to onAttendanceClick,
-    strings.communityTitle to onCommunityClick,
-)
-
-@Composable
-private fun QuickMenuRow(entries: List<Pair<String, () -> Unit>>) {
-    val c = DnTheme.colors
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(entries) { (label, action) ->
-            Box(
-                Modifier
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(c.surface2, RoundedCornerShape(percent = 50))
-                    .border(1.dp, c.strokeSubtle, RoundedCornerShape(percent = 50))
-                    .clickable(onClick = action)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) {
-                Text(label, style = DnTheme.typography.captionStrong, color = c.textPrimary)
-            }
-        }
-    }
-}
-
-@Composable
-private fun NewsCarousel(
-    banners: List<Announcement>,
-    onClick: (String) -> Unit,
-) {
-    val strings = LocalStrings.current
-    val c = DnTheme.colors
-    if (banners.isEmpty()) return
-
-    val items = banners.take(5)
-    val pagerState = rememberPagerState(pageCount = { items.size })
-
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        // A pager rather than a free-scrolling row: one announcement at a time,
-        // centred, and it snaps instead of coming to rest half off-screen. The
-        // symmetric content padding is what centres a single card.
-        HorizontalPager(
-            state = pagerState,
-            contentPadding = PaddingValues(horizontal = 20.dp),
-            pageSpacing = 12.dp,
-        ) { page ->
-            val item = items[page]
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(DnCardShape)
-                    .background(c.surface, DnCardShape)
-                    .border(1.dp, c.strokeSubtle, DnCardShape)
-                    .clickable { onClick(item.id) }
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                AnnouncementImage(
-                    item,
-                    Modifier
-                        .fillMaxWidth()
-                        .height(AnnouncementImageStripHeight),
-                    cornerRadius = 18.dp,
-                    label = strings.imageDescription,
-                )
-                CategoryPill(item)
-                Text(
-                    text = item.title,
-                    style = DnTheme.typography.title,
-                    color = c.textPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = strings.displayDate(item.startAt),
-                    style = DnTheme.typography.caption,
-                    color = c.textSecondary,
-                )
-            }
-        }
-
-        // Dots only earn their space when there is somewhere to swipe to.
-        if (items.size > 1) {
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                repeat(items.size) { i ->
-                    val active = pagerState.currentPage == i
-                    Box(
-                        Modifier
-                            .height(6.dp)
-                            .width(if (active) 18.dp else 6.dp)
-                            .clip(DnPillShape)
-                            .background(if (active) c.limeInk else c.strokeStrong)
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** Category colour follows the palette roles, not the legacy hex on the model. */
-@Composable
-internal fun CategoryPill(item: Announcement) {
-    val strings = LocalStrings.current
-    val c = DnTheme.colors
-    val (container, ink) = when (item.category) {
-        "NOTICE" -> c.blueDim to c.blue
-        "MINISTRY" -> c.limeDim to c.limeInk
-        "EVENT" -> c.amberDim to c.amber
-        else -> c.surface2 to c.textSecondary
-    }
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(container, RoundedCornerShape(12.dp))
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-    ) {
-        Text(item.categoryLabel(strings), style = DnTheme.typography.label, color = ink)
-    }
-}
-
-@Composable
-private fun HomeTiles(
-    serviceTitle: String?,
-    serviceTime: String?,
-    summary: AttendanceSummary?,
-    onAttendanceClick: () -> Unit,
-) {
-    val strings = LocalStrings.current
-    val c = DnTheme.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(
-            Modifier
-                .weight(1f)
-                .clip(DnTileShape)
-                .background(c.surface, DnTileShape)
-                .border(1.dp, c.strokeSubtle, DnTileShape)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(strings.nextService, style = DnTheme.typography.caption, color = c.textSecondary)
-                Icon(DnIcons.Clock, null, tint = c.blue, modifier = Modifier.size(16.dp))
-            }
-            Text(
-                text = serviceTime ?: strings.nothingScheduled,
-                style = DnTheme.typography.headline,
-                color = c.textPrimary,
-            )
-            Text(
-                text = serviceTitle ?: strings.attendanceNoService,
-                style = DnTheme.typography.caption,
-                color = c.textTertiary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        Column(
-            Modifier
-                .weight(1f)
-                .clip(DnTileShape)
-                .background(c.surface, DnTileShape)
-                .border(1.dp, c.strokeSubtle, DnTileShape)
-                .clickable(onClick = onAttendanceClick)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(strings.attendanceThisMonth, style = DnTheme.typography.caption, color = c.textSecondary)
-                Icon(DnIcons.UserCheck, null, tint = c.limeInk, modifier = Modifier.size(16.dp))
-            }
-            Row(verticalAlignment = Alignment.Bottom) {
-                // Dash while the summary is still in flight or failed — a zero
-                // would read as "attended nothing this month".
-                Text(
-                    summary?.monthAttended?.toString() ?: "–",
-                    style = DnTheme.typography.stat,
-                    color = c.textPrimary,
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    "/ ${summary?.monthTotal?.toString() ?: "–"}",
-                    style = DnTheme.typography.body,
-                    color = c.textTertiary,
-                )
-            }
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(c.surface3)
-            )
-        }
-    }
-}
-
-/**
- * Today's passage: reference only, plus a way out to the church's reading page.
- *
- * A quiet-time passage runs 8–25 verses, so the full text does not belong on
- * Home — the card names the passage and hands the reading off. Korean and
- * English sit under each other regardless of app language, because the passage
- * is announced in Korean and read by members who search for it in English.
- */
-@Composable
-private fun DailyPassageCard(
-    verse: DailyVerse,
-    streak: VerseStreak?,
-    streakError: String?,
-    today: LocalDate,
-    onReadClick: () -> Unit,
-    onMarkToday: () -> Unit,
-) {
-    val c = DnTheme.colors
-    val strings = LocalStrings.current
-    val readable = verse.sourceUrl != null
-
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .clip(DnCardShape)
-            .background(c.surface, DnCardShape)
-            .border(1.dp, c.strokeSubtle, DnCardShape)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        // 읽기 sits up here beside the eyebrow rather than in a footer: the row
-        // below it belongs to the streak now. The card itself is not clickable —
-        // two targets on one surface would fight over a tap.
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(DnIcons.Book, null, tint = c.amber, modifier = Modifier.size(16.dp))
-                Text(strings.verseTodayTitle, style = DnTheme.typography.label, color = c.amber)
-            }
-
-            if (readable) {
-                Row(
-                    Modifier.dnPressable(shape = DnPillShape, onClick = onReadClick),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        strings.verseReadAction,
-                        style = DnTheme.typography.captionStrong,
-                        color = c.amber,
-                    )
-                    Icon(DnIcons.ArrowUpRight, null, tint = c.amber, modifier = Modifier.size(14.dp))
-                }
-            }
-        }
-
-        when (verse.state) {
-            // Sunday has no planned passage — the verses come from the sermon —
-            // so the card names the service instead of a reference. The wording
-            // lives here, not on the server, which is not localised.
-            DailyVerseState.SUNDAY_SERVICE -> {
-                Text(
-                    strings.verseSundayServiceTitle,
-                    style = DnTheme.typography.title,
-                    color = c.textPrimary,
-                )
-                Text(
-                    strings.verseSundayServiceHint,
-                    style = DnTheme.typography.body,
-                    color = c.textSecondary,
-                )
-            }
-
-            // Either half can be empty if the server could not resolve that
-            // language; the other one still carries the card.
-            else -> {
-                if (verse.referenceKo.isNotEmpty()) {
-                    Text(verse.referenceKo, style = DnTheme.typography.title, color = c.textPrimary)
-                }
-                if (verse.referenceEn.isNotEmpty()) {
-                    Text(verse.referenceEn, style = DnTheme.typography.body, color = c.textSecondary)
-                }
-            }
-        }
-
-        streak?.let {
-            StreakBar(streak = it, today = today, onMarkToday = onMarkToday)
-        }
-
-        // No bar and a known reason: say so rather than leave a gap that looks
-        // like nothing has been recorded yet.
-        if (streak == null && streakError != null) {
-            Text(
-                strings.verseRecordsUnavailable(streakError),
-                style = DnTheme.typography.caption,
-                color = c.textTertiary,
-            )
-        }
-    }
-}
-
-/**
- * 주간 암송 구절 — on screen in every case.
- *
- * It used to disappear whenever [verse] was null, which covered three very
- * different situations: nothing published, the church's source unreachable, and
- * a call still in flight. A member saw the same nothing for all of them.
- *
- * Now the card always stands, and only its middle changes. The amber fill is
- * reserved for the case where a verse is actually there — an amber card whose
- * whole message is "there is nothing" shouts for its content.
- */
-@Composable
-private fun WeeklyVerseCard(
-    verse: WeeklyVerse?,
-    error: String?,
-    loaded: Boolean,
-    remembered: RememberedWeeklyVerse?,
-    streak: VerseStreak?,
-    streakError: String?,
-    today: LocalDate,
-    onMarkToday: () -> Unit,
-) {
-    val c = DnTheme.colors
-    val strings = LocalStrings.current
-    val filled = verse != null
-
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .clip(DnCardShape)
-            .background(if (filled) c.amberDim else c.surface, DnCardShape)
-            .border(1.dp, if (filled) c.amberDim else c.strokeSubtle, DnCardShape)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(DnIcons.Sparkle, null, tint = c.amber, modifier = Modifier.size(16.dp))
-            Text(strings.verseWeeklyTitle, style = DnTheme.typography.label, color = c.amber)
-        }
-
-        if (verse != null) {
-            Text(verse.text, style = DnTheme.typography.bodyStrong, color = c.textPrimary)
-            VerseFootRow(verse.reference, weekRangeLabel(verse.weekStart, verse.weekEnd))
-        } else {
-            // Nothing is claimed while the call is still out: "nothing published"
-            // would be a statement we cannot make yet, and it would flash away a
-            // moment later.
-            if (loaded) {
-                Text(
-                    if (error != null) strings.verseWeeklyUnavailable else strings.verseWeeklyEmpty,
-                    style = DnTheme.typography.body,
-                    color = c.textSecondary,
-                )
-            }
-            // The server is out of answers here, so this is the only source left.
-            // Null on a device that has never loaded a verse.
-            remembered?.let {
-                VerseFootRow(
-                    reference = strings.verseWeeklyRemembered(it.reference),
-                    weekRange = weekRangeLabel(it.weekStart, it.weekEnd),
-                )
-            }
-        }
-
-        streak?.let {
-            StreakBar(streak = it, today = today, onMarkToday = onMarkToday)
-        }
-
-        // Same as the passage card: a missing bar with a known reason says so.
-        if (streak == null && streakError != null) {
-            Text(
-                strings.verseRecordsUnavailable(streakError),
-                style = DnTheme.typography.caption,
-                color = c.textTertiary,
-            )
-        }
-    }
-}
-
-/** Reference on the left, the week it belongs to on the right. */
-@Composable
-private fun VerseFootRow(reference: String, weekRange: String?) {
-    val c = DnTheme.colors
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(reference, style = DnTheme.typography.caption, color = c.textTertiary)
-        weekRange?.let {
-            Text(it, style = DnTheme.typography.caption, color = c.textTertiary)
-        }
-    }
-}
-
-/** Null when the server sent no span — then the row carries the reference alone. */
 @Composable
 private fun weekRangeLabel(start: LocalDate?, end: LocalDate?): String? {
     if (start == null || end == null) return null
@@ -747,10 +473,4 @@ private fun weekRangeLabel(start: LocalDate?, end: LocalDate?): String? {
         endMonth = end.month.ordinal + 1,
         endDay = end.day,
     )
-}
-
-private fun dayLabel(dayOfWeek: String, strings: AppStrings): String {
-    val index = listOf("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
-        .indexOf(dayOfWeek.uppercase())
-    return if (index >= 0) strings.fullWeekdays[(index + 1) % 7] else dayOfWeek
 }

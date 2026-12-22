@@ -9,3 +9,6 @@ internal fun Announcement.categoryLabel(strings: AppStrings): String = when (cat
     "EVENT" -> strings.categoryEvent
     else -> strings.notifications
 }
+
+internal fun Announcement.homeContact(strings: AppStrings): String? =
+    contact?.trim()?.takeIf { it.isNotEmpty() }?.let { "${strings.ministryContact} $it" }

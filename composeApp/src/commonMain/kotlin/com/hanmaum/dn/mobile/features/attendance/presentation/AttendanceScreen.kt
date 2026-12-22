@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
@@ -313,7 +314,7 @@ fun AttendanceScreen(
                     }
                 }
 
-                Spacer(Modifier.height(60.dp))
+                Spacer(Modifier.height(DnDock.contentInset()))
             }
         }
     }

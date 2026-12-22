@@ -36,6 +36,7 @@ import com.hanmaum.dn.mobile.core.i18n.AppStrings
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.presentation.components.CompletionMotion
 import com.hanmaum.dn.mobile.core.presentation.components.drawCompletionCheck
+import com.hanmaum.dn.mobile.core.presentation.theme.HomeLayout
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
 import com.hanmaum.dn.mobile.features.verse.domain.model.VerseRecordKind
@@ -78,7 +79,7 @@ fun StreakBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        val tint = if (canMark || streak.todayMarked) c.amber else c.textTertiary
+        val tint = if (streak.todayMarked) c.amber else c.strokeStrong
         Box(
             Modifier.size(44.dp)
                 .semantics { contentDescription = streak.kind.markLabel(strings) }
@@ -89,17 +90,18 @@ fun StreakBar(
             contentAlignment = Alignment.Center,
         ) {
             Canvas(
-                Modifier.size(26.dp)
+                Modifier.size(HomeLayout.checkSize)
                     .graphicsLayer {
                         val scale = motion?.let { .76f + .24f * it.check.value } ?: 1f
                         scaleX = scale
                         scaleY = scale
                     }
                     .border(1.5.dp, tint, CircleShape)
-                    .then(if (streak.todayMarked) Modifier.background(c.amber, CircleShape) else Modifier)
-                    .padding(4.dp),
+                    .background(if (streak.todayMarked) c.amber else c.surface2, CircleShape)
+                    .padding(8.dp),
             ) {
-                drawCompletionCheck(if (streak.todayMarked) c.onAmber else tint, motion?.check?.value ?: 1f)
+                val check = if (streak.todayMarked) c.onAmber else if (canMark) c.textPrimary else c.textTertiary
+                drawCompletionCheck(check, motion?.check?.value ?: 1f)
             }
         }
         Row(
@@ -119,7 +121,7 @@ fun StreakBar(
                     filling -> c.amberDim
                     marked -> c.amber
                     isToday && canMark -> c.amberDim
-                    else -> c.surface3
+                    else -> c.strokeStrong
                 }
 
                 Box(
@@ -150,7 +152,7 @@ fun StreakBar(
                 streak.week.size,
             ),
             style = DnTheme.typography.caption,
-            color = if (streak.todayMarked && showMark) c.amber else c.textTertiary,
+            color = if (streak.todayMarked && showMark) c.amber else c.textPrimary,
             modifier = Modifier.padding(start = 8.dp).graphicsLayer {
                 val fraction = ((motion?.fill?.value ?: 1f) - .55f).coerceAtLeast(0f) / .45f
                 val scale = 1f + .64f * fraction * (1f - fraction)

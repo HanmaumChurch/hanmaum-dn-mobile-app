@@ -144,7 +144,7 @@ val appModule = module {
 
 
     // Home VM
-    viewModel { HomeViewModel(repository = get(), notificationRepository = get(), memberRepository = get(), verseRepository = get(), verseRecordRepository = get(), versePreferences = get(), pushManager = get()) }
+    viewModel { HomeViewModel(repository = get(), notificationRepository = get(), memberRepository = get(), verseRepository = get(), verseRecordRepository = get(), versePreferences = get(), pushManager = get(), calendar = get()) }
 
     // Detail VM
     viewModel { (announcementId: String) ->

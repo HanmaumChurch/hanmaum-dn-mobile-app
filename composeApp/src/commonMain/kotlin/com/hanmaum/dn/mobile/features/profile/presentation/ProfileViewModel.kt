@@ -67,14 +67,10 @@ class ProfileViewModel(
     private val _uiState = MutableStateFlow<ProfileUiState>(ProfileUiState.Loading)
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
-    /**
-     * Loads (or reloads) the profile. Driven by the screen on every entry so a
-     * profile edited elsewhere (e.g. the web app) stays current without a
-     * re-login. Refreshes silently when data is already shown, skips entirely
-     * while an edit is in progress (so it is never clobbered), and keeps the
-     * current data on a transient refresh failure.
-     */
-    private fun loadVerseRecords() {
+    private var profileLoad: Job? = null
+
+    fun loadFaithLife() {
+        loadProfile()
         viewModelScope.launch {
             verseRecordRepository.getRecords()
                 .onSuccess { _verseRecords.value = it }
@@ -82,11 +78,15 @@ class ProfileViewModel(
         }
     }
 
-    private var profileLoad: Job? = null
-
+    /**
+     * Loads (or reloads) the profile. Driven by the screen on every entry so a
+     * profile edited elsewhere (e.g. the web app) stays current without a
+     * re-login. Refreshes silently when data is already shown, skips entirely
+     * while an edit is in progress (so it is never clobbered), and keeps the
+     * current data on a transient refresh failure.
+     */
     fun loadProfile() {
         if (profileLoad?.isActive == true) return
-        loadVerseRecords()
         profileLoad = viewModelScope.launch {
             val current = _uiState.value
             // Never beside a mutation, and never over an unsaved draft.

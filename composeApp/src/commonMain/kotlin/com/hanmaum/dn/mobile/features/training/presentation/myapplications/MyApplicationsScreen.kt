@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
+import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnScrollEdge
@@ -57,8 +58,7 @@ import org.koin.compose.viewmodel.koinViewModel
  *
  * Figma: section `22 · 양육 신청 · Zustände`, board `나의 신청 · Zustände`.
  *
- * 양육 and 사역 sit under one segmented toggle, the same shape [ParticipationScreen] uses for
- * the two things one can apply for. Only 양육 has a server behind it: 사역 self-registration
+ * 양육 and 사역 application history share a segmented toggle. Only 양육 has a server behind it: 사역 self-registration
  * does not exist yet (hanmaum-dn-server#170), so that half says 준비중입니다. and asks nobody.
  * The board draws a real 사역 list — deliberately not built until #170 decides what a 사역
  * application even is.
@@ -72,7 +72,7 @@ fun MyApplicationsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val strings = LocalStrings.current
     val listState = rememberLazyListState()
-    // Saveable for the same reason ParticipationScreen's is: opening a detail takes this
+    // Opening a detail takes this
     // screen out of composition, and a plain remember would drop the member back on 양육.
     var tab by rememberSaveable { mutableIntStateOf(TAB_NURTURE) }
     val edge = Modifier.padding(horizontal = 20.dp)
@@ -110,7 +110,7 @@ fun MyApplicationsScreen(
 
                     else -> LazyColumn(
                         state = listState,
-                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 60.dp),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = DnDock.contentInset()),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(

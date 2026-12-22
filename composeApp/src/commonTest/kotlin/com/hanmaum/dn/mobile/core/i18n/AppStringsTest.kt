@@ -15,6 +15,18 @@ class AppStringsTest {
     @Test
     fun `EnStrings has non-blank values for all keys`() {
         val s = EnStrings
+        assertTrue(s.homeMainHall.isNotBlank())
+        assertTrue(s.servicePart(1).isNotBlank())
+        assertTrue(s.navMenu.isNotBlank())
+        assertTrue(s.menuTitle.isNotBlank())
+        assertTrue(s.menuWorship.isNotBlank())
+        assertTrue(s.menuCommunity.isNotBlank())
+        assertTrue(s.menuMore.isNotBlank())
+        assertTrue(s.menuAttendance.isNotBlank())
+        assertTrue(s.homePinned.isNotBlank())
+        assertTrue(s.homeAllNews.isNotBlank())
+        assertTrue(s.homeBulletin.isNotBlank())
+        assertTrue(s.homeSchedule.isNotBlank())
         assertTrue(s.markQuietTime.isNotBlank())
         assertTrue(s.markRecitation.isNotBlank())
         assertTrue(s.announcementImageUnavailable.isNotBlank())
@@ -36,6 +48,18 @@ class AppStringsTest {
     @Test
     fun `KoStrings has non-blank values for all keys`() {
         val s = KoStrings
+        assertTrue(s.homeMainHall.isNotBlank())
+        assertTrue(s.servicePart(1).isNotBlank())
+        assertTrue(s.navMenu.isNotBlank())
+        assertTrue(s.menuTitle.isNotBlank())
+        assertTrue(s.menuWorship.isNotBlank())
+        assertTrue(s.menuCommunity.isNotBlank())
+        assertTrue(s.menuMore.isNotBlank())
+        assertTrue(s.menuAttendance.isNotBlank())
+        assertTrue(s.homePinned.isNotBlank())
+        assertTrue(s.homeAllNews.isNotBlank())
+        assertTrue(s.homeBulletin.isNotBlank())
+        assertTrue(s.homeSchedule.isNotBlank())
         assertTrue(s.markQuietTime.isNotBlank())
         assertTrue(s.markRecitation.isNotBlank())
         assertTrue(s.announcementImageUnavailable.isNotBlank())
