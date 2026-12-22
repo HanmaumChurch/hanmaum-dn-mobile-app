@@ -28,10 +28,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
-import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnStatusPill
 import com.hanmaum.dn.mobile.core.presentation.components.dnPressable
+import com.hanmaum.dn.mobile.core.presentation.components.pageBottomInset
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
@@ -76,7 +76,7 @@ internal fun ServeList(
                 state = listState,
                 contentPadding = PaddingValues(
                     start = PhotoCardLayout.inset, top = PhotoCardLayout.listGap,
-                    end = PhotoCardLayout.inset, bottom = DnDock.contentInset(),
+                    end = PhotoCardLayout.inset, bottom = pageBottomInset(),
                 ),
             ) {
                 days.forEachIndexed { index, (date, opportunities) ->

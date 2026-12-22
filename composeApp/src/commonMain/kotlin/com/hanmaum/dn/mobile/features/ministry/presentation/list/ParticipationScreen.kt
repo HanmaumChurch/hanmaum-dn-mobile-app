@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
-import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlow
@@ -34,6 +33,7 @@ import com.hanmaum.dn.mobile.core.presentation.components.DnScrollEdge
 import com.hanmaum.dn.mobile.core.presentation.components.DnSegmented
 import com.hanmaum.dn.mobile.core.presentation.components.DnStatusPill
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
+import com.hanmaum.dn.mobile.core.presentation.components.pageBottomInset
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
@@ -57,7 +57,7 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun NurtureListScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
     val vm: TrainingListViewModel = koinViewModel()
     val state by vm.uiState.collectAsStateWithLifecycle()
-    ParticipationPage(LocalStrings.current.nurtureTitle, onBack, DnGlows.participation()) {
+    ParticipationPage(LocalStrings.current.nurtureTitle, onBack, DnGlows.participation(), dock = false) {
         NurtureList(state, vm::load, onOpen)
     }
 }
@@ -76,7 +76,7 @@ internal fun ServeListScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onNav
             onNavigateToPending()
         }
     }
-    ParticipationPage(LocalStrings.current.serveTitle, onBack, DnGlows.participation()) {
+    ParticipationPage(LocalStrings.current.serveTitle, onBack, DnGlows.participation(), dock = false) {
         ServeList(state, rememberLazyListState(), vm::refresh, onOpen)
     }
 }
@@ -87,6 +87,8 @@ internal fun ParticipationPage(
     title: String,
     onBack: (() -> Unit)?,
     glows: List<DnGlow>,
+    /** Whether the page sits behind the dock and fades out towards it. */
+    dock: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     DnBackground(glows = glows) {
@@ -94,7 +96,7 @@ internal fun ParticipationPage(
             DnTopBar(title = title, onBack = onBack)
             content()
         }
-        DnScrollEdge()
+        if (dock) DnScrollEdge()
     }
 }
 
@@ -119,7 +121,7 @@ internal fun NurtureList(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = PhotoCardLayout.inset, top = PhotoCardLayout.listGap,
-                    end = PhotoCardLayout.inset, bottom = DnDock.contentInset(),
+                    end = PhotoCardLayout.inset, bottom = pageBottomInset(),
                 ),
                 verticalArrangement = Arrangement.spacedBy(PhotoCardLayout.listGap),
             ) {

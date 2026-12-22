@@ -40,9 +40,12 @@ sealed class TopLevelDestination<T : Any>(
     }
 }
 
-/** Direct Menu links keep the dock regardless of which entry point opened them. */
+/**
+ * Menu links that keep the dock regardless of which entry point opened them.
+ * 양육 and 단기 사역 are plain subpages without it, as designed; HDT-243 decides about the rest.
+ */
 internal val menuPageRoutes: Set<KClass<*>> = setOf(
-    BulletinRoute::class, AttendanceRoute::class, ServeListRoute::class, NurtureListRoute::class,
+    BulletinRoute::class, AttendanceRoute::class,
     FloorPlanRoute::class, NotificationsRoute::class, ProfileRoute::class,
     FaithLifeRoute::class, MyApplicationsRoute::class, RsvpRoute::class, SettingsRoute::class,
 )

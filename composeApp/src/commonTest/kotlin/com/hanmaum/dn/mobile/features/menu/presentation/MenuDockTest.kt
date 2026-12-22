@@ -10,10 +10,11 @@ class MenuDockTest {
     private val groups = menuGroups(KoStrings)
 
     @Test
-    fun everyDirectMenuLinkHasADock() {
+    fun menuLinksKeepTheDockExceptTrainingAndServing() {
         val tabs = TopLevelDestination.all.map { it.routeClass }.toSet()
         val links = groups.flatMap { it.items }.map { it.route::class }.toSet()
-        assertEquals(links - tabs, menuPageRoutes)
+        val withoutDock = setOf(NurtureListRoute::class, ServeListRoute::class)
+        assertEquals(links - tabs - withoutDock, menuPageRoutes)
     }
 
     @Test
