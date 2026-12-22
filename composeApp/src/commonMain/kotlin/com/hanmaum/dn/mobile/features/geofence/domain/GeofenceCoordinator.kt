@@ -1,5 +1,7 @@
 package com.hanmaum.dn.mobile.features.geofence.domain
 
+import com.hanmaum.dn.mobile.core.domain.model.ChurchTimeZone
+import com.hanmaum.dn.mobile.core.domain.repository.AttendancePreferences
 import com.hanmaum.dn.mobile.core.domain.repository.LocaleRepository
 import com.hanmaum.dn.mobile.core.domain.repository.LocationPreferences
 import com.hanmaum.dn.mobile.core.geofence.GeofenceManager
@@ -7,6 +9,8 @@ import com.hanmaum.dn.mobile.core.i18n.appStringsFor
 import com.hanmaum.dn.mobile.core.notification.NotificationService
 import com.hanmaum.dn.mobile.features.attendance.domain.model.AttendanceDefinition
 import com.hanmaum.dn.mobile.features.attendance.domain.repository.AttendanceRepository
+import com.hanmaum.dn.mobile.features.geofence.domain.model.CheckInReminder
+import com.hanmaum.dn.mobile.features.geofence.domain.repository.CheckInReminderStore
 import com.hanmaum.dn.mobile.features.geofence.domain.repository.ChurchLocationRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,82 +18,186 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.datetime.TimeZone
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
+import kotlin.time.Instant
 
+/**
+ * Reminds a member at church to check in, at most once per window and day (HDT-73).
+ *
+ * Entering while a window is open reminds right away. Entering earlier schedules the
+ * reminder for the start of the window, and leaving cancels it. The OS alone decides
+ * whether the member is inside; no position is read, stored or sent here.
+ */
 class GeofenceCoordinator(
     private val churchLocationRepository: ChurchLocationRepository,
     private val attendanceRepository: AttendanceRepository,
+    private val attendancePreferences: AttendancePreferences,
     private val geofenceManager: GeofenceManager,
     private val notificationService: NotificationService,
     private val locationPreferences: LocationPreferences,
     private val localeRepository: LocaleRepository,
+    private val store: CheckInReminderStore,
+    private val clock: Clock = Clock.System,
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.Default + SupervisorJob()),
 ) {
     private val initMutex = Mutex()
+    private val reminderMutex = Mutex()
     private var isRegistered = false
 
     /**
      * Fetches the church location from the server and registers the OS geofence.
      * No-op if already registered, if the user hasn't opted into location sharing,
      * or if location permission is not yet granted.
-     * Call this after login is confirmed (e.g. from SplashViewModel when status == ACTIVE).
      */
     suspend fun initialize() {
         if (isRegistered) return // fast path — avoids lock on steady state
         initMutex.withLock {
             if (isRegistered) return@withLock // double-check inside lock
             if (!locationPreferences.isSharingEnabled()) return@withLock
-            if (!geofenceManager.isLocationPermissionGranted()) return@withLock
+            if (!geofenceManager.isLocationPermissionGranted()) {
+                // Revoked in the system settings: leaving would no longer cancel these.
+                reminderMutex.withLock { cancelScheduled(clock.now()) }
+                return@withLock
+            }
 
             val location = churchLocationRepository.getChurchLocation().getOrElse { error ->
                 println("[GeofenceCoordinator] Failed to fetch church location: ${error.message}")
                 return@withLock
             }
 
-            geofenceManager.startMonitoring(location) { notifyEntry() }
+            store.monitoredLocation = location
+            geofenceManager.startMonitoring(location, onEnter = ::notifyEntry, onExit = ::notifyExit)
             isRegistered = true
-        }
-    }
-
-    /** Stops geofence monitoring (e.g. when the user turns off location sharing). */
-    suspend fun stop() {
-        initMutex.withLock {
-            geofenceManager.stopMonitoring()
-            isRegistered = false
+            // Keeps a copy for an arrival without a network connection.
+            fetchDefinitions()
         }
     }
 
     /**
-     * Called by the platform geofence implementation (BroadcastReceiver on Android,
-     * CLLocationManager delegate on iOS) when the user enters the monitored region.
+     * Resumes monitoring from the stored location, without network or UI. Android calls it
+     * after a reboot, which drops geofences. iOS calls it on every launch, because the
+     * system starts the app for a region event and needs a delegate to deliver it to.
      */
-    fun notifyEntry() {
-        scope.launch { onGeofenceEntered() }
+    fun restore() {
+        val location = store.monitoredLocation ?: return
+        if (!locationPreferences.isSharingEnabled() || !geofenceManager.isLocationPermissionGranted()) return
+        geofenceManager.startMonitoring(location, onEnter = ::notifyEntry, onExit = ::notifyExit)
     }
 
-    private suspend fun onGeofenceEntered() {
-        val definitions = attendanceRepository.getActiveDefinitions().getOrElse { return }
-        val now = kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-        val todayName = now.dayOfWeek.name
-        val todayDef = definitions.firstOrNull { it.dayOfWeek == todayName } ?: return
-        if (isCurrentlyInWindow(todayDef, now.hour, now.minute, now.second)) {
-            val strings = appStringsFor(localeRepository.getLocale())
-            notificationService.showAttendanceNotification(
-                strings.arrivalNotificationTitle,
-                strings.arrivalNotificationBody,
-            )
+    /** Stops monitoring and cancels scheduled reminders (e.g. when the user turns off location sharing). */
+    suspend fun stop() {
+        initMutex.withLock {
+            geofenceManager.stopMonitoring()
+            store.monitoredLocation = null
+            reminderMutex.withLock { cancelScheduled(clock.now()) }
+            isRegistered = false
         }
     }
 
-    private fun isCurrentlyInWindow(def: AttendanceDefinition, hour: Int, minute: Int, second: Int): Boolean {
-        return try {
-            val startParts = def.windowStart.split(":")
-            val endParts   = def.windowEnd.split(":")
-            val nowSecs    = hour * 3600 + minute * 60 + second
-            val startSecs  = startParts[0].toInt() * 3600 + startParts[1].toInt() * 60 + startParts[2].toInt()
-            val endSecs    = endParts[0].toInt()   * 3600 + endParts[1].toInt()   * 60 + endParts[2].toInt()
-            nowSecs in startSecs..endSecs
-        } catch (_: Exception) { false }
+    private fun notifyEntry() {
+        scope.launch { onEntered() }
+    }
+
+    private fun notifyExit() {
+        scope.launch { onExited() }
+    }
+
+    /** The member is at church. May be reported more than once per visit. */
+    suspend fun onEntered() = reminderMutex.withLock {
+        if (isMonitoringAllowed()) remind() else cancelScheduled(clock.now())
+    }
+
+    suspend fun onExited() = reminderMutex.withLock { cancelScheduled(clock.now()) }
+
+    /**
+     * A scheduled reminder woke the app (Android). Definitions and check-ins may have
+     * changed since it was scheduled, so it is decided again instead of just shown.
+     */
+    suspend fun onReminderDue(definitionId: String) = reminderMutex.withLock {
+        val now = clock.now()
+        if (!isMonitoringAllowed()) {
+            cancelScheduled(now)
+            return@withLock
+        }
+        // Not pending any more: the member left, or was reminded on returning.
+        val due = store.reminders.find { it.definitionId == definitionId && it.isPending(now) } ?: return@withLock
+        store.reminders -= due
+        remind()
+    }
+
+    /** Asks the OS each time: the permission can be revoked without the app ever being opened. */
+    private fun isMonitoringAllowed() = locationPreferences.isSharingEnabled() &&
+        store.monitoredLocation != null && geofenceManager.isLocationPermissionGranted()
+
+    private fun CheckInReminder.isPending(now: Instant) =
+        !isShown && (dueAt > now || !notificationService.showsScheduledRemindersItself)
+
+    private suspend fun remind() {
+        val definitions = fetchDefinitions() ?: store.definitions ?: return
+        val now = clock.now()
+        val local = now.toLocalDateTime(ChurchTimeZone)
+        val today = local.date.toString()
+
+        // Windows may have moved, so everything still ahead is planned afresh.
+        cancelScheduled(now)
+        val reminders = store.reminders.filter { it.date == today }.toMutableList()
+
+        val (open, upcoming) = definitions
+            .filter { it.dayOfWeek == local.dayOfWeek.name && reminders.none { done -> done.definitionId == it.publicId } }
+            .mapNotNull { it.toWindow() }
+            .filter { local.time <= it.end }
+            .partition { local.time >= it.start }
+
+        val text = appStringsFor(localeRepository.getLocale()).checkInReminder
+        if (open.isNotEmpty()) {
+            val checkedIn = fetchCheckedInDefinitionIds(today)
+            open.filterNot { it.definitionId in checkedIn || attendancePreferences.isCheckedIn(it.definitionId, today) }
+                .forEach {
+                    notificationService.showCheckInReminder(it.definitionId, text)
+                    reminders += CheckInReminder(it.definitionId, today, now, isShown = true)
+                }
+        }
+        upcoming.forEach {
+            val dueAt = local.date.atTime(it.start).toInstant(ChurchTimeZone)
+            notificationService.scheduleCheckInReminder(it.definitionId, dueAt, text)
+            reminders += CheckInReminder(it.definitionId, today, dueAt, isShown = false)
+        }
+        store.reminders = reminders
+    }
+
+    private fun cancelScheduled(now: Instant) {
+        val (pending, shown) = store.reminders.partition { it.isPending(now) }
+        pending.forEach { notificationService.cancelCheckInReminder(it.definitionId) }
+        store.reminders = shown
+    }
+
+    private suspend fun fetchDefinitions(): List<AttendanceDefinition>? =
+        withTimeoutOrNull(REQUEST_TIMEOUT_MS) { attendanceRepository.getActiveDefinitions().getOrNull() }
+            ?.also { store.definitions = it }
+
+    /** Empty when the server cannot be asked: a needless reminder beats a missing one. */
+    private suspend fun fetchCheckedInDefinitionIds(today: String): Set<String> =
+        withTimeoutOrNull(REQUEST_TIMEOUT_MS) { attendanceRepository.getMyHistory(today, today).getOrNull() }
+            ?.entries.orEmpty()
+            .filter { it.checkedIn && it.date == today }
+            .map { it.definitionPublicId }
+            .toSet()
+
+    private class Window(val definitionId: String, val start: LocalTime, val end: LocalTime)
+
+    private fun AttendanceDefinition.toWindow(): Window? = try {
+        Window(publicId, LocalTime.parse(windowStart), LocalTime.parse(windowEnd))
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    private companion object {
+        /** The OS grants a woken app about ten seconds; two requests have to fit in. */
+        const val REQUEST_TIMEOUT_MS = 4_000L
     }
 }
