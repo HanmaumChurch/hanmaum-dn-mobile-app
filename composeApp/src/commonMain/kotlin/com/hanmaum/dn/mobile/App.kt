@@ -140,8 +140,14 @@ internal fun App(useAndroidMotion: Boolean = false) {
             }
 
             val isTopLevel = TopLevelDestination.all.any { currentDestination?.hasRoute(it.routeClass) == true }
-            val showBottomBar = consentState.phase == ConsentPhase.READY &&
-                consentViewModel.hasCurrentSession() && (isTopLevel || currentDestination?.isMenuPage() == true)
+            val dockAllowed = consentState.phase == ConsentPhase.READY && consentViewModel.hasCurrentSession()
+            val showBottomBar = isTopLevel || currentDestination?.isMenuPage() == true
+            var editRequest by remember { mutableStateOf<NavBackStackEntry?>(null) }
+            val editingProfile = currentDestination?.hasRoute(ProfileEditRoute::class) == true
+
+            LaunchedEffect(navBackStackEntry, dockAllowed) {
+                if (!dockAllowed || editRequest != navBackStackEntry) editRequest = null
+            }
 
             // A notification tap has to be handled here rather than inside a
             // screen: it arrives whatever the member was last looking at, and a
@@ -405,7 +411,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
                         FaithLifeScreen(onBack = { navController.popBackStack() })
                     }
 
-                    consentProtectedComposable<ProfileRoute>(consentViewModel, onConsentSignedOut) {
+                    consentProtectedComposable<ProfileRoute>(consentViewModel, onConsentSignedOut) { entry ->
                         ProfileScreen(
                             onLogout = {
                                 navController.navigate(LoginRoute()) {
@@ -413,7 +419,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
                                 }
                             },
                             onBack = { navController.popBackStack() },
-                            onEdit = { navController.navigate(ProfileEditRoute) { launchSingleTop = true } },
+                            onEdit = { editRequest = entry },
                             onFaithLife = { navController.navigate(FaithLifeRoute) },
                             onMyApplications = { navController.navigate(MyApplicationsRoute) },
                         )
@@ -543,8 +549,18 @@ internal fun App(useAndroidMotion: Boolean = false) {
                     consentProtectedComposable<CalendarRoute>(consentViewModel, onConsentSignedOut) { CalendarScreen(onBackClick = { navController.popBackStack() }) }
                 }
 
-                if (showBottomBar) {
+                // Keep the dock's transition alive across Profile ↔ Edit, never across sign-out.
+                if (dockAllowed && (showBottomBar || editingProfile)) {
                     BottomNavBar(
+                        visible = showBottomBar && editRequest == null,
+                        // Let the fade finish before the first composition of the form can block a frame.
+                        onHidden = editRequest?.let { profile ->
+                            {
+                                if (navController.currentBackStackEntry == profile) {
+                                    navController.navigate(ProfileEditRoute) { launchSingleTop = true }
+                                }
+                            }
+                        },
                         currentDestination = currentDestination,
                         onDestinationSelected = { dest ->
                             when {

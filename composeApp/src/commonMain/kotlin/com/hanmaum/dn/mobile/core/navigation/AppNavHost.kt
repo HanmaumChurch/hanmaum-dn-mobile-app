@@ -17,6 +17,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 
+// Clear the dock before the incoming editor actions occupy the same space.
+internal val dockFade = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 1200f, visibilityThreshold = 0.04f)
+
 internal val navigationSlide = spring<IntOffset>(
     dampingRatio = Spring.DampingRatioNoBouncy,
     stiffness = 400f,
