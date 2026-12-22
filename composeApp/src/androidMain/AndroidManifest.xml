@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="true"
@@ -43,6 +44,16 @@
         <receiver
             android:name=".core.geofence.GeofenceBroadcastReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".core.geofence.CheckInReminderReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".core.geofence.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".core.push.DnFirebaseMessagingService"

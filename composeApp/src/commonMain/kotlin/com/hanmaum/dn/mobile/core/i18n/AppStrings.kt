@@ -278,8 +278,7 @@ interface AppStrings {
     fun notificationTimeDaysAgo(days: Int): String
 
     // System notifications, posted outside Compose with the stored app language.
-    val arrivalNotificationTitle: String
-    val arrivalNotificationBody: String
+    val checkInReminder: String
     val attendanceChannelName: String
     val attendanceChannelDescription: String
     val announcementChannelName: String
@@ -976,8 +975,7 @@ object EnStrings : AppStrings {
     override fun notificationTimeMinutesAgo(minutes: Int) = "${minutes}m ago"
     override fun notificationTimeHoursAgo(hours: Int) = "${hours}h ago"
     override fun notificationTimeDaysAgo(days: Int) = "${days}d ago"
-    override val arrivalNotificationTitle = "You've arrived at church ⛪"
-    override val arrivalNotificationBody = "Don't forget to check in!"
+    override val checkInReminder = "Are you at church? Please don't forget to check in 🙏 Thank you!"
     override val attendanceChannelName = "Attendance"
     override val attendanceChannelDescription = "Check-in reminder when you arrive at church"
     override val announcementChannelName = "Announcements"
@@ -1572,8 +1570,7 @@ object KoStrings : AppStrings {
     override fun notificationTimeMinutesAgo(minutes: Int) = "${minutes}분 전"
     override fun notificationTimeHoursAgo(hours: Int) = "${hours}시간 전"
     override fun notificationTimeDaysAgo(days: Int) = "${days}일 전"
-    override val arrivalNotificationTitle = "교회에 도착하셨습니다 ⛪"
-    override val arrivalNotificationBody = "출석 체크를 해주세요!"
+    override val checkInReminder = "교회에 오셨나요? 체크인 꼭 해주세요🙏 감사합니다!"
     override val attendanceChannelName = "출석 알림"
     override val attendanceChannelDescription = "교회 도착 시 출석 체크 알림"
     override val announcementChannelName = "공지 알림"

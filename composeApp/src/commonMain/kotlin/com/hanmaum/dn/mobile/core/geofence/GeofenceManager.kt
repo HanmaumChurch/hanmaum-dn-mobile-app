@@ -7,13 +7,13 @@ interface GeofenceManager {
     fun isLocationPermissionGranted(): Boolean
 
     /**
-     * Registers the geofence with the OS.
-     * [onEnter] is invoked (on any thread) when the user enters the radius on iOS.
-     * On Android, entry events are delivered via [GeofenceBroadcastReceiver] instead,
-     * so [onEnter] is ignored on that platform.
+     * Registers the geofence with the OS, which then also reports the current state:
+     * someone already inside the radius counts as entering.
+     * [onEnter] and [onExit] are invoked (on any thread) on iOS only. On Android, events
+     * are delivered via [GeofenceBroadcastReceiver], also while the app is not running.
      * Safe to call multiple times — re-registers if already active.
      */
-    fun startMonitoring(location: ChurchLocation, onEnter: () -> Unit)
+    fun startMonitoring(location: ChurchLocation, onEnter: () -> Unit, onExit: () -> Unit)
 
     fun stopMonitoring()
 }
