@@ -50,24 +50,49 @@ fun HttpClient.invalidateBearerCache() {
 }
 
 /**
+ * Whether a request goes to the configured backend **origin**: same scheme,
+ * host and port. Host alone is not enough — the same host over plain http or
+ * on another port is a different server as far as the token is concerned.
+ * A blank host means the relative-URL branch of defaultRequest is about to
+ * rewrite it to the backend.
+ */
+internal fun isBackendOrigin(protocol: URLProtocol, host: String, port: Int, backend: Url): Boolean =
+    host.isBlank() || (
+        protocol.name.equals(backend.protocol.name, ignoreCase = true) &&
+            host.equals(backend.host, ignoreCase = true) &&
+            port == backend.port
+        )
+
+internal fun isBackendOrigin(url: Url, backend: Url): Boolean =
+    isBackendOrigin(url.protocol, url.host, url.port, backend)
+
+// A URLBuilder reports port 0 (DEFAULT_PORT) until one is set explicitly;
+// Url already resolves that to the scheme's default.
+internal fun isBackendOrigin(url: URLBuilder, backend: Url): Boolean =
+    isBackendOrigin(
+        url.protocol, url.host,
+        if (url.port == DEFAULT_PORT) url.protocol.defaultPort else url.port,
+        backend,
+    )
+
+/**
  * Whether the Keycloak bearer may ride along on this request.
  *
- * Scoped by **host**, not by path: the app also talks to googleapis.com and S3,
+ * Scoped by **origin**, not by path: the app also talks to googleapis.com and S3,
  * and handing them a church access token both leaks it and breaks those APIs
  * (they reject a foreign Authorization header). Extracted from the plugin so
  * the rule can be tested without standing up a client.
  */
-internal fun shouldSendBearer(
-    requestHost: String,
-    requestPath: String,
-    backendHost: String,
-): Boolean {
-    // A blank host means the relative-URL branch of defaultRequest is about to
-    // rewrite it to the backend.
-    val isBackend = requestHost.isBlank() || requestHost == backendHost
+internal fun shouldSendBearer(isBackendOrigin: Boolean, requestPath: String): Boolean {
     val isAuthEndpoint = requestPath.contains("register") || requestPath.contains("openid-connect")
-    return isBackend && !isAuthEndpoint
+    return isBackendOrigin && !isAuthEndpoint
 }
+
+internal fun shouldSendBearer(url: Url, backend: Url): Boolean =
+    shouldSendBearer(isBackendOrigin(url, backend), url.encodedPath)
+
+internal fun shouldSendBearer(url: URLBuilder, backend: Url): Boolean =
+    shouldSendBearer(isBackendOrigin(url, backend), url.encodedPath)
 
 /**
  * Whether a call may appear in the INFO log (method, URL, status).
@@ -77,10 +102,9 @@ internal fun shouldSendBearer(
  * signed URLs, and header sanitising does not hide a URL query — so foreign
  * hosts are not logged at all.
  */
-internal fun shouldLogRequest(requestHost: String, requestPath: String, backendHost: String): Boolean {
-    val isBackend = requestHost.isBlank() || requestHost == backendHost
-    return isBackend && !requestPath.contains("openid-connect") && !requestPath.contains("profile-image")
-}
+internal fun shouldLogRequest(url: URLBuilder, backend: Url): Boolean =
+    isBackendOrigin(url, backend) &&
+        !url.encodedPath.contains("openid-connect") && !url.encodedPath.contains("profile-image")
 
 
 /**
@@ -95,9 +119,9 @@ class ConsentRequiredSignal {
 
 private val consentErrorJson = Json { ignoreUnknownKeys = true; isLenient = true }
 
-internal fun isConsentRequiredCandidate(status: HttpStatusCode, requestHost: String, requestPath: String, backendHost: String): Boolean =
-    status == HttpStatusCode.Forbidden && (requestHost.isBlank() || requestHost == backendHost) &&
-        !requestPath.contains("/consents") && !requestPath.contains("openid-connect")
+internal fun isConsentRequiredCandidate(status: HttpStatusCode, url: Url, backend: Url): Boolean =
+    status == HttpStatusCode.Forbidden && isBackendOrigin(url, backend) &&
+        !url.encodedPath.contains("/consents") && !url.encodedPath.contains("openid-connect")
 
 fun createHttpClient(
     tokenStorage: TokenStorage,
@@ -116,7 +140,7 @@ fun createHttpClient(
             level = LogLevel.INFO
             logger = Logger.DEFAULT
             sanitizeHeader { it == HttpHeaders.Authorization }
-            filter { shouldLogRequest(it.url.host, it.url.encodedPath, Url(BuildKonfig.BACKEND_URL).host) }
+            filter { shouldLogRequest(it.url, Url(BuildKonfig.BACKEND_URL)) }
         }
 
         defaultRequest {
@@ -129,9 +153,8 @@ fun createHttpClient(
 
         install(Auth) {
             reAuthorizeOnResponse { response ->
-                response.status == HttpStatusCode.Unauthorized && shouldSendBearer(
-                    response.request.url.host, response.request.url.encodedPath, Url(BuildKonfig.BACKEND_URL).host,
-                )
+                response.status == HttpStatusCode.Unauthorized &&
+                    shouldSendBearer(response.request.url, Url(BuildKonfig.BACKEND_URL))
             }
             bearer {
                 loadTokens {
@@ -142,8 +165,7 @@ fun createHttpClient(
                 }
 
                 refreshTokens {
-                    if (!shouldSendBearer(response.request.url.host, response.request.url.encodedPath,
-                            Url(BuildKonfig.BACKEND_URL).host)) return@refreshTokens null
+                    if (!shouldSendBearer(response.request.url, Url(BuildKonfig.BACKEND_URL))) return@refreshTokens null
                     val refreshToken = tokenStorage.getRefreshToken()
                         ?: return@refreshTokens null
                     try {
@@ -155,7 +177,12 @@ fun createHttpClient(
                                 append("refresh_token", refreshToken)
                             }
                         ) { markAsRefreshTokenRequest() }
-                        if (response.status == HttpStatusCode.OK) {
+                        if (tokenStorage.getRefreshToken() != refreshToken) {
+                            // The session changed while the refresh was in flight: a
+                            // logout cleared it or a new login replaced it. A late
+                            // answer for the old token must not restore or overwrite it.
+                            null
+                        } else if (response.status == HttpStatusCode.OK) {
                             val tokens = response.body<RefreshTokenResponse>()
                             tokenStorage.saveAccessToken(tokens.accessToken)
                             tokens.refreshToken?.let { tokenStorage.saveRefreshToken(it) }
@@ -175,11 +202,7 @@ fun createHttpClient(
                 }
 
                 sendWithoutRequest { request ->
-                    shouldSendBearer(
-                        requestHost = request.url.host,
-                        requestPath = request.url.encodedPath,
-                        backendHost = Url(BuildKonfig.BACKEND_URL).host,
-                    )
+                    shouldSendBearer(request.url, Url(BuildKonfig.BACKEND_URL))
                 }
             }
         }
@@ -188,12 +211,12 @@ fun createHttpClient(
         // sendWithoutRequest controls preemptive auth only. A foreign server can
         // challenge with WWW-Authenticate; strip again on every send/retry.
         plugin(HttpSend).intercept { request ->
-            if (!shouldSendBearer(request.url.host, request.url.encodedPath, Url(BuildKonfig.BACKEND_URL).host)) {
+            val backend = Url(BuildKonfig.BACKEND_URL)
+            if (!shouldSendBearer(request.url, backend)) {
                 request.headers.remove(HttpHeaders.Authorization)
             }
             val call = execute(request)
-            val backendHost = Url(BuildKonfig.BACKEND_URL).host
-            if (!isConsentRequiredCandidate(call.response.status, call.request.url.host, call.request.url.encodedPath, backendHost)) {
+            if (!isConsentRequiredCandidate(call.response.status, call.request.url, backend)) {
                 return@intercept call
             }
             // The body is a one-shot stream; save() lets the caller read it again after we peek at the code.

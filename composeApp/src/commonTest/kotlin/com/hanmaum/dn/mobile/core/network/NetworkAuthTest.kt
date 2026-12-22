@@ -7,8 +7,10 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.get
 import io.ktor.http.*
 import io.ktor.client.statement.bodyAsText
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -149,6 +151,81 @@ class NetworkAuthTest {
         })
         assertEquals(HttpStatusCode.OK, client.get("${BuildKonfig.BACKEND_URL}/api/v1/me").status)
         assertEquals(1, foreignRequests)
+        client.close()
+    }
+
+    /** Holds the refresh response until the test has changed the session underneath it. */
+    private fun lateRefreshClient(tokens: SessionTokens, release: CompletableDeferred<Unit>, started: CompletableDeferred<Unit>) =
+        createHttpClient(tokens, MockEngine { request ->
+            if (request.url.encodedPath.contains("openid-connect")) {
+                started.complete(Unit)
+                release.await()
+                respond("""{"access_token":"late-access","refresh_token":"late-refresh"}""",
+                    HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+            } else {
+                respond("", HttpStatusCode.Unauthorized, headersOf(HttpHeaders.WWWAuthenticate, "Bearer"))
+            }
+        })
+
+    @Test fun lateRefreshAfterLogoutDoesNotRestoreTheSession() = runTest {
+        val tokens = SessionTokens()
+        val release = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
+        val client = lateRefreshClient(tokens, release, started)
+        val call = async { client.get("${BuildKonfig.BACKEND_URL}/api/v1/me").status }
+        started.await()
+        tokens.clear()
+        release.complete(Unit)
+        assertEquals(HttpStatusCode.Unauthorized, call.await())
+        assertNull(tokens.access)
+        assertNull(tokens.refresh)
+        client.close()
+    }
+
+    @Test fun lateRefreshDoesNotOverwriteANewLogin() = runTest {
+        val tokens = SessionTokens()
+        val release = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
+        val client = lateRefreshClient(tokens, release, started)
+        val call = async { client.get("${BuildKonfig.BACKEND_URL}/api/v1/me").status }
+        started.await()
+        tokens.saveAccessToken("fresh-login-access")
+        tokens.saveRefreshToken("fresh-login-refresh")
+        release.complete(Unit)
+        call.await()
+        assertEquals("fresh-login-access", tokens.access)
+        assertEquals("fresh-login-refresh", tokens.refresh)
+        client.close()
+    }
+
+    @Test fun backendHostOnAnotherSchemeOrPortNeverGetsTheBearer() = runTest {
+        val backend = Url(BuildKonfig.BACKEND_URL)
+        val otherScheme = if (backend.protocol == URLProtocol.HTTPS) "http" else "https"
+        val seen = mutableMapOf<String, String?>()
+        val client = createHttpClient(SessionTokens(), MockEngine { request ->
+            seen[request.url.toString()] = request.headers[HttpHeaders.Authorization]
+            respond("", HttpStatusCode.OK)
+        })
+        client.get("$otherScheme://${backend.host}:${backend.port}/api/v1/me")
+        client.get("${backend.protocol.name}://${backend.host}:${backend.port + 1}/api/v1/me")
+        client.get("${BuildKonfig.BACKEND_URL}/api/v1/me")
+        assertEquals(3, seen.size)
+        assertEquals(listOf<String?>(null, null, "Bearer access"), seen.values.toList())
+        client.close()
+    }
+
+    @Test fun refreshFormIsNotReplayedToARedirectTarget() = runTest {
+        var foreignRequests = 0
+        val client = createHttpClient(SessionTokens(), MockEngine { request ->
+            when {
+                request.url.host == "foreign.example.org" -> { foreignRequests++; respond("", HttpStatusCode.OK) }
+                request.url.encodedPath.contains("openid-connect") ->
+                    respond("", HttpStatusCode.TemporaryRedirect, headersOf(HttpHeaders.Location, "https://foreign.example.org/token"))
+                else -> respond("", HttpStatusCode.Unauthorized, headersOf(HttpHeaders.WWWAuthenticate, "Bearer"))
+            }
+        })
+        assertEquals(HttpStatusCode.Unauthorized, client.get("${BuildKonfig.BACKEND_URL}/api/v1/me").status)
+        assertEquals(0, foreignRequests)
         client.close()
     }
 }
