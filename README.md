@@ -57,6 +57,7 @@ Ein ST/TestFlight-Binary bleibt ST; PROD benötigt einen eigenen PROD-Build.
 Ein Umgebungswechsel oder Upgrade von einer noch nicht umgebungsgebundenen
 Sitzung meldet einmal ab und entfernt gespeicherte biometrische Anmeldung.
 Nach erneuter Anmeldung bleibt die Sitzung bei unveränderter Umgebung erhalten.
-Release-Workflow-Anpassung erfolgt separat in #319. Kein Server-/Store-Deploy
-wird durch diese Konfiguration ausgeführt. Geräte-/Realm-Abnahme bleibt #268
+Der Workflow „Distribute“ baut `ios-testflight` mit `iosApp-ST` und `ios-appstore`
+mit `iosApp-PROD`; vor dem Upload prüft `scripts/verify-ios-ipa.py` die IPA. Kein
+Server-/Store-Deploy wird durch diese Konfiguration ausgeführt. Geräte-/Realm-Abnahme bleibt #268
 und Server #238; Merge ist kein Nachweis eines veröffentlichten PROD-Clients.
