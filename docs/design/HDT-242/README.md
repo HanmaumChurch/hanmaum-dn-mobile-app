@@ -6,6 +6,6 @@ Die Vorschauen zeigen die gemeinsamen Compose-Komponenten mit Pretendard und Bei
 
 | 1층 · Dunkel | 2층 · Hell |
 | --- | --- |
-| ![Raumnummern und ausgewählter Raum 1-1](dark.png) | ![Oberer Gottesdienstraum ohne Pin und Treppe mit Pin](light.png) |
+| ![1-1 대예배실, 1-6 카페테리아 und 1-7 부엌](dark.png) | ![2-1 대예배실 2층, 2-6 북카페 und 2-7 영접실](light.png) |
 | **200 % Schriftgröße** | **Raumliste** |
 | ![Vergrößerte Beschriftung und einspaltiges Verzeichnis](large.png) | ![Raumliste mit Schaltfläche 지도](list.png) |

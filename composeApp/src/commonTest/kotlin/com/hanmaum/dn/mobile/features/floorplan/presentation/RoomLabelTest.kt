@@ -9,27 +9,42 @@ class RoomLabelTest {
     @Test
     fun separatesOnlyExplicitRoomNumbers() {
         assertEquals("1-1" to "대예배실", splitRoomName("1-1 대예배실"))
-        assertEquals(null to "대예배실 2층", splitRoomName("대예배실 2층"))
-        assertEquals(null to "4-2", splitRoomName("4-2"))
+        assertEquals("2-1" to "대예배실 2층", splitRoomName("2-1 대예배실 2층"))
+        assertEquals(null to "2-6", splitRoomName("2-6"))
         assertEquals(null to "E1", splitRoomName("E1"))
     }
 
     @Test
-    fun mapUsesNumberEvenWhenTheNameWouldFit() {
-        assertEquals("1-1", mapLabel("1-1 대예배실"))
-        assertEquals("3-1", mapLabel("3-1 카페테리아"))
-        assertEquals("대예배실 2층", mapLabel("대예배실 2층"))
-        assertEquals("4-2", mapLabel("4-2"))
+    fun mapAndDirectoryUseTheSameNumbersOnBothFloors() {
+        val floors = listOf(
+            listOf("대예배실", "소예배실", "유아유치부실", "E1", "새가족실", "카페테리아", "부엌"),
+            listOf("대예배실 2층", "비전홀", "성가대실", "O1", "O2 제자반교실", "북카페", "영접실"),
+        )
+        floors.forEachIndexed { index, titles ->
+            val floor = (index + 1).toString()
+            val names = titles.mapIndexed { i, title -> "$floor-${i + 1} $title" } + "계단"
+            val rooms = names.reversed().map { Room(it, floor, it, "", emptyList()) }
+            val directory = directoryRooms(rooms)
+            assertEquals(names, directory.map { it.name })
+            assertEquals((1..7).map { "$floor-$it" } + listOf(null), directory.map { mapLabel(it.name) })
+            assertEquals(titles + "계단", directory.map { splitRoomName(it.name).second })
+        }
+    }
+
+    @Test
+    fun mapPreservesUnnumberedNamesAndUsesTreadsForStairs() {
+        assertEquals("Hall", mapLabel("Hall"))
+        assertEquals("2-6", mapLabel("2-6"))
         assertEquals(null, mapLabel("계단"))
         assertEquals(null, mapLabel("Stairs"))
     }
 
     @Test
-    fun directoryPlacesUnnumberedHallFirstAndStairsLast() {
-        val names = listOf("계단", "4-2 북카페", "2-10 Hall", "대예배실 2층", "2-2 성가대실", "2-1 비전홀")
+    fun directoryOrdersNumbersNumericallyAndKeepsStairsLast() {
+        val names = listOf("계단", "2-6 북카페", "2-10 Hall", "Lobby", "2-3 성가대실", "2-2 비전홀")
         val rooms = names.map { Room(it, "2", it, "", emptyList()) }
         assertEquals(
-            listOf("대예배실 2층", "2-1 비전홀", "2-2 성가대실", "2-10 Hall", "4-2 북카페", "계단"),
+            listOf("Lobby", "2-2 비전홀", "2-3 성가대실", "2-6 북카페", "2-10 Hall", "계단"),
             directoryRooms(rooms).map { it.name },
         )
     }
