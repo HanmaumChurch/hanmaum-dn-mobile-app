@@ -39,12 +39,12 @@ internal fun menuGroups(s: AppStrings) = listOf(
     MenuGroup(s.menuWorship, listOf(
         MenuItem(s.verseTodayTitle, HomeRoute, DnIcons.Book),
         MenuItem(s.verseWeeklyTitle, HomeRoute, DnIcons.Sparkle),
-        MenuItem(s.bulletin.title, BulletinRoute(), DnIcons.News),
+        MenuItem(s.bulletin.title, BulletinRoute(), DnIcons.FileText),
         MenuItem(s.menuAttendance, AttendanceRoute, DnIcons.UserCheck),
     )),
     MenuGroup(s.menuCommunity, listOf(
-        MenuItem(s.navNews, AnnouncementListRoute, DnIcons.News),
-        MenuItem(s.navCalendar, CalendarRoute, DnIcons.Calendar),
+        MenuItem(s.navNews, AnnouncementListRoute, TopLevelDestination.News.icon),
+        MenuItem(s.navCalendar, CalendarRoute, TopLevelDestination.Calendar.icon),
         MenuItem(s.ministryAbout, AboutRoute, TopLevelDestination.About.icon),
         MenuItem(s.serveTitle, ServeListRoute, DnIcons.Users),
     )),
@@ -54,8 +54,8 @@ internal fun menuGroups(s: AppStrings) = listOf(
         MenuItem(s.notifications, NotificationsRoute, DnIcons.Bell),
         MenuItem(s.navProfile, ProfileRoute, DnIcons.User),
         MenuItem(s.menuFaithLife, FaithLifeRoute, DnIcons.BarChart),
-        MenuItem(s.menuApplications, MyApplicationsRoute, DnIcons.ListBulleted),
-        MenuItem(s.rsvpSheetTitle, RsvpRoute, DnIcons.Calendar),
+        MenuItem(s.menuApplications, MyApplicationsRoute, DnIcons.ClipboardCheck),
+        MenuItem(s.rsvpSheetTitle, RsvpRoute, DnIcons.Ticket),
         MenuItem(s.settingsTitle, SettingsRoute, DnIcons.Settings),
     )),
 )

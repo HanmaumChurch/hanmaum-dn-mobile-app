@@ -106,6 +106,31 @@ object DnIcons {
         )
     }
 
+    val FileText: ImageVector by lazy {
+        stroked(
+            "FileText",
+            "M13.5 3H6.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V9Z",
+            "M13.5 3v6h6M8.5 13h7M8.5 17h5",
+        )
+    }
+
+    val ClipboardCheck: ImageVector by lazy {
+        stroked(
+            "ClipboardCheck",
+            "M8.5 5h-2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2",
+            "M9.5 3h5a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z",
+            "M8.5 13.5l2.5 2.5 4.5-5",
+        )
+    }
+
+    val Ticket: ImageVector by lazy {
+        stroked(
+            "Ticket",
+            "M3 9.5V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5Z",
+            "M14.5 5v2M14.5 11v2M14.5 17v2",
+        )
+    }
+
     val Calendar: ImageVector by lazy {
         stroked(
             "Calendar",
