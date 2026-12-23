@@ -5,6 +5,8 @@ import com.hanmaum.dn.mobile.features.attendance.domain.model.AttendanceSummary
 import com.hanmaum.dn.mobile.features.faithlife.data.repository.FaithLifeRepositoryImpl
 import com.hanmaum.dn.mobile.features.faithlife.domain.model.Growth
 import com.hanmaum.dn.mobile.features.faithlife.domain.model.Streak
+import com.hanmaum.dn.mobile.features.faithlife.presentation.FaithLifeState
+import com.hanmaum.dn.mobile.features.faithlife.presentation.showIsland
 import com.hanmaum.dn.mobile.features.member.data.repository.MemberRepositoryImpl
 import com.hanmaum.dn.mobile.features.verse.data.repository.VerseRecordRepositoryImpl
 import io.ktor.client.HttpClient
@@ -24,13 +26,14 @@ class FaithLifeRepositoryTest {
         body: String,
         status: HttpStatusCode = HttpStatusCode.OK,
         verseData: String = """{"recitation":{"totalDays":0}}""",
+        verseStatus: HttpStatusCode = HttpStatusCode.OK,
         profileStatus: HttpStatusCode = HttpStatusCode.OK,
     ): FaithLifeRepositoryImpl {
         val headers = headersOf(HttpHeaders.ContentType, "application/json")
         val client = HttpClient(MockEngine { request ->
             paths += request.url.encodedPath
             if (request.url.encodedPath == "/verses/records") {
-                respond("""{"success":true,"data":$verseData}""", HttpStatusCode.OK, headers)
+                respond("""{"success":true,"data":$verseData}""", verseStatus, headers)
             } else if (request.url.encodedPath == "/members/me") {
                 respond(
                     """{"success":true,"data":{"publicId":"test","firstName":"A","lastName":"B","status":"ACTIVE",
@@ -112,6 +115,7 @@ class FaithLifeRepositoryTest {
     fun unavailableEndpointPreservesOlderStatisticsWithoutInferringGrowth() = runTest {
         attendance.summaryResult = Result.success(AttendanceSummary(1, 1, 104, 120, .87))
         val state = repo("", HttpStatusCode.NotFound).load().getOrThrow()
+        assertFalse(FaithLifeState(state, loading = false).showRetry)
         assertEquals(104, state.annualAttendance)
         assertEquals(1, state.activeCount)
         assertEquals(Streak(null, null, 0), state.recitation)
@@ -135,11 +139,49 @@ class FaithLifeRepositoryTest {
             verseData = """{"quietTime":{"totalDays":12},"recitation":{"totalDays":0}}""",
             profileStatus = HttpStatusCode.InternalServerError,
         ).load().getOrThrow()
+        assertTrue(FaithLifeState(state, loading = false).showRetry)
         assertNull(state.activeCount)
         assertEquals(17, state.annualAttendance)
         assertEquals(Streak(null, null, 12), state.quietTime)
         assertEquals(Streak(null, null, 0), state.recitation)
         assertTrue(state.incomplete)
+    }
+
+    @Test
+    fun totalLegacyOutageIsAFailure() = runTest {
+        attendance.summaryResult = Result.failure(Exception("offline"))
+        val result = repo(
+            "", HttpStatusCode.NotFound,
+            verseStatus = HttpStatusCode.InternalServerError,
+            profileStatus = HttpStatusCode.InternalServerError,
+        ).load()
+        assertTrue(result.isFailure)
+        assertEquals(1, attendance.summaryCallCount)
+        assertTrue(paths.containsAll(listOf("/members/me", "/verses/records")))
+    }
+
+    @Test
+    fun unknownAttendanceShowsVerifiedMinistriesWithoutPlantOrRetry() = runTest {
+        val life = repo(
+            """{"success":true,"data":{"asOf":"2026-12-20","attendance":null,
+                "ministries":[{"name":"DMU","startDate":"2024-01-01"},
+                {"name":"안내","startDate":"2021-01-01","endDate":"2023-02-01"}]}}""",
+        ).load().getOrThrow()
+        assertTrue(life.incomplete)
+        assertFalse(FaithLifeState(life, loading = false).showRetry)
+        assertNull(life.stage)
+        assertTrue(life.showIsland)
+        assertEquals("DMU", life.active.single().name)
+        assertEquals("안내", life.past.single().name)
+        assertTrue(life.copy(ministries = life.active).showIsland)
+        assertTrue(life.copy(ministries = life.past).showIsland)
+        val empty = life.copy(ministries = emptyList())
+        assertFalse(empty.showIsland)
+        val meadow = empty.copy(completedTrainings = setOf(
+            "QT_BASIC_SEMINAR", "ONE_ON_ONE", "YOUTH_POWER_DISCIPLESHIP",
+        ))
+        assertTrue(meadow.showIsland && meadow.daisies)
+        assertFalse(meadow.flowers || meadow.fruit)
     }
 
     @Test

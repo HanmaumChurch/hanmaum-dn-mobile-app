@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-data class FaithLifeState(val life: FaithLife? = null, val loading: Boolean = true, val failed: Boolean = false)
+data class FaithLifeState(val life: FaithLife? = null, val loading: Boolean = true, val failed: Boolean = false) {
+    val showRetry = !loading && (failed || life?.partialFailure == true)
+}
 
 class FaithLifeViewModel(private val repository: FaithLifeRepository) : ViewModel() {
     private val state = MutableStateFlow(FaithLifeState())

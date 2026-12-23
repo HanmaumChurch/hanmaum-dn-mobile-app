@@ -37,6 +37,7 @@ class FaithLifeViewModelTest {
             model.refresh()
             advanceUntilIdle()
             assertTrue(model.uiState.value.failed)
+            assertTrue(model.uiState.value.showRetry)
             assertFalse(model.uiState.value.loading)
             assertEquals(snapshot, model.uiState.value.life)
         } finally {

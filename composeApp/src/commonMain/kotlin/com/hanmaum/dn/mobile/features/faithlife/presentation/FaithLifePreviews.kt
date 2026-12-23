@@ -28,8 +28,12 @@ private fun YoungTreePreview() = StagePreview(36)
 @Composable
 private fun MatureTreePreview() = StagePreview(118)
 
+@Preview(widthDp = 393, heightDp = 940)
 @Composable
-private fun StagePreview(sundays: Long, dark: Boolean = true) {
+private fun MinistriesWithoutGrowthPreview() = StagePreview(null, dark = false)
+
+@Composable
+private fun StagePreview(sundays: Long?, dark: Boolean = true) {
     val past = listOf(
         FaithMinistry.CARPOOL, FaithMinistry.OUTREACH, FaithMinistry.DEVELOPMENT,
         FaithMinistry.REFUGE, FaithMinistry.PLANNING, FaithMinistry.CHOIR,
@@ -37,7 +41,7 @@ private fun StagePreview(sundays: Long, dark: Boolean = true) {
     val life = FaithLife(
         asOf = LocalDate(2026, 12, 20),
         appRegisteredOn = LocalDate(2019, 12, 20),
-        attendance = Streak(minOf(sundays, 8), minOf(sundays, 24), sundays),
+        attendance = sundays?.let { Streak(minOf(it, 8), minOf(it, 24), it) },
         quietTime = Streak(0, 84, 465),
         recitation = Streak(6, 42, 327),
         completedTrainings = setOf("QT_BASIC_SEMINAR", "ONE_ON_ONE", "YOUTH_POWER_DISCIPLESHIP"),

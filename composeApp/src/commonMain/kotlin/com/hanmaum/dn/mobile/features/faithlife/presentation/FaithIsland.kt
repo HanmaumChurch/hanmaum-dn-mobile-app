@@ -73,7 +73,7 @@ private val youngFruit = listOf(Spot(161, 216, 14), Spot(199, 186, 14), Spot(233
 
 @Composable
 internal fun FaithIsland(life: FaithLife) {
-    val plant = plants[life.stage] ?: return
+    val plant = plants[life.stage]
     val colors = DnTheme.colors
     val seed = rememberSaveable { Random.nextInt() }
     val layout = remember(seed, life.active.size, life.daisies) {
@@ -103,7 +103,7 @@ internal fun FaithIsland(life: FaithLife) {
         clay(Res.drawable.faith_island, Spot(196, 417, 354), 194)
         // Set the roots behind the foreground miniature, centered on the island.
         // Canopy rewards share this offset, while ground decorations stay on the island.
-        Box(Modifier.matchParentSize().offset(y = unit * -32)) {
+        if (plant != null) Box(Modifier.matchParentSize().offset(y = unit * -32)) {
             clay(plant.image, Spot(196, 285, plant.width), plant.height)
             if (life.flowers) {
                 val spots = if (life.stage == Growth.MATURE) matureFlowers else youngFlowers

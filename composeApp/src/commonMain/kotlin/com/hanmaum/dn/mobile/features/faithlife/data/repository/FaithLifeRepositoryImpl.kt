@@ -50,6 +50,11 @@ class FaithLifeRepositoryImpl(
         val records = async { verses.getRecords().getOrNull() }
         val profile = members.getMyProfile().getOrNull()
         val verse = records.await()
+        val attendanceSummary = summary.await()
+        // Fail a total outage so a refresh keeps the last successful snapshot.
+        check(attendanceSummary != null || verse != null || profile != null) {
+            "All legacy Faith Life requests failed"
+        }
         FaithLife(
             asOf = Clock.System.now().toLocalDateTime(TimeZone.of("Europe/Berlin")).date,
             appRegisteredOn = null,
@@ -58,8 +63,9 @@ class FaithLifeRepositoryImpl(
             recitation = verse?.recitation?.let { Streak(null, null, it.totalDays) },
             completedTrainings = null,
             ministries = null,
-            annualAttendance = summary.await()?.yearAttended,
+            annualAttendance = attendanceSummary?.yearAttended,
             activeCount = profile?.activeMinistries?.size,
+            partialFailure = attendanceSummary == null || verse == null || profile == null,
         )
     }
 }

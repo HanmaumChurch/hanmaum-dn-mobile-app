@@ -20,6 +20,7 @@ data class FaithLife(
     // Older servers only supply a current-year count, including multiple services.
     val annualAttendance: Int? = null,
     val activeCount: Int? = null,
+    val partialFailure: Boolean = false,
 ) {
     val incomplete = listOf(attendance, quietTime, recitation).any {
         it?.current == null || it.longest == null || it.total == null
@@ -34,7 +35,7 @@ data class FaithLife(
     }
 
     private val tree = stage == Growth.YOUNG || stage == Growth.MATURE
-    val daisies = stage != null && completedTrainings?.contains("QT_BASIC_SEMINAR") == true
+    val daisies = completedTrainings?.contains("QT_BASIC_SEMINAR") == true
     val flowers = tree && completedTrainings?.contains("ONE_ON_ONE") == true
     val fruit = tree && completedTrainings?.contains("YOUTH_POWER_DISCIPLESHIP") == true
 

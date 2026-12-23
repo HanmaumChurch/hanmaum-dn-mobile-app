@@ -38,7 +38,14 @@ import com.hanmaum.dn.mobile.features.faithlife.domain.model.Streak
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
+internal expect fun LightStatusBarIcons()
+
+internal val FaithLife.showIsland: Boolean
+    get() = stage != null || active.isNotEmpty() || past.isNotEmpty() || daisies
+
+@Composable
 internal fun FaithLifeScreen(onBack: () -> Unit, viewModel: FaithLifeViewModel = koinViewModel()) {
+    LightStatusBarIcons()
     val state by viewModel.uiState.collectAsState()
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
@@ -67,12 +74,12 @@ internal fun FaithLifeContent(state: FaithLifeState, onBack: () -> Unit, retry: 
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 CompositionLocalProvider(LocalDnColors provides DnDarkColors) { IslandHeader(life) }
-                if (state.failed) {
+                if (state.showRetry) {
                     TextButton(onClick = retry) {
                         Text("${strings.errorOccurred} · ${strings.retry}", color = colors.limeInk)
                     }
                 }
-                Records(life, retry)
+                Records(life)
                 Spacer(Modifier.height(AppSpacing.lg))
             }
             state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -120,7 +127,7 @@ private fun IslandHeader(life: FaithLife) {
                 Text(strings.age(it), Modifier.padding(top = AppSpacing.sm), style = type.body, color = c.textSecondary)
             }
             Spacer(Modifier.height(AppSpacing.md))
-            if (life.stage != null) {
+            if (life.showIsland) {
                 FaithIsland(life)
             } else {
                 Icon(DnIcons.Hourglass, null, Modifier.size(48.dp), tint = c.textTertiary)
@@ -131,7 +138,7 @@ private fun IslandHeader(life: FaithLife) {
 }
 
 @Composable
-private fun Records(life: FaithLife, retry: () -> Unit) {
+private fun Records(life: FaithLife) {
     val strings = LocalStrings.current
     val labels = strings.faithLife
     val c = DnTheme.colors
@@ -157,10 +164,8 @@ private fun Records(life: FaithLife, retry: () -> Unit) {
                 style = type.bodyStrong, color = c.textSecondary)
         }
         if (life.incomplete) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(labels.incomplete, Modifier.weight(1f), color = c.textSecondary, style = type.caption)
-                TextButton(onClick = retry) { Text(strings.retry, color = c.limeInk) }
-            }
+            Text(labels.incomplete, Modifier.padding(top = AppSpacing.sm),
+                color = c.textSecondary, style = type.caption)
         }
     }
 }
