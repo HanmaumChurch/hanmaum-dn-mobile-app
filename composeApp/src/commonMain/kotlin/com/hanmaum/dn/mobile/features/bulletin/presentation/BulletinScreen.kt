@@ -23,7 +23,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.domain.model.ChurchTimeZone
-import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlow
 import com.hanmaum.dn.mobile.core.presentation.components.AppScreen
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlassIconButton
@@ -78,7 +77,7 @@ internal fun BulletinContent(
                     Modifier.fillMaxSize().padding(padding),
                     state = listState,
                     contentPadding = PaddingValues(
-                        start = AppSpacing.md, top = AppSpacing.lg, end = AppSpacing.md, bottom = DnDock.contentInset(),
+                        start = AppSpacing.md, top = AppSpacing.lg, end = AppSpacing.md, bottom = AppSpacing.lg,
                     ),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.lg),
                 ) {
@@ -195,7 +194,7 @@ internal fun BulletinContent(
             state.isLoading -> BulletinSkeleton(Modifier.padding(padding))
             else -> Column(
                 Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                    .padding(bottom = DnDock.contentInset()).padding(AppSpacing.lg),
+                    .padding(AppSpacing.lg),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
                 Icon(if (state.failed) DnIcons.AlertTriangle else DnIcons.Book, null, tint = if (state.failed) c.red else c.textSecondary, modifier = Modifier.size(BulletinLayout.dateTile))

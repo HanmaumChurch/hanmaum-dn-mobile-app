@@ -20,6 +20,7 @@ import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnPhotoCard
 import com.hanmaum.dn.mobile.core.presentation.components.DnStatusPill
+import com.hanmaum.dn.mobile.core.presentation.components.pageBottomInset
 import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
 import com.hanmaum.dn.mobile.core.presentation.theme.DnDarkColors
 import com.hanmaum.dn.mobile.core.presentation.theme.DnLightColors
@@ -93,7 +94,7 @@ internal fun MinistryListContent(
 ) {
     val s = LocalStrings.current
     val c = DnTheme.colors
-    ParticipationPage(s.ministryListTitle, onBack, DnGlows.action()) {
+    ParticipationPage(s.ministryListTitle, onBack, DnGlows.action(), dock = false) {
         when (state) {
             MinistryListUiState.Loading -> Centered { CircularProgressIndicator(color = c.lime) }
             is MinistryListUiState.Error -> Centered { DnErrorState(onRetry = onRetry) }
@@ -103,7 +104,7 @@ internal fun MinistryListContent(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = PhotoCardLayout.inset, top = PhotoCardLayout.teamListTop,
-                    end = PhotoCardLayout.inset, bottom = DnDock.contentInset(),
+                    end = PhotoCardLayout.inset, bottom = pageBottomInset(),
                 ),
                 verticalArrangement = Arrangement.spacedBy(PhotoCardLayout.teamGap),
             ) {

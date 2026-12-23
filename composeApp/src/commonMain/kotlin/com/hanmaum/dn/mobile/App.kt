@@ -139,16 +139,8 @@ internal fun App(useAndroidMotion: Boolean = false) {
                 if (locationAllowed) geofence.initialize() else geofence.stop()
             }
 
-            val isTopLevel = TopLevelDestination.all.any { currentDestination?.hasRoute(it.routeClass) == true }
+            val currentTab = TopLevelDestination.of(currentDestination)
             val dockAllowed = consentState.phase == ConsentPhase.READY && consentViewModel.hasCurrentSession()
-            val showBottomBar = isTopLevel || currentDestination?.isMenuPage() == true ||
-                currentDestination?.isAboutPage() == true
-            var editRequest by remember { mutableStateOf<NavBackStackEntry?>(null) }
-            val editingProfile = currentDestination?.hasRoute(ProfileEditRoute::class) == true
-
-            LaunchedEffect(navBackStackEntry, dockAllowed) {
-                if (!dockAllowed || editRequest != navBackStackEntry) editRequest = null
-            }
 
             // A notification tap has to be handled here rather than inside a
             // screen: it arrives whatever the member was last looking at, and a
@@ -409,7 +401,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
                         FaithLifeScreen(onBack = { navController.popBackStack() })
                     }
 
-                    consentProtectedComposable<ProfileRoute>(consentViewModel, onConsentSignedOut) { entry ->
+                    consentProtectedComposable<ProfileRoute>(consentViewModel, onConsentSignedOut) {
                         ProfileScreen(
                             onLogout = {
                                 navController.navigate(LoginRoute()) {
@@ -417,7 +409,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
                                 }
                             },
                             onBack = { navController.popBackStack() },
-                            onEdit = { editRequest = entry },
+                            onEdit = { navController.navigate(ProfileEditRoute) { launchSingleTop = true } },
                             onFaithLife = { navController.navigate(FaithLifeRoute) },
                             onMyApplications = { navController.navigate(MyApplicationsRoute) },
                         )
@@ -547,26 +539,16 @@ internal fun App(useAndroidMotion: Boolean = false) {
                     consentProtectedComposable<CalendarRoute>(consentViewModel, onConsentSignedOut) { CalendarScreen(onBackClick = { navController.popBackStack() }) }
                 }
 
-                // Keep the dock's transition alive across Profile ↔ Edit, never across sign-out.
-                if (dockAllowed && (showBottomBar || editingProfile)) {
+                // Stays composed on subpages so it can fade both ways, never across sign-out.
+                if (dockAllowed) {
                     BottomNavBar(
-                        visible = showBottomBar && editRequest == null,
-                        // Start the slide during the fade, keeping the first frames clear of form setup.
-                        onFadingOut = editRequest?.let { profile ->
-                            {
-                                if (navController.currentBackStackEntry == profile) {
-                                    navController.navigate(ProfileEditRoute) { launchSingleTop = true }
-                                }
-                            }
-                        },
-                        currentDestination = if (editingProfile) navController.previousBackStackEntry?.destination else currentDestination,
+                        currentTab = currentTab,
                         onDestinationSelected = { dest ->
                             when {
                                 currentDestination?.hasRoute(dest.routeClass) == true -> Unit
                                 navController.previousBackStackEntry?.destination?.hasRoute(dest.routeClass) == true ->
                                     navController.popBackStack()
                                 else -> navController.navigate(dest.routeInstance) {
-                                    // Menu links push onto the stack so Back returns to the directory.
                                     // Switching tabs starts a new stack above Home.
                                     popUpTo<HomeRoute>()
                                     launchSingleTop = true
@@ -578,7 +560,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
 
                     // Sits over the whole graph, not inside a screen: the sheet
                     // has to be able to appear whatever the member is looking at.
-                    if (isTopLevel) EventRsvpHost()
+                    if (currentTab != null) EventRsvpHost()
                 }
             }
             }

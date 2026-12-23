@@ -1,7 +1,6 @@
 package com.hanmaum.dn.mobile.core.presentation.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,6 +22,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,14 +35,9 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hasRoute
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.navigation.TopLevelDestination
-import com.hanmaum.dn.mobile.core.navigation.DockNavigationAlpha
 import com.hanmaum.dn.mobile.core.navigation.dockFade
-import com.hanmaum.dn.mobile.core.navigation.isAboutPage
-import com.hanmaum.dn.mobile.core.navigation.isMenuPage
 import com.hanmaum.dn.mobile.core.presentation.glass.GlassLevel
 import com.hanmaum.dn.mobile.core.presentation.glass.dnGlass
 import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
@@ -92,20 +90,20 @@ private fun Modifier.dockBounds() = this
  */
 @Composable
 fun BottomNavBar(
-    currentDestination: NavDestination?,
+    /** Null on a subpage, where the dock fades out. */
+    currentTab: TopLevelDestination<*>?,
     onDestinationSelected: (TopLevelDestination<*>) -> Unit,
     modifier: Modifier = Modifier,
-    visible: Boolean = true,
-    onFadingOut: (() -> Unit)? = null,
 ) {
+    val visible = currentTab != null
+    // Keeps the tab lit while the dock fades out over the page that covers it.
+    var highlighted by remember { mutableStateOf(currentTab) }
+    if (currentTab != null) highlighted = currentTab
     val opacity = animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = dockFade,
         label = "dockOpacity",
     )
-    if (!visible && opacity.value <= DockNavigationAlpha && onFadingOut != null) {
-        LaunchedEffect(Unit) { onFadingOut() }
-    }
     if (!visible && opacity.value == 0f) return
 
     val strings = LocalStrings.current
@@ -130,9 +128,7 @@ fun BottomNavBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TopLevelDestination.all.forEach { dest ->
-            val selected = currentDestination?.hasRoute(dest.routeClass) == true ||
-                (dest == TopLevelDestination.Menu && currentDestination?.isMenuPage() == true) ||
-                (dest == TopLevelDestination.About && currentDestination?.isAboutPage() == true)
+            val selected = dest == highlighted
             val label = when (dest) {
                 is TopLevelDestination.Home -> strings.navHome
                 is TopLevelDestination.News -> strings.navNews

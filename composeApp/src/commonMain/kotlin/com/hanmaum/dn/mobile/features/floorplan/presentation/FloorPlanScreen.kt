@@ -37,12 +37,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
-import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnChip
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
+import com.hanmaum.dn.mobile.core.presentation.components.pageBottomInset
 import com.hanmaum.dn.mobile.core.presentation.glass.GlassLevel
 import com.hanmaum.dn.mobile.core.presentation.glass.dnGlass
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
@@ -111,7 +111,7 @@ fun FloorPlanScreen(onBackClick: () -> Unit) {
                             onEmptyTap = viewModel::clearSelectedRoom,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(bottom = DnDock.contentInset())
+                                .padding(bottom = pageBottomInset())
                                 .clip(DnCardShape)
                                 .background(c.surface, DnCardShape)
                                 .border(1.dp, c.strokeSubtle, DnCardShape),
@@ -122,7 +122,7 @@ fun FloorPlanScreen(onBackClick: () -> Unit) {
                                 room = room,
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
-                                    .padding(bottom = DnDock.contentInset()),
+                                    .padding(bottom = pageBottomInset()),
                             )
                         }
                     }
