@@ -6,16 +6,20 @@ import androidx.compose.ui.uikit.LocalUIViewController
 import platform.UIKit.UIUserInterfaceStyle
 
 @Composable
-internal actual fun LightStatusBarIcons() {
+internal actual fun FaithLifeStatusBar(darkSky: Boolean) {
     val host = LocalUIViewController.current
-    DisposableEffect(host) {
+    DisposableEffect(host, darkSky) {
         // SwiftUI owns the status bar. Keep Compose on its existing theme while
-        // the enclosing controller uses light icons against the black sky.
+        // the enclosing controller sets icon contrast for the selected sky.
         val root = host.view.window?.rootViewController ?: host
         val previousRoot = root.overrideUserInterfaceStyle
         val previousHost = host.overrideUserInterfaceStyle
         if (root !== host) host.overrideUserInterfaceStyle = host.traitCollection.userInterfaceStyle
-        root.overrideUserInterfaceStyle = UIUserInterfaceStyle.UIUserInterfaceStyleDark
+        root.overrideUserInterfaceStyle = if (darkSky) {
+            UIUserInterfaceStyle.UIUserInterfaceStyleDark
+        } else {
+            UIUserInterfaceStyle.UIUserInterfaceStyleLight
+        }
         root.setNeedsStatusBarAppearanceUpdate()
         onDispose {
             root.overrideUserInterfaceStyle = previousRoot
