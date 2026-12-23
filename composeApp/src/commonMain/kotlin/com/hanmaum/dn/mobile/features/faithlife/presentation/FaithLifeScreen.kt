@@ -1,10 +1,8 @@
 package com.hanmaum.dn.mobile.features.faithlife.presentation
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -12,13 +10,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
@@ -27,6 +22,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.hanmaum.dn.mobile.core.i18n.FaithLifeStrings
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
@@ -37,11 +33,11 @@ import com.hanmaum.dn.mobile.features.faithlife.domain.model.Streak
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-internal expect fun LightStatusBarIcons()
+internal expect fun FaithLifeStatusBar(darkSky: Boolean)
 
 @Composable
 internal fun FaithLifeScreen(onBack: () -> Unit, viewModel: FaithLifeViewModel = koinViewModel()) {
-    LightStatusBarIcons()
+    FaithLifeStatusBar(DnTheme.colors.isDark)
     val state by viewModel.uiState.collectAsState()
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
@@ -54,21 +50,18 @@ internal fun FaithLifeScreen(onBack: () -> Unit, viewModel: FaithLifeViewModel =
 internal fun FaithLifeContent(state: FaithLifeState, onBack: () -> Unit, retry: () -> Unit) {
     val strings = LocalStrings.current
     val colors = DnTheme.colors
-    Column(Modifier.fillMaxSize().background(colors.canvas)) {
-        // The clay illustration and its header share a black sky in both themes.
-        CompositionLocalProvider(LocalDnColors provides DnDarkColors) {
-            DnTopBar(
-                title = strings.faithLifeTitle,
-                onBack = onBack,
-                modifier = Modifier.background(colors.mediaBackdrop).statusBarsPadding(),
-            )
-        }
+    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Column(Modifier.fillMaxSize().faithLifeSky(colors, topInset)) {
+        DnTopBar(
+            title = strings.faithLifeTitle,
+            onBack = onBack,
+            modifier = Modifier.statusBarsPadding(),
+        )
         val life = state.life
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CompositionLocalProvider(LocalDnColors provides DnDarkColors) { IslandHeader(state) }
             if (state.loading && life == null) {
                 CircularProgressIndicator(Modifier.padding(top = AppSpacing.lg), color = colors.limeInk)
             }
@@ -77,9 +70,20 @@ internal fun FaithLifeContent(state: FaithLifeState, onBack: () -> Unit, retry: 
                     Text("${strings.errorOccurred} · ${strings.retry}", color = colors.limeInk)
                 }
             }
+            IslandHeader(state)
             if (life != null) Records(life)
             Spacer(Modifier.height(AppSpacing.lg))
         }
+    }
+}
+
+internal fun FaithLifeState.heading(strings: FaithLifeStrings): String {
+    if (life?.attendance?.total == null) return strings.tree
+    return when (stage) {
+        Growth.SEED -> strings.seed
+        Growth.SPROUT -> strings.sprout
+        Growth.YOUNG -> strings.young
+        Growth.MATURE -> if (life.flowers) strings.blooming else strings.mature
     }
 }
 
@@ -88,39 +92,17 @@ private fun IslandHeader(state: FaithLifeState) {
     val strings = LocalStrings.current.faithLife
     val c = DnTheme.colors
     val type = DnTheme.typography
-    val heading = when (state.stage) {
-        Growth.SEED -> strings.seed
-        Growth.SPROUT -> strings.sprout
-        Growth.YOUNG -> strings.young
-        Growth.MATURE -> if (state.life?.flowers == true) strings.blooming else strings.mature
-    }
-    val shape = RoundedCornerShape(bottomStart = DnRadius.tile, bottomEnd = DnRadius.tile)
-    Box(Modifier.fillMaxWidth().clip(shape).background(c.mediaBackdrop)) {
-        Canvas(Modifier.matchParentSize()) {
-            val moon = Offset(size.width * .93f, 16.dp.toPx())
-            drawCircle(c.amber, 12.dp.toPx(), moon)
-            drawCircle(c.mediaBackdrop, 11.dp.toPx(), moon + Offset(5.dp.toPx(), -4.dp.toPx()))
-            repeat(30) { i ->
-                val x = ((i * 37 + 9) % 101) / 101f
-                val y = ((i * 53 + 7) % 97) / 97f
-                if (x < .1f || x > .9f || y > .25f) {
-                    drawCircle(c.amber.copy(alpha = .65f), (if (i % 5 == 0) 1.4.dp else .7.dp).toPx(),
-                        Offset(x * size.width, y * size.height))
-                }
-            }
+    Column(
+        Modifier.fillMaxWidth().padding(top = AppSpacing.lg),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(state.heading(strings), Modifier.padding(horizontal = AppSpacing.xl), style = type.titleLg,
+            color = c.textPrimary, textAlign = TextAlign.Center)
+        state.life?.age?.let {
+            Text(strings.age(it), Modifier.padding(top = AppSpacing.sm), style = type.body, color = c.textSecondary)
         }
-        Column(
-            Modifier.fillMaxWidth().padding(top = AppSpacing.lg),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(heading, Modifier.padding(horizontal = AppSpacing.xl), style = type.titleLg,
-                color = c.textPrimary, textAlign = TextAlign.Center)
-            state.life?.age?.let {
-                Text(strings.age(it), Modifier.padding(top = AppSpacing.sm), style = type.body, color = c.textSecondary)
-            }
-            Spacer(Modifier.height(AppSpacing.md))
-            FaithIsland(state)
-        }
+        Spacer(Modifier.height(AppSpacing.md))
+        FaithIsland(state)
     }
 }
 

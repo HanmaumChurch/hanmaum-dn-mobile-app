@@ -12,23 +12,39 @@ import com.hanmaum.dn.mobile.features.faithlife.domain.model.MinistryTerm
 import com.hanmaum.dn.mobile.features.faithlife.domain.model.Streak
 import kotlinx.datetime.LocalDate
 
-@Preview(widthDp = 393, heightDp = 940)
+@Preview(widthDp = 393, heightDp = 972)
+@Composable
+private fun LightSeedPreview() = StagePreview(0, dark = false)
+
+@Preview(widthDp = 393, heightDp = 972)
+@Composable
+private fun LightSproutPreview() = StagePreview(12, dark = false)
+
+@Preview(widthDp = 393, heightDp = 972)
+@Composable
+private fun LightYoungTreePreview() = StagePreview(36, dark = false)
+
+@Preview(widthDp = 393, heightDp = 972)
+@Composable
+private fun LightMatureTreePreview() = StagePreview(118, dark = false)
+
+@Preview(widthDp = 393, heightDp = 972)
 @Composable
 private fun SeedPreview() = StagePreview(0)
 
-@Preview(widthDp = 393, heightDp = 940)
+@Preview(widthDp = 393, heightDp = 972)
 @Composable
-private fun SproutPreview() = StagePreview(12, dark = false)
+private fun SproutPreview() = StagePreview(12)
 
-@Preview(widthDp = 393, heightDp = 940)
+@Preview(widthDp = 393, heightDp = 972)
 @Composable
 private fun YoungTreePreview() = StagePreview(36)
 
-@Preview(widthDp = 393, heightDp = 940)
+@Preview(widthDp = 393, heightDp = 972)
 @Composable
 private fun MatureTreePreview() = StagePreview(118)
 
-@Preview(widthDp = 393, heightDp = 940)
+@Preview(widthDp = 393, heightDp = 972)
 @Composable
 private fun MinistriesWithoutGrowthPreview() = StagePreview(null, dark = false)
 
@@ -55,6 +71,16 @@ private fun StagePreview(sundays: Long?, dark: Boolean = true) {
     AppTheme(darkTheme = dark) {
         CompositionLocalProvider(LocalStrings provides KoStrings) {
             FaithLifeContent(FaithLifeState(life, loading = false), onBack = {}, retry = {})
+        }
+    }
+}
+
+@Preview(widthDp = 844, heightDp = 390)
+@Composable
+private fun FailedFirstLoadLandscapePreview() {
+    AppTheme(darkTheme = false) {
+        CompositionLocalProvider(LocalStrings provides KoStrings) {
+            FaithLifeContent(FaithLifeState(loading = false, failed = true), onBack = {}, retry = {})
         }
     }
 }

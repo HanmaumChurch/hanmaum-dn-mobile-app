@@ -3,6 +3,7 @@ package com.hanmaum.dn.mobile.core.i18n
 import kotlinx.datetime.DatePeriod
 
 data class FaithLifeStrings(
+    val tree: String,
     val seed: String,
     val sprout: String,
     val young: String,
@@ -23,6 +24,7 @@ data class FaithLifeStrings(
 )
 
 internal val faithKo = FaithLifeStrings(
+    tree = "나의 믿음 나무",
     seed = "믿음의 씨앗을 심었어요",
     sprout = "작은 새싹이 돋았어요",
     young = "새싹이 나무로 자랐어요",
@@ -50,6 +52,7 @@ internal val faithKo = FaithLifeStrings(
 )
 
 internal val faithEn = FaithLifeStrings(
+    tree = "My tree of faith",
     seed = "Your seed of faith is planted",
     sprout = "Your seed has sprouted",
     young = "Your sprout is now a young tree",

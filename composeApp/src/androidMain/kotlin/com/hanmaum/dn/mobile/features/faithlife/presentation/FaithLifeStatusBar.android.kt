@@ -6,12 +6,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.core.view.WindowCompat
 
 @Composable
-internal actual fun LightStatusBarIcons() {
+internal actual fun FaithLifeStatusBar(darkSky: Boolean) {
     val window = LocalActivity.current?.window ?: return
-    DisposableEffect(window) {
+    DisposableEffect(window, darkSky) {
         val bars = WindowCompat.getInsetsController(window, window.decorView)
         val previous = bars.isAppearanceLightStatusBars
-        bars.isAppearanceLightStatusBars = false
+        bars.isAppearanceLightStatusBars = !darkSky
         onDispose { bars.isAppearanceLightStatusBars = previous }
     }
 }

@@ -4,6 +4,7 @@ import com.hanmaum.dn.mobile.core.i18n.KoStrings
 import com.hanmaum.dn.mobile.features.faithlife.domain.model.*
 import com.hanmaum.dn.mobile.core.i18n.FaithMinistry
 import com.hanmaum.dn.mobile.features.faithlife.presentation.FaithLifeState
+import com.hanmaum.dn.mobile.features.faithlife.presentation.heading
 import kotlinx.datetime.LocalDate
 import kotlin.test.*
 
@@ -13,6 +14,19 @@ class FaithLifeTest {
         today, LocalDate(2020, 3, 10), Streak(0, null, total),
         Streak(365, 365, 500), Streak(365, 365, 500), courses, emptyList(),
     )
+
+    @Test
+    fun onlyVerifiedLifetimeAttendanceGetsAStageHeading() {
+        val strings = KoStrings.faithLife
+        val initial = FaithLifeState()
+        val failed = initial.copy(loading = false, failed = true)
+        val legacy = life(null).copy(attendance = null, annualAttendance = 45)
+        assertEquals(strings.tree, initial.heading(strings))
+        assertEquals(strings.tree, failed.heading(strings))
+        assertEquals(strings.tree, FaithLifeState(legacy, loading = false).heading(strings))
+        assertEquals(strings.seed, FaithLifeState(life(0), loading = false).heading(strings))
+        assertEquals(strings.mature, failed.copy(life = life(118)).heading(strings))
+    }
 
     @Test
     fun onlyLifetimeSundaysDetermineGrowthEvenAfterStreakReset() {
@@ -63,8 +77,30 @@ class FaithLifeTest {
         assertEquals(past.take(6).reversed(), state.past)
         assertEquals(active.takeLast(3).reversed(), state.active)
         assertEquals(all, state.ministries)
+    }
+
+    @Test
+    fun ministrySuffixesDoNotChangeTheMiniatureOrKoreanLabel() {
+        val labels = mapOf(
+            FaithMinistry.CARPOOL to "카풀", FaithMinistry.OUTREACH to "노방전도",
+            FaithMinistry.DEVELOPMENT to "개발", FaithMinistry.REFUGE to "난민",
+            FaithMinistry.PLANNING to "PO", FaithMinistry.CHOIR to "찬양대",
+            FaithMinistry.WORSHIP to "찬양", FaithMinistry.MEDIA to "DMU",
+            FaithMinistry.USHERS to "안내", FaithMinistry.NEWCOMERS to "새가족",
+            FaithMinistry.TRAINING to "양육",
+        )
+        for ((team, label) in labels) {
+            assertEquals(label, team.label(KoStrings))
+            for (suffix in listOf("", "팀", "사역", " 사역", " 사역팀", "팀 사역")) {
+                assertEquals(team, FaithMinistry.from(label + suffix), label + suffix)
+            }
+        }
+        assertEquals(FaithMinistry.REFUGE, FaithMinistry.from(" 난민 선교팀 "))
+        assertEquals(FaithMinistry.WORSHIP, FaithMinistry.from("Worship team"))
+        assertNull(FaithMinistry.from("주차안내사역"))
+        assertNull(FaithMinistry.from("사역팀"))
         assertEquals("DMU", FaithMinistry.from("미디어팀")?.label(KoStrings))
-        assertEquals("개발팀", FaithMinistry.from("Programming")?.label(KoStrings))
+        assertEquals("개발", FaithMinistry.from("Programming")?.label(KoStrings))
     }
 
     @Test
