@@ -3,6 +3,9 @@ package com.hanmaum.dn.mobile.core.data.repository
 import com.hanmaum.dn.mobile.core.domain.repository.TokenStorage
 import com.hanmaum.dn.mobile.core.security.SecureStore
 import com.russhwolf.settings.Settings
+import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.internal.SynchronizedObject
+import kotlinx.coroutines.internal.synchronized
 
 /**
  * Session tokens, held where the platform encrypts them.
@@ -18,23 +21,41 @@ import com.russhwolf.settings.Settings
  * installation belongs to [com.hanmaum.dn.mobile.core.security.InstallationGuard],
  * which does the same for the Face ID vault (#225).
  */
+@OptIn(InternalCoroutinesApi::class)
 class TokenStorageImpl(
     private val secureStore: SecureStore,
     private val settings: Settings,
 ) : TokenStorage {
+
+    /** Login, logout and a late refresh all write the pair; one lock keeps each of them whole. */
+    private val lock = SynchronizedObject()
 
     init {
         migrateFromPlainSettings()
     }
 
     override fun saveAccessToken(token: String) {
-        secureStore.putString(KEY_ACCESS, token)
+        synchronized(lock) { secureStore.putString(KEY_ACCESS, token) }
     }
 
     override fun getAccessToken(): String? = secureStore.getString(KEY_ACCESS)
 
     override fun saveRefreshToken(token: String?) {
-        if (token != null) secureStore.putString(KEY_REFRESH, token) else secureStore.remove(KEY_REFRESH)
+        synchronized(lock) {
+            if (token != null) secureStore.putString(KEY_REFRESH, token) else secureStore.remove(KEY_REFRESH)
+        }
+    }
+
+    override fun replaceSessionIfUnchanged(
+        expectedAccess: String?,
+        expectedRefresh: String?,
+        access: String,
+        refresh: String?,
+    ): Boolean = synchronized(lock) {
+        if (getAccessToken() != expectedAccess || getRefreshToken() != expectedRefresh) return@synchronized false
+        secureStore.putString(KEY_ACCESS, access)
+        if (refresh != null) secureStore.putString(KEY_REFRESH, refresh)
+        true
     }
 
     override fun getRefreshToken(): String? = secureStore.getString(KEY_REFRESH)
@@ -44,8 +65,10 @@ class TokenStorageImpl(
         // and live in AuthPreferences, so nothing here touches them: Face ID
         // sign-in must survive a session expiry — that is exactly when the login
         // screen needs it to offer the prompt.
-        secureStore.remove(KEY_ACCESS)
-        secureStore.remove(KEY_REFRESH)
+        synchronized(lock) {
+            secureStore.remove(KEY_ACCESS)
+            secureStore.remove(KEY_REFRESH)
+        }
     }
 
     /** Carries a signed-in member across the update instead of signing them out. */

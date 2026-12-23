@@ -81,4 +81,40 @@ class TokenStorageImplTest {
         assertEquals("old-refresh", s.getRefreshToken())
         assertNull(settings.getStringOrNull("refresh_token"), "and the plain copy is gone")
     }
+
+    @Test
+    fun `swap applies the pair only while the session is unchanged`() {
+        val s = storage()
+        s.saveAccessToken("a")
+        s.saveRefreshToken("r")
+
+        assertTrue(s.replaceSessionIfUnchanged("a", "r", "a2", "r2"))
+        assertEquals("a2", s.getAccessToken())
+        assertEquals("r2", s.getRefreshToken())
+    }
+
+    @Test
+    fun `swap after logout writes nothing`() {
+        val s = storage()
+        s.saveAccessToken("a")
+        s.saveRefreshToken("r")
+        s.clear()
+
+        assertEquals(false, s.replaceSessionIfUnchanged("a", "r", "a2", "r2"))
+        assertNull(s.getAccessToken())
+        assertNull(s.getRefreshToken())
+    }
+
+    @Test
+    fun `swap after a new login keeps the new login`() {
+        val s = storage()
+        s.saveAccessToken("a")
+        s.saveRefreshToken("r")
+        s.saveAccessToken("b")
+        s.saveRefreshToken("rb")
+
+        assertEquals(false, s.replaceSessionIfUnchanged("a", "r", "a2", "r2"))
+        assertEquals("b", s.getAccessToken())
+        assertEquals("rb", s.getRefreshToken())
+    }
 }
