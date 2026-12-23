@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hanmaum.dn.mobile.core.presentation.glass.dnGlass
@@ -82,6 +84,7 @@ fun DnTopBar(
     onAction: (() -> Unit)? = null,
     menuExpanded: Boolean = false,
     onMenuDismiss: () -> Unit = {},
+    actionText: String? = null,
     menu: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val strings = LocalStrings.current
@@ -99,10 +102,22 @@ fun DnTopBar(
         }
         Text(
             text = title,
+            modifier = if (actionText != null) Modifier.weight(1f) else Modifier,
+            textAlign = if (actionText != null) TextAlign.Center else null,
             style = DnTheme.typography.title,
             color = DnTheme.colors.textPrimary,
         )
-        if (actionIcon != null && onAction != null) {
+        if (actionText != null && onAction != null) {
+            Box(
+                Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                    .dnPressable(shape = DnPillShape, onClick = onAction)
+                    .dnGlass(shape = DnPillShape)
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(actionText, style = DnTheme.typography.label, color = DnTheme.colors.textPrimary)
+            }
+        } else if (actionIcon != null && onAction != null) {
             Box {
                 DnGlassIconButton(actionIcon, actionDescription, onAction)
                 if (menu != null) {
