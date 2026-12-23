@@ -74,3 +74,13 @@ private fun StagePreview(sundays: Long?, dark: Boolean = true) {
         }
     }
 }
+
+@Preview(widthDp = 844, heightDp = 390)
+@Composable
+private fun FailedFirstLoadLandscapePreview() {
+    AppTheme(darkTheme = false) {
+        CompositionLocalProvider(LocalStrings provides KoStrings) {
+            FaithLifeContent(FaithLifeState(loading = false, failed = true), onBack = {}, retry = {})
+        }
+    }
+}

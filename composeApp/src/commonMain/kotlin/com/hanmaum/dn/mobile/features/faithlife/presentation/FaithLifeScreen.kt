@@ -22,8 +22,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.hanmaum.dn.mobile.core.i18n.FaithLifeStrings
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
-import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import com.hanmaum.dn.mobile.core.presentation.theme.*
@@ -34,9 +34,6 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 internal expect fun FaithLifeStatusBar(darkSky: Boolean)
-
-internal val FaithLife.showIsland: Boolean
-    get() = stage != null || active.isNotEmpty() || past.isNotEmpty() || daisies
 
 @Composable
 internal fun FaithLifeScreen(onBack: () -> Unit, viewModel: FaithLifeViewModel = koinViewModel()) {
@@ -61,56 +58,51 @@ internal fun FaithLifeContent(state: FaithLifeState, onBack: () -> Unit, retry: 
             modifier = Modifier.statusBarsPadding(),
         )
         val life = state.life
-        when {
-            life != null -> Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                IslandHeader(life)
-                if (state.showRetry) {
-                    TextButton(onClick = retry) {
-                        Text("${strings.errorOccurred} · ${strings.retry}", color = colors.limeInk)
-                    }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (state.loading && life == null) {
+                CircularProgressIndicator(Modifier.padding(top = AppSpacing.lg), color = colors.limeInk)
+            }
+            if (state.showRetry) {
+                TextButton(onClick = retry) {
+                    Text("${strings.errorOccurred} · ${strings.retry}", color = colors.limeInk)
                 }
-                Records(life)
-                Spacer(Modifier.height(AppSpacing.lg))
             }
-            state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = colors.limeInk)
-            }
-            else -> DnErrorState(onRetry = retry)
+            IslandHeader(state)
+            if (life != null) Records(life)
+            Spacer(Modifier.height(AppSpacing.lg))
         }
     }
 }
 
-@Composable
-private fun IslandHeader(life: FaithLife) {
-    val strings = LocalStrings.current.faithLife
-    val c = DnTheme.colors
-    val type = DnTheme.typography
-    val heading = when (life.stage) {
+internal fun FaithLifeState.heading(strings: FaithLifeStrings): String {
+    if (life?.attendance?.total == null) return strings.tree
+    return when (stage) {
         Growth.SEED -> strings.seed
         Growth.SPROUT -> strings.sprout
         Growth.YOUNG -> strings.young
         Growth.MATURE -> if (life.flowers) strings.blooming else strings.mature
-        null -> strings.unavailable
     }
+}
+
+@Composable
+private fun IslandHeader(state: FaithLifeState) {
+    val strings = LocalStrings.current.faithLife
+    val c = DnTheme.colors
+    val type = DnTheme.typography
     Column(
         Modifier.fillMaxWidth().padding(top = AppSpacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(heading, Modifier.padding(horizontal = AppSpacing.xl), style = type.titleLg,
+        Text(state.heading(strings), Modifier.padding(horizontal = AppSpacing.xl), style = type.titleLg,
             color = c.textPrimary, textAlign = TextAlign.Center)
-        life.age?.let {
+        state.life?.age?.let {
             Text(strings.age(it), Modifier.padding(top = AppSpacing.sm), style = type.body, color = c.textSecondary)
         }
         Spacer(Modifier.height(AppSpacing.md))
-        if (life.showIsland) {
-            FaithIsland(life)
-        } else {
-            Icon(DnIcons.Hourglass, null, Modifier.size(48.dp), tint = c.textTertiary)
-            Spacer(Modifier.height(AppSpacing.xl))
-        }
+        FaithIsland(state)
     }
 }
 

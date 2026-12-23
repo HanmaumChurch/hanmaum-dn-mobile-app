@@ -3,6 +3,8 @@ package com.hanmaum.dn.mobile.features.faithlife
 import com.hanmaum.dn.mobile.core.i18n.KoStrings
 import com.hanmaum.dn.mobile.features.faithlife.domain.model.*
 import com.hanmaum.dn.mobile.core.i18n.FaithMinistry
+import com.hanmaum.dn.mobile.features.faithlife.presentation.FaithLifeState
+import com.hanmaum.dn.mobile.features.faithlife.presentation.heading
 import kotlinx.datetime.LocalDate
 import kotlin.test.*
 
@@ -14,14 +16,39 @@ class FaithLifeTest {
     )
 
     @Test
+    fun onlyVerifiedLifetimeAttendanceGetsAStageHeading() {
+        val strings = KoStrings.faithLife
+        val initial = FaithLifeState()
+        val failed = initial.copy(loading = false, failed = true)
+        val legacy = life(null).copy(attendance = null, annualAttendance = 45)
+        assertEquals(strings.tree, initial.heading(strings))
+        assertEquals(strings.tree, failed.heading(strings))
+        assertEquals(strings.tree, FaithLifeState(legacy, loading = false).heading(strings))
+        assertEquals(strings.seed, FaithLifeState(life(0), loading = false).heading(strings))
+        assertEquals(strings.mature, failed.copy(life = life(118)).heading(strings))
+    }
+
+    @Test
     fun onlyLifetimeSundaysDetermineGrowthEvenAfterStreakReset() {
-        assertNull(life(null).stage)
+        assertEquals(Growth.SEED, life(null).stage)
+        assertNull(life(null).attendance?.total)
         for ((stage, counts) in listOf(
             Growth.SEED to listOf(0L, 11L),
             Growth.SPROUT to listOf(12L, 35L),
             Growth.YOUNG to listOf(36L, 103L),
             Growth.MATURE to listOf(104L, 300L),
         )) counts.forEach { assertEquals(stage, life(it).stage) }
+    }
+
+    @Test
+    fun seedIsVisibleBeforeLoadingAndOnFailureWithoutInventingStatistics() {
+        val initial = FaithLifeState()
+        assertEquals(Growth.SEED, initial.stage)
+        val failed = initial.copy(loading = false, failed = true)
+        assertEquals(Growth.SEED, failed.stage)
+        assertTrue(failed.showRetry)
+        assertNull(failed.life)
+        assertEquals(Growth.MATURE, failed.copy(life = life(104)).stage)
     }
 
     @Test

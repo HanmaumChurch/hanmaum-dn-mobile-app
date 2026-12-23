@@ -3,12 +3,12 @@ package com.hanmaum.dn.mobile.core.i18n
 import kotlinx.datetime.DatePeriod
 
 data class FaithLifeStrings(
+    val tree: String,
     val seed: String,
     val sprout: String,
     val young: String,
     val mature: String,
     val blooming: String,
-    val unavailable: String,
     val incomplete: String,
     val streaks: String,
     val sunday: String,
@@ -24,12 +24,12 @@ data class FaithLifeStrings(
 )
 
 internal val faithKo = FaithLifeStrings(
+    tree = "나의 믿음 나무",
     seed = "믿음의 씨앗을 심었어요",
     sprout = "작은 새싹이 돋았어요",
     young = "새싹이 나무로 자랐어요",
     mature = "믿음의 나무가 크게 자랐어요",
     blooming = "믿음의 나무에 꽃이 피었어요",
-    unavailable = "아직 나무의 성장 기록을 불러올 수 없어요",
     incomplete = "확인할 수 없는 기록은 –로 표시해요.",
     streaks = "나의 연속 기록",
     sunday = "주일 예배 출석",
@@ -52,12 +52,12 @@ internal val faithKo = FaithLifeStrings(
 )
 
 internal val faithEn = FaithLifeStrings(
+    tree = "My tree of faith",
     seed = "Your seed of faith is planted",
     sprout = "Your seed has sprouted",
     young = "Your sprout is now a young tree",
     mature = "Your tree of faith has grown tall",
     blooming = "Your tree of faith is in bloom",
-    unavailable = "Tree growth is unavailable right now",
     incomplete = "A dash means the record is unavailable.",
     streaks = "My streaks",
     sunday = "Sunday worship",

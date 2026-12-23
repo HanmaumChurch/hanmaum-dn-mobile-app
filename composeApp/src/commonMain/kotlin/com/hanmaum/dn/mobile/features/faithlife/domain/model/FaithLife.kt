@@ -26,12 +26,11 @@ data class FaithLife(
         it?.current == null || it.longest == null || it.total == null
     }
     val age = appRegisteredOn?.takeIf { it <= asOf }?.periodUntil(asOf)
-    val stage = when (attendance?.total?.takeIf { it >= 0 }) {
-        null -> null
-        in 0L..11L -> Growth.SEED
-        in 12L..35L -> Growth.SPROUT
+    val stage = when (attendance?.total ?: 0L) {
+        in 104L..Long.MAX_VALUE -> Growth.MATURE
         in 36L..103L -> Growth.YOUNG
-        else -> Growth.MATURE
+        in 12L..35L -> Growth.SPROUT
+        else -> Growth.SEED
     }
 
     private val tree = stage == Growth.YOUNG || stage == Growth.MATURE

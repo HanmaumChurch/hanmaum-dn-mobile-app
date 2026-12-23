@@ -6,7 +6,6 @@ import com.hanmaum.dn.mobile.features.faithlife.data.repository.FaithLifeReposit
 import com.hanmaum.dn.mobile.features.faithlife.domain.model.Growth
 import com.hanmaum.dn.mobile.features.faithlife.domain.model.Streak
 import com.hanmaum.dn.mobile.features.faithlife.presentation.FaithLifeState
-import com.hanmaum.dn.mobile.features.faithlife.presentation.showIsland
 import com.hanmaum.dn.mobile.features.member.data.repository.MemberRepositoryImpl
 import com.hanmaum.dn.mobile.features.verse.data.repository.VerseRecordRepositoryImpl
 import io.ktor.client.HttpClient
@@ -102,10 +101,10 @@ class FaithLifeRepositoryTest {
     }
 
     @Test
-    fun missingAndInvalidCountsNeverBecomeSeed() = runTest {
+    fun invalidAttendanceShowsSeedWithoutInventingCounts() = runTest {
         val state = repo("""{"success":true,"data":{"asOf":"2026-10-10","attendance":{"total":-1},
             "quietTime":{"current":0,"total":20}}}""").load().getOrThrow()
-        assertNull(state.stage)
+        assertEquals(Growth.SEED, state.stage)
         assertEquals(Streak(0, null, 20), state.quietTime)
         assertNull(state.recitation)
         assertNull(state.age)
@@ -120,7 +119,7 @@ class FaithLifeRepositoryTest {
         assertEquals(1, state.activeCount)
         assertEquals(Streak(null, null, 0), state.recitation)
         assertNull(state.age)
-        assertNull(state.stage)
+        assertEquals(Growth.SEED, state.stage)
     }
 
     @Test
@@ -161,7 +160,7 @@ class FaithLifeRepositoryTest {
     }
 
     @Test
-    fun unknownAttendanceShowsVerifiedMinistriesWithoutPlantOrRetry() = runTest {
+    fun unknownAttendanceShowsSeedAndVerifiedMinistriesWithoutRetry() = runTest {
         val life = repo(
             """{"success":true,"data":{"asOf":"2026-12-20","attendance":null,
                 "ministries":[{"name":"DMU","startDate":"2024-01-01"},
@@ -169,18 +168,16 @@ class FaithLifeRepositoryTest {
         ).load().getOrThrow()
         assertTrue(life.incomplete)
         assertFalse(FaithLifeState(life, loading = false).showRetry)
-        assertNull(life.stage)
-        assertTrue(life.showIsland)
+        assertEquals(Growth.SEED, life.stage)
         assertEquals("DMU", life.active.single().name)
         assertEquals("안내", life.past.single().name)
-        assertTrue(life.copy(ministries = life.active).showIsland)
-        assertTrue(life.copy(ministries = life.past).showIsland)
         val empty = life.copy(ministries = emptyList())
-        assertFalse(empty.showIsland)
+        assertEquals(Growth.SEED, empty.stage)
+        assertNull(empty.attendance)
         val meadow = empty.copy(completedTrainings = setOf(
             "QT_BASIC_SEMINAR", "ONE_ON_ONE", "YOUTH_POWER_DISCIPLESHIP",
         ))
-        assertTrue(meadow.showIsland && meadow.daisies)
+        assertTrue(meadow.daisies)
         assertFalse(meadow.flowers || meadow.fruit)
     }
 
