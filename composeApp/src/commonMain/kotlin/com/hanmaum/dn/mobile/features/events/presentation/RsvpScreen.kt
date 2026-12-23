@@ -325,7 +325,7 @@ private fun EmptyRsvp() {
                 Modifier.size(72.dp).clip(CircleShape).background(c.limeDim),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(DnIcons.Calendar, null, tint = c.limeInk, modifier = Modifier.size(32.dp))
+                Icon(DnIcons.Ticket, null, tint = c.limeInk, modifier = Modifier.size(32.dp))
             }
             Spacer(Modifier.height(16.dp))
             Text(strings.rsvpEmpty, style = DnTheme.typography.captionStrong, color = c.textSecondary)

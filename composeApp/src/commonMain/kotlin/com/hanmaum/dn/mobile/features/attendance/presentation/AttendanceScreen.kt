@@ -158,7 +158,7 @@ fun AttendanceScreen(
                     val open = entry is RsvpEntryState.Open
                     // Glyph as well as colour: the done state must not rely on
                     // green alone to be understood.
-                    val glyph = if (open) DnIcons.Calendar else DnIcons.Check
+                    val glyph = if (open) DnIcons.Ticket else DnIcons.Check
                     val accent = if (open) c.amber else c.limeInk
                     val accentDim = if (open) c.amberDim else c.limeDim
                     Row(

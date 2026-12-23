@@ -10,6 +10,22 @@ import kotlin.test.assertTrue
 
 class MenuTest {
     @Test
+    fun eachMenuAndDockIconIdentifiesOnlyOneScreen() {
+        val items = menuGroups(KoStrings).flatMap { it.items }
+        val menu = items.map { (it.icon ?: requireNotNull(it.artwork)) to it.route }
+        val dock = TopLevelDestination.all.map { it.icon to it.routeInstance }
+
+        (menu + dock).groupBy({ it.first }, { it.second }).forEach { (_, routes) ->
+            assertEquals(1, routes.distinct().size, "Icon shared by $routes")
+        }
+
+        // The two reading shortcuts open Home but represent separate actions.
+        for (tab in TopLevelDestination.all.filterNot { it == TopLevelDestination.Home }) {
+            items.filter { it.route == tab.routeInstance }.forEach { assertEquals(tab.icon, it.icon) }
+        }
+    }
+
+    @Test
     fun aboutUsesInformationIconInMenuAndDock() {
         val about = menuGroups(KoStrings).flatMap { it.items }.single { it.route == AboutRoute }
         assertEquals(DnIcons.Info, TopLevelDestination.About.icon)
