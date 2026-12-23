@@ -59,7 +59,8 @@ internal object TrainingFormat {
         val end = window.endsAt
         return when {
             !open && start != null && start > now -> strings.nurtureWindowFrom(monthDay(strings, start, zone))
-            window.isAlwaysOpen -> strings.nurtureAlwaysOpen
+            // "Always open" beside a closed status would contradict it.
+            window.isAlwaysOpen -> strings.nurtureAlwaysOpen.takeIf { open }
             end == null -> null
             // Closed to this member while the window still runs, e.g. a full or restricted class.
             open || end > now -> strings.nurtureDeadlineOpen(monthDay(strings, end, zone))

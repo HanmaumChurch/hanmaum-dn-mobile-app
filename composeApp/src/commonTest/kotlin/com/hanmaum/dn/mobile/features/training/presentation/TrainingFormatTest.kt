@@ -106,5 +106,7 @@ class TrainingFormatTest {
         assertEquals("신청 1월 5일 ~", text("2027-01-05T00:00:00+01:00", "2027-01-20T00:00:00+01:00", open = false))
         assertEquals("12월 15일까지", text(null, "2026-12-15T23:59:59+01:00", open = false))
         assertNull(text(null, null, open = true))
+        // Runs all year but closed to this member: neither "always open" nor the technical end date.
+        assertNull(text(null, "2099-03-12T23:59:59+01:00", open = false, always = true))
     }
 }
