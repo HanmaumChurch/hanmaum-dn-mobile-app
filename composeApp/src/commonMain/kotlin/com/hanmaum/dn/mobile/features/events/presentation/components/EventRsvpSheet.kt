@@ -72,7 +72,7 @@ fun EventRsvpSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(DnIcons.Calendar, null, tint = c.limeInk, modifier = Modifier.size(15.dp))
+                Icon(DnIcons.Ticket, null, tint = c.limeInk, modifier = Modifier.size(15.dp))
                 Text(strings.rsvpSheetTitle, style = DnTheme.typography.label, color = c.limeInk)
             }
 
