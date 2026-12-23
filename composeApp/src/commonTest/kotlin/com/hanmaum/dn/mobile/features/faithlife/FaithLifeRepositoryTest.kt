@@ -6,7 +6,7 @@ import com.hanmaum.dn.mobile.features.faithlife.data.repository.FaithLifeReposit
 import com.hanmaum.dn.mobile.features.faithlife.domain.model.Growth
 import com.hanmaum.dn.mobile.features.faithlife.domain.model.Streak
 import com.hanmaum.dn.mobile.features.member.data.repository.MemberRepositoryImpl
-import com.hanmaum.dn.mobile.features.verse.FakeVerseRecordRepository
+import com.hanmaum.dn.mobile.features.verse.data.repository.VerseRecordRepositoryImpl
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -20,21 +20,28 @@ class FaithLifeRepositoryTest {
     private val attendance = FakeAttendanceRepository()
     private val paths = mutableListOf<String>()
 
-    private fun repo(body: String, status: HttpStatusCode = HttpStatusCode.OK): FaithLifeRepositoryImpl {
+    private fun repo(
+        body: String,
+        status: HttpStatusCode = HttpStatusCode.OK,
+        verseData: String = """{"recitation":{"totalDays":0}}""",
+        profileStatus: HttpStatusCode = HttpStatusCode.OK,
+    ): FaithLifeRepositoryImpl {
         val headers = headersOf(HttpHeaders.ContentType, "application/json")
         val client = HttpClient(MockEngine { request ->
             paths += request.url.encodedPath
-            if (request.url.encodedPath == "/members/me") {
+            if (request.url.encodedPath == "/verses/records") {
+                respond("""{"success":true,"data":$verseData}""", HttpStatusCode.OK, headers)
+            } else if (request.url.encodedPath == "/members/me") {
                 respond(
                     """{"success":true,"data":{"publicId":"test","firstName":"A","lastName":"B","status":"ACTIVE",
                         "registrationDate":"1980-01-01","activeMinistries":["DMU"]}}""",
-                    HttpStatusCode.OK, headers,
+                    profileStatus, headers,
                 )
             } else {
                 respond(body, status, headers)
             }
         }) { install(ContentNegotiation) { json() } }
-        return FaithLifeRepositoryImpl(client, attendance, FakeVerseRecordRepository(), MemberRepositoryImpl(client))
+        return FaithLifeRepositoryImpl(client, attendance, VerseRecordRepositoryImpl(client), MemberRepositoryImpl(client))
     }
 
     @Test
@@ -110,6 +117,29 @@ class FaithLifeRepositoryTest {
         assertEquals(Streak(null, null, 0), state.recitation)
         assertNull(state.age)
         assertNull(state.stage)
+    }
+
+    @Test
+    fun legacyMissingBlockAndMissingTotalStayUnknown() = runTest {
+        val state = repo("", HttpStatusCode.NotFound, verseData = """{"quietTime":{}}""").load().getOrThrow()
+        assertNull(state.quietTime?.total)
+        assertNull(state.recitation?.total)
+        assertTrue(state.incomplete)
+    }
+
+    @Test
+    fun legacyProfileFailureKeepsAvailableRecordsAndRetry() = runTest {
+        attendance.summaryResult = Result.success(AttendanceSummary(1, 1, 17, 20, .85))
+        val state = repo(
+            "", HttpStatusCode.NotFound,
+            verseData = """{"quietTime":{"totalDays":12},"recitation":{"totalDays":0}}""",
+            profileStatus = HttpStatusCode.InternalServerError,
+        ).load().getOrThrow()
+        assertNull(state.activeCount)
+        assertEquals(17, state.annualAttendance)
+        assertEquals(Streak(null, null, 12), state.quietTime)
+        assertEquals(Streak(null, null, 0), state.recitation)
+        assertTrue(state.incomplete)
     }
 
     @Test

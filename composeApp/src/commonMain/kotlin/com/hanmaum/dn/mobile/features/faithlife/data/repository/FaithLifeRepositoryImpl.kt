@@ -48,7 +48,7 @@ class FaithLifeRepositoryImpl(
     private suspend fun legacyRecords() = coroutineScope {
         val summary = async { attendance.getMySummary().getOrNull() }
         val records = async { verses.getRecords().getOrNull() }
-        val profile = members.getMyProfile().getOrThrow()
+        val profile = members.getMyProfile().getOrNull()
         val verse = records.await()
         FaithLife(
             asOf = Clock.System.now().toLocalDateTime(TimeZone.of("Europe/Berlin")).date,
@@ -59,7 +59,7 @@ class FaithLifeRepositoryImpl(
             completedTrainings = null,
             ministries = null,
             annualAttendance = summary.await()?.yearAttended,
-            activeCount = profile.activeMinistries.size,
+            activeCount = profile?.activeMinistries?.size,
         )
     }
 }

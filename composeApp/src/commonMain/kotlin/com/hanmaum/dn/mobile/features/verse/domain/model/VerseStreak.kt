@@ -9,7 +9,7 @@ import kotlinx.datetime.plus
  *
  * [weekStart] is the Sunday the shown week begins on, matching 주일 as the start
  * of the church week. [markedDays] holds only that week's dates — seven pills
- * are all the UI draws — while [totalDays] counts every mark ever.
+ * are all the UI draws — while [totalDays] counts every mark ever when reported.
  */
 data class VerseStreak(
     val kind: VerseRecordKind,
@@ -17,7 +17,7 @@ data class VerseStreak(
     val markedDays: Set<LocalDate>,
     val todayMarked: Boolean,
     val todayMarkable: Boolean,
-    val totalDays: Long,
+    val totalDays: Long?,
 ) {
     /** The seven dates of the shown week, Sunday first. */
     val week: List<LocalDate> = (0..6).map { weekStart.plus(DatePeriod(days = it)) }
@@ -62,5 +62,5 @@ data class VerseRecords(
 fun VerseStreak.withMark(day: LocalDate): VerseStreak = copy(
     markedDays = markedDays + day,
     todayMarked = true,
-    totalDays = totalDays + 1,
+    totalDays = totalDays?.plus(1),
 )
