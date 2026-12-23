@@ -76,7 +76,7 @@ import com.hanmaum.dn.mobile.features.training.presentation.detail.NurtureDetail
 import com.hanmaum.dn.mobile.features.training.presentation.myapplications.MyApplicationsScreen
 import com.hanmaum.dn.mobile.features.pending.screen.PendingScreen
 import com.hanmaum.dn.mobile.features.pending.screen.SplashScreen
-import com.hanmaum.dn.mobile.features.profile.presentation.FaithLifeScreen
+import com.hanmaum.dn.mobile.features.faithlife.presentation.FaithLifeScreen
 import com.hanmaum.dn.mobile.features.profile.presentation.ProfileScreen
 import com.hanmaum.dn.mobile.features.profile.presentation.ProfileEditScreen
 import com.hanmaum.dn.mobile.features.profile.presentation.ProfileViewModel

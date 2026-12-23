@@ -522,9 +522,11 @@ interface AppStrings {
      */
     fun verseRecordDaysValue(days: Long): String
 
-    // 나의 신청 (the member's own applications)
-    /** Title of the page and of the 프로필 row that opens it. */
+    // 믿음 생활
+    val faithLife: FaithLifeStrings
     val faithLifeTitle: String
+
+    // 나의 신청 (the member's own applications)
     val myApplicationsTitle: String
     /** Second line of that 프로필 row. */
     val myApplicationsMenuSubtitle: String
@@ -1147,6 +1149,7 @@ object EnStrings : AppStrings {
     override fun verseWeekRange(startMonth: Int, startDay: Int, endMonth: Int, endDay: Int) =
         "${months[startMonth].take(3)} $startDay – ${months[endMonth].take(3)} $endDay"
 
+    override val faithLife = faithEn
     override val faithLifeTitle = "My faith life"
     override val myApplicationsTitle = "My applications"
     override val myApplicationsMenuSubtitle = "Discipleship and ministry, and how they stand"
@@ -1352,7 +1355,6 @@ object KoStrings : AppStrings {
     override val menuCommunity = "공동체"
     override val menuMore = "더보기"
     override val menuAttendance = "출석 현황"
-    override val menuFaithLife = "믿음 생활"
     override val menuApplications = "신청 확인"
     override val homePinned = "고정 공지"
     override val homeAllNews = "전체 소식"
@@ -1745,7 +1747,8 @@ object KoStrings : AppStrings {
     override fun verseWeekRange(startMonth: Int, startDay: Int, endMonth: Int, endDay: Int) =
         "${months[startMonth]} ${startDay}일 ~ ${months[endMonth]} ${endDay}일"
 
-    override val faithLifeTitle = "나의 믿음 생활"
+    override val faithLife = faithKo
+    override val faithLifeTitle = "믿음 생활"
     override val myApplicationsTitle = "나의 신청 확인하기"
     override val myApplicationsMenuSubtitle = "양육 · 사역 신청 내역과 진행 상황"
     override val myApplicationsEmpty = "아직 신청한 내역이 없습니다."

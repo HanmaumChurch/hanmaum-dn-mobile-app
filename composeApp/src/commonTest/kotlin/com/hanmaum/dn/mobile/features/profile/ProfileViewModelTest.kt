@@ -24,7 +24,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.io.Buffer
 import kotlinx.io.Source
 import com.hanmaum.dn.mobile.features.member.domain.repository.MemberRepository
-import com.hanmaum.dn.mobile.features.verse.FakeVerseRecordRepository
 import com.hanmaum.dn.mobile.features.profile.presentation.ProfileFailure
 import com.hanmaum.dn.mobile.features.profile.presentation.ProfileUiState
 import com.hanmaum.dn.mobile.features.profile.presentation.ProfileViewModel
@@ -225,21 +224,6 @@ class ProfileViewModelTest {
     @BeforeTest fun setup() { Dispatchers.setMain(dispatcher) }
     @AfterTest fun tearDown() { Dispatchers.resetMain() }
 
-    @Test
-    fun onlyFaithLifeLoadsVerseStats() = runTest {
-        val profile = vm(FakeMemberRepository())
-        profile.loadProfile()
-        advanceUntilIdle()
-        assertTrue(profile.uiState.value is ProfileUiState.Success)
-        assertNull(profile.verseRecords.value)
-
-        val faithLife = vm(FakeMemberRepository())
-        faithLife.loadFaithLife()
-        advanceUntilIdle()
-        assertTrue(faithLife.uiState.value is ProfileUiState.Success)
-        assertEquals(com.hanmaum.dn.mobile.features.verse.records(), faithLife.verseRecords.value)
-    }
-
     private fun vm(
         repo: FakeMemberRepository,
         session: FakeConsentSession = FakeConsentSession(),
@@ -249,7 +233,6 @@ class ProfileViewModelTest {
     ) = ProfileViewModel(
         repo,
         session,
-        FakeVerseRecordRepository(),
         cityLookup,
         preparer,
         avatarCache,
