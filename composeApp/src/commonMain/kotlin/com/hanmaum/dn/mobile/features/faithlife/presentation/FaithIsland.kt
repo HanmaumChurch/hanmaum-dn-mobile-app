@@ -22,7 +22,6 @@ import com.hanmaum.dn.mobile.core.i18n.FaithMinistry
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
-import com.hanmaum.dn.mobile.features.faithlife.domain.model.FaithLife
 import com.hanmaum.dn.mobile.features.faithlife.domain.model.Growth
 import hanmaumdnapp.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.DrawableResource
@@ -72,15 +71,19 @@ private val matureFruit = listOf(Spot(124, 188, 16), Spot(171, 211, 17), Spot(21
 private val youngFruit = listOf(Spot(161, 216, 14), Spot(199, 186, 14), Spot(233, 227, 14))
 
 @Composable
-internal fun FaithIsland(life: FaithLife) {
-    val plant = plants[life.stage]
+internal fun FaithIsland(state: FaithLifeState) {
+    val life = state.life
+    val active = life?.active.orEmpty()
+    val past = life?.past.orEmpty()
+    val daisies = life?.daisies == true
+    val plant = plants.getValue(state.stage)
     val colors = DnTheme.colors
     val seed = rememberSaveable { Random.nextInt() }
-    val layout = remember(seed, life.active.size, life.daisies) {
-        islandLayout(seed, life.active.size, life.daisies)
+    val layout = remember(seed, active.size, daisies) {
+        islandLayout(seed, active.size, daisies)
     }
     // Give the years at the top of the arc room above the mature canopy.
-    val skyInset = if (life.stage == Growth.MATURE && life.past.isNotEmpty()) 22 else 0
+    val skyInset = if (state.stage == Growth.MATURE && past.isNotEmpty()) 22 else 0
     BoxWithConstraints(
         Modifier.widthIn(max = 520.dp).fillMaxWidth().aspectRatio(393f / (448 + skyInset)),
     ) {
@@ -103,16 +106,16 @@ internal fun FaithIsland(life: FaithLife) {
         clay(Res.drawable.faith_island, Spot(196, 417, 354), 194)
         // Set the roots behind the foreground miniature, centered on the island.
         // Canopy rewards share this offset, while ground decorations stay on the island.
-        if (plant != null) Box(Modifier.matchParentSize().offset(y = unit * -32)) {
+        Box(Modifier.matchParentSize().offset(y = unit * -32)) {
             clay(plant.image, Spot(196, 285, plant.width), plant.height)
-            if (life.flowers) {
-                val spots = if (life.stage == Growth.MATURE) matureFlowers else youngFlowers
+            if (life?.flowers == true) {
+                val spots = if (state.stage == Growth.MATURE) matureFlowers else youngFlowers
                 spots.forEachIndexed { i, point ->
                     clay(if (i % 2 == 0) Res.drawable.faith_cream else Res.drawable.faith_peach, point)
                 }
             }
-            if (life.fruit) {
-                val spots = if (life.stage == Growth.MATURE) matureFruit else youngFruit
+            if (life?.fruit == true) {
+                val spots = if (state.stage == Growth.MATURE) matureFruit else youngFruit
                 spots.forEachIndexed { i, point ->
                     clay(if (i == 1) Res.drawable.faith_apricot else Res.drawable.faith_apple, point)
                 }
@@ -120,7 +123,7 @@ internal fun FaithIsland(life: FaithLife) {
         }
         layout.daisies.forEach { clay(Res.drawable.faith_daisy, it) }
 
-        life.active.forEachIndexed { index, term ->
+        active.forEachIndexed { index, term ->
             val team = FaithMinistry.from(term.name)
             val label = team?.label(LocalStrings.current) ?: term.name
             val model = models[team]
@@ -148,8 +151,8 @@ internal fun FaithIsland(life: FaithLife) {
             clay(model?.standing ?: Res.drawable.faith_heart, foot, label = label)
         }
 
-        val count = life.past.size
-        life.past.forEachIndexed { index, term ->
+        val count = past.size
+        past.forEachIndexed { index, term ->
             val team = FaithMinistry.from(term.name)
             val label = team?.label(LocalStrings.current) ?: term.name
             val end = term.endDate ?: return@forEachIndexed

@@ -3,6 +3,7 @@ package com.hanmaum.dn.mobile.features.faithlife
 import com.hanmaum.dn.mobile.core.i18n.KoStrings
 import com.hanmaum.dn.mobile.features.faithlife.domain.model.*
 import com.hanmaum.dn.mobile.core.i18n.FaithMinistry
+import com.hanmaum.dn.mobile.features.faithlife.presentation.FaithLifeState
 import kotlinx.datetime.LocalDate
 import kotlin.test.*
 
@@ -15,13 +16,25 @@ class FaithLifeTest {
 
     @Test
     fun onlyLifetimeSundaysDetermineGrowthEvenAfterStreakReset() {
-        assertNull(life(null).stage)
+        assertEquals(Growth.SEED, life(null).stage)
+        assertNull(life(null).attendance?.total)
         for ((stage, counts) in listOf(
             Growth.SEED to listOf(0L, 11L),
             Growth.SPROUT to listOf(12L, 35L),
             Growth.YOUNG to listOf(36L, 103L),
             Growth.MATURE to listOf(104L, 300L),
         )) counts.forEach { assertEquals(stage, life(it).stage) }
+    }
+
+    @Test
+    fun seedIsVisibleBeforeLoadingAndOnFailureWithoutInventingStatistics() {
+        val initial = FaithLifeState()
+        assertEquals(Growth.SEED, initial.stage)
+        val failed = initial.copy(loading = false, failed = true)
+        assertEquals(Growth.SEED, failed.stage)
+        assertTrue(failed.showRetry)
+        assertNull(failed.life)
+        assertEquals(Growth.MATURE, failed.copy(life = life(104)).stage)
     }
 
     @Test
