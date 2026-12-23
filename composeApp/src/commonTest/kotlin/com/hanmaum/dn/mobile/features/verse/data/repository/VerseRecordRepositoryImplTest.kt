@@ -14,6 +14,7 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private val testJson = Json { ignoreUnknownKeys = true }
@@ -84,7 +85,7 @@ class VerseRecordRepositoryImplTest {
 
         assertFalse(records.quietTime.todayMarkable)
         assertTrue(records.quietTime.markedDays.isEmpty())
-        assertEquals(0, records.quietTime.totalDays)
+        assertNull(records.quietTime.totalDays)
     }
 
     @Test

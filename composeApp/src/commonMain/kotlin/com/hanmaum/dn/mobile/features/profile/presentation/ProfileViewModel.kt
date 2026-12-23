@@ -13,8 +13,6 @@ import com.hanmaum.dn.mobile.features.login.presentation.RegisterFieldError
 import com.hanmaum.dn.mobile.features.login.presentation.WORK_OR_SCHOOL_MAX
 import com.hanmaum.dn.mobile.features.login.presentation.validateBirthDate
 import com.hanmaum.dn.mobile.features.member.domain.repository.MemberRepository
-import com.hanmaum.dn.mobile.features.verse.domain.model.VerseRecords
-import com.hanmaum.dn.mobile.features.verse.domain.repository.VerseRecordRepository
 import com.hanmaum.dn.mobile.features.member.data.model.MemberResponse
 import com.hanmaum.dn.mobile.features.member.domain.model.PreparedProfileImage
 import com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar
@@ -39,7 +37,6 @@ import kotlin.concurrent.Volatile
 class ProfileViewModel(
     private val memberRepository: MemberRepository,
     private val session: ConsentSessionRepository,
-    private val verseRecordRepository: VerseRecordRepository,
     private val cityLookupRepository: CityLookupRepository,
     private val imagePreparer: ProfileImagePreparer,
     private val avatarCache: ProfileAvatarCache,
@@ -54,29 +51,10 @@ class ProfileViewModel(
     private val _loggedOut = MutableStateFlow(false)
     val loggedOut: StateFlow<Boolean> = _loggedOut.asStateFlow()
 
-    /**
-     * The two 말씀 streaks, kept beside [uiState] rather than inside it.
-     *
-     * They are orthogonal to loading the profile: the tiles show a dash until
-     * they arrive, and a failed streak call must not turn the whole screen into
-     * an error. Folding them into the sealed state would tie the two together.
-     */
-    private val _verseRecords = MutableStateFlow<VerseRecords?>(null)
-    val verseRecords: StateFlow<VerseRecords?> = _verseRecords.asStateFlow()
-
     private val _uiState = MutableStateFlow<ProfileUiState>(ProfileUiState.Loading)
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
     private var profileLoad: Job? = null
-
-    fun loadFaithLife() {
-        loadProfile()
-        viewModelScope.launch {
-            verseRecordRepository.getRecords()
-                .onSuccess { _verseRecords.value = it }
-            // onFailure: the tiles keep their dash.
-        }
-    }
 
     /**
      * Loads (or reloads) the profile. Driven by the screen on every entry so a

@@ -101,6 +101,9 @@ import com.hanmaum.dn.mobile.features.pending.presentation.SplashViewModel
 import com.hanmaum.dn.mobile.features.profile.presentation.FaceIdSetupViewModel
 import com.hanmaum.dn.mobile.features.profile.data.image.CoilProfileAvatarCache
 import com.hanmaum.dn.mobile.features.profile.domain.ProfileAvatarCache
+import com.hanmaum.dn.mobile.features.faithlife.data.repository.FaithLifeRepositoryImpl
+import com.hanmaum.dn.mobile.features.faithlife.domain.repository.FaithLifeRepository
+import com.hanmaum.dn.mobile.features.faithlife.presentation.FaithLifeViewModel
 import com.hanmaum.dn.mobile.features.profile.presentation.ProfileViewModel
 import org.koin.dsl.module
 import org.koin.core.module.dsl.viewModel
@@ -170,7 +173,9 @@ val appModule = module {
 
     // Profile VM
     single<ProfileAvatarCache> { CoilProfileAvatarCache(get()) }
-    viewModel { ProfileViewModel(get(), get(), get(), get(), get(), get(), get()) }
+    single<FaithLifeRepository> { FaithLifeRepositoryImpl(get(), get(), get(), get()) }
+    viewModel { FaithLifeViewModel(get()) }
+    viewModel { ProfileViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { FaceIdSetupViewModel(get(), get(), get()) }
 
     // Ministry

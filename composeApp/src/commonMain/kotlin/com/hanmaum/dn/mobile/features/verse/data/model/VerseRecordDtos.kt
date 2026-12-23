@@ -9,7 +9,7 @@ data class VerseRecordBlockDto(
     val days: List<String> = emptyList(),
     val todayMarked: Boolean = false,
     val todayMarkable: Boolean = false,
-    val totalDays: Long = 0,
+    val totalDays: Long? = null,
 )
 
 @Serializable

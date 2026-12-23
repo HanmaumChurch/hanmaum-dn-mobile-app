@@ -44,13 +44,10 @@ import com.hanmaum.dn.mobile.features.login.presentation.components.PhoneCountry
 import com.hanmaum.dn.mobile.features.login.presentation.components.PhoneCountryPrefix
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,7 +74,6 @@ import hanmaumdnapp.composeapp.generated.resources.profile_faith
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.unit.dp
-import com.hanmaum.dn.mobile.core.i18n.AppLocale
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.presentation.dismissKeyboardOnTap
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
@@ -93,13 +89,6 @@ import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTileShape
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
 import com.hanmaum.dn.mobile.features.member.data.model.MemberResponse
-import com.hanmaum.dn.mobile.features.verse.domain.model.VerseRecords
-import com.hanmaum.dn.mobile.features.member.domain.membershipDuration
-import kotlin.time.Clock
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import com.hanmaum.dn.mobile.features.attendance.domain.model.AttendanceSummary
-import com.hanmaum.dn.mobile.features.attendance.presentation.AttendanceViewModel
 import com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar
 import com.hanmaum.dn.mobile.features.profile.data.image.ProfileImageLoader
 import com.hanmaum.dn.mobile.features.profile.data.image.rememberProfileImagePicker
@@ -297,125 +286,6 @@ private fun ProfileViewContent(
 
             Spacer(Modifier.height(bottomInset))
         }
-    }
-}
-
-@Composable
-internal fun FaithLifeScreen(
-    onBack: () -> Unit,
-    viewModel: ProfileViewModel = koinViewModel(),
-    attendanceViewModel: AttendanceViewModel = koinViewModel(),
-) {
-    val profile by viewModel.uiState.collectAsState()
-    val attendance by attendanceViewModel.uiState.collectAsState()
-    val records by viewModel.verseRecords.collectAsState()
-    val strings = LocalStrings.current
-    LaunchedEffect(viewModel) { viewModel.loadFaithLife() }
-
-    DnBackground(glows = DnGlows.action()) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            DnTopBar(title = strings.faithLifeTitle, onBack = onBack)
-            when (val state = profile) {
-                ProfileUiState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                    CircularProgressIndicator(color = DnTheme.colors.lime)
-                }
-                is ProfileUiState.Error -> DnErrorState(onRetry = viewModel::loadFaithLife)
-                is ProfileUiState.Success -> Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                        .padding(horizontal = AppSpacing.md, vertical = AppSpacing.lg),
-                ) {
-                    FaithLifeStats(state.profile, attendance.summary, records)
-                    Spacer(Modifier.height(pageBottomInset()))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FaithLifeStats(profile: MemberResponse, summary: AttendanceSummary?, verseRecords: VerseRecords?) {
-    val c = DnTheme.colors
-    val strings = LocalStrings.current
-    Column(Modifier.fillMaxWidth()) {
-        // Three membership metrics on top, the two 말씀 records below — the
-        // grid used on 나의 믿음 생활. Both rows run on the same
-        // three columns, so the second row's tiles line up with the first's
-        // and simply leave the third slot empty.
-        val today = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
-        val together = remember(profile.registrationDate, today) {
-            membershipDuration(profile.registrationDate, today)
-        }
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            // Dash, not zero, while the summary is unloaded or failed.
-            StatTile(
-                strings.attendanceThisYear,
-                summary?.yearAttended?.toString() ?: "–",
-                c.limeInk,
-                Modifier.weight(1f),
-            )
-            StatTile(strings.profileMinistries, profile.activeMinistries.size.toString(), c.blue, Modifier.weight(1f))
-            StatTile(
-                label = strings.profileTimeTogether,
-                value = together?.let { strings.profileTimeTogetherValue(it.years, it.months) } ?: "–",
-                accent = c.amber,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            // Dash, not zero, while the streaks are unloaded or the call failed —
-            // a fresh member's real zero and "we do not know yet" must not look
-            // the same.
-            StatTile(
-                strings.profileQtRecord,
-                verseRecords?.quietTime?.let { strings.verseRecordDaysValue(it.totalDays) } ?: "–",
-                c.amber,
-                Modifier.weight(1f),
-            )
-            StatTile(
-                strings.profileMemorizationRecord,
-                verseRecords?.recitation?.let { strings.verseRecordDaysValue(it.totalDays) } ?: "–",
-                c.amber,
-                Modifier.weight(1f),
-            )
-            Spacer(Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
-private fun StatTile(label: String, value: String, accent: androidx.compose.ui.graphics.Color, modifier: Modifier) {
-    val c = DnTheme.colors
-    Column(
-        modifier
-            .clip(DnTileShape)
-            .background(c.surface, DnTileShape)
-            .border(1.dp, c.strokeSubtle, DnTileShape)
-            .padding(horizontal = 12.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        // The localized membership duration can be wider than a three-column tile.
-        val stat = DnTheme.typography.stat
-        val lineHeight = with(LocalDensity.current) { stat.lineHeight.toDp() }
-        Box(Modifier.heightIn(min = lineHeight), contentAlignment = Alignment.Center) {
-            BasicText(
-                text = value,
-                style = stat.copy(color = accent),
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = DnTheme.typography.captionStrong.fontSize,
-                    maxFontSize = stat.fontSize,
-                ),
-            )
-        }
-        Text(label, style = DnTheme.typography.label, color = c.textTertiary)
     }
 }
 

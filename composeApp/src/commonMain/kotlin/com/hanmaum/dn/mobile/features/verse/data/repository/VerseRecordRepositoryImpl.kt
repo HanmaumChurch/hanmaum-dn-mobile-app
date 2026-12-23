@@ -63,7 +63,7 @@ class VerseRecordRepositoryImpl(
             todayMarked = dto.todayMarked,
             // Without a week there is nothing to draw against, so nothing to mark.
             todayMarkable = dto.todayMarkable && start != null,
-            totalDays = dto.totalDays,
+            totalDays = dto.totalDays?.takeIf { it >= 0 },
         )
     }
 }

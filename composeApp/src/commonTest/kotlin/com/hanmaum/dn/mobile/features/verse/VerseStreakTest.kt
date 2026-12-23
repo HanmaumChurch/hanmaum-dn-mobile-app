@@ -5,6 +5,7 @@ import com.hanmaum.dn.mobile.features.verse.domain.model.withMark
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class VerseStreakTest {
@@ -66,6 +67,7 @@ class VerseStreakTest {
     @Test
     fun `marking today fills the pill and raises the total`() {
         val before = streak(VerseRecordKind.RECITATION, totalDays = 41)
+        assertNull(before.copy(totalDays = null).withMark(WEDNESDAY).totalDays)
 
         val after = before.withMark(WEDNESDAY)
 
