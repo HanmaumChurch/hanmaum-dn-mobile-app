@@ -95,7 +95,8 @@ fun FloorPlanScreen(onBackClick: () -> Unit) {
                             .padding(bottom = pageBottomInset()),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
                     ) {
-                        DnSegmented(
+                        // The list covers every floor, so the switch belongs to the map only.
+                        if (!listOnly) DnSegmented(
                             options = state.floors.map { it.name },
                             selectedIndex = state.floors.indexOf(state.selectedFloor),
                             onSelect = { index ->
@@ -109,7 +110,12 @@ fun FloorPlanScreen(onBackClick: () -> Unit) {
                                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
                                 verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
                             ) {
-                                if (!listOnly) {
+                                if (listOnly) {
+                                    GroupRoomList(state.groupRooms, viewModel::loadGroupRooms) { place ->
+                                        viewModel.showOnMap(place)
+                                        listOnly = false
+                                    }
+                                } else {
                                     FloorCanvas(
                                         rooms = state.rooms,
                                         selectedRoom = state.selectedRoom,
@@ -118,12 +124,12 @@ fun FloorPlanScreen(onBackClick: () -> Unit) {
                                         modifier = Modifier.fillMaxWidth()
                                             .clip(DnCardShape).background(c.surface),
                                     )
+                                    Text(strings.findRoom, style = DnTheme.typography.headline, color = c.textPrimary)
+                                    RoomDirectory(state.rooms, state.selectedRoom, viewModel::selectRoom)
                                 }
-                                Text(strings.findRoom, style = DnTheme.typography.headline, color = c.textPrimary)
-                                RoomDirectory(state.rooms, state.selectedRoom, viewModel::selectRoom, listOnly)
                             }
                         }
-                        state.selectedRoom?.let { room ->
+                        state.selectedRoom?.takeIf { !listOnly }?.let { room ->
                             Row(
                                 Modifier.fillMaxWidth().background(c.surface, DnCardShape)
                                     .padding(AppSpacing.md),
@@ -138,6 +144,7 @@ fun FloorPlanScreen(onBackClick: () -> Unit) {
                                     if (room.description.isNotBlank()) {
                                         Text(room.description, style = DnTheme.typography.caption, color = c.textSecondary)
                                     }
+                                    RoomGroups(room, state.groupRooms, viewModel::loadGroupRooms)
                                 }
                                 DnGlassIconButton(DnIcons.X, strings.closeRoom, viewModel::clearSelectedRoom)
                             }
@@ -150,9 +157,9 @@ fun FloorPlanScreen(onBackClick: () -> Unit) {
 }
 
 @Composable
-private fun RoomDirectory(rooms: List<Room>, selectedRoom: Room?, onSelect: (Room) -> Unit, listOnly: Boolean) {
+private fun RoomDirectory(rooms: List<Room>, selectedRoom: Room?, onSelect: (Room) -> Unit) {
     val c = DnTheme.colors
-    val columns = if (listOnly || LocalDensity.current.fontScale > 1.3f) 1 else 2
+    val columns = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
     val rows = remember(rooms, columns) {
         directoryRooms(rooms).chunked(columns)
     }

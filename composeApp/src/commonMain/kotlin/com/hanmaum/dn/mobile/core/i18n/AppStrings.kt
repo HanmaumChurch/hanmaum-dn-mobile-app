@@ -439,6 +439,10 @@ interface AppStrings {
     val mapView: String
     val findRoom: String
     val closeRoom: String
+    fun groupRoomsTitle(date: String): String
+    val groupRoomsNone: String
+    val groupRoomsUnpublished: String
+    val groupRoomsFailed: String
     // Event RSVP
     val rsvpSheetTitle: String
     val rsvpMultiHeader: String
@@ -1116,6 +1120,10 @@ object EnStrings : AppStrings {
     override val mapView = "Map"
     override val findRoom = "Find a room"
     override val closeRoom = "Close room details"
+    override fun groupRoomsTitle(date: String) = "Small groups · $date"
+    override val groupRoomsNone = "Not assigned"
+    override val groupRoomsUnpublished = "No room plan has been published yet"
+    override val groupRoomsFailed = "The small group rooms could not be loaded."
     override val rsvpSheetTitle = "Events"
     override val rsvpMultiHeader = "Events to attend"
     override val rsvpAttend = "Attend"
@@ -1718,6 +1726,10 @@ object KoStrings : AppStrings {
     override val mapView = "지도"
     override val findRoom = "공간 찾기"
     override val closeRoom = "공간 상세 닫기"
+    override fun groupRoomsTitle(date: String) = "나눔 장소 · $date"
+    override val groupRoomsNone = "배정 없음"
+    override val groupRoomsUnpublished = "아직 공개된 배정표가 없어요"
+    override val groupRoomsFailed = "나눔 장소를 불러오지 못했어요."
     override val rsvpSheetTitle = "행사 참석"
     override val rsvpMultiHeader = "참석할 행사"
     override val rsvpAttend = "참석하기"
