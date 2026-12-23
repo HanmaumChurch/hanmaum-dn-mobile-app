@@ -3,11 +3,29 @@ package com.hanmaum.dn.mobile.core.navigation
 import com.hanmaum.dn.mobile.core.i18n.AppStrings
 import com.hanmaum.dn.mobile.core.i18n.EnStrings
 import com.hanmaum.dn.mobile.core.i18n.KoStrings
+import com.hanmaum.dn.mobile.core.navigation.TopLevelDestination.About
+import com.hanmaum.dn.mobile.core.navigation.TopLevelDestination.Calendar
+import com.hanmaum.dn.mobile.core.navigation.TopLevelDestination.Home
+import com.hanmaum.dn.mobile.core.navigation.TopLevelDestination.Menu
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class TopLevelDestinationTest {
+
+    @Test
+    fun aboutPreservesItsOpener() {
+        assertEquals(DockAction.Push, dockAction(Home, null, About))
+        assertEquals(DockAction.Push, dockAction(Calendar, Home, About))
+        assertEquals(DockAction.Push, dockAction(Menu, About, About))
+        assertEquals(DockAction.Stay, dockAction(About, Menu, About))
+    }
+
+    @Test
+    fun otherTabsStillPopToThePreviousTabOrSwitchAboveHome() {
+        assertEquals(DockAction.Pop, dockAction(About, Calendar, Calendar))
+        assertEquals(DockAction.Switch, dockAction(About, Calendar, Menu))
+    }
 
     @Test
     fun dockOrderIsFixed() {

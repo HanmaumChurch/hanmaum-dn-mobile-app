@@ -81,11 +81,11 @@ internal fun ServeListScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onNav
     }
 }
 
-/** The frame 소개, 사역, 양육 and 단기 사역 share. A null [onBack] marks the 소개 tab itself. */
+/** The frame 소개, 사역, 양육 and 단기 사역 share. Only 소개 shows the dock. */
 @Composable
 internal fun ParticipationPage(
     title: String,
-    onBack: (() -> Unit)?,
+    onBack: () -> Unit,
     glows: List<DnGlow>,
     /** Whether the page sits behind the dock and fades out towards it. */
     dock: Boolean = true,
