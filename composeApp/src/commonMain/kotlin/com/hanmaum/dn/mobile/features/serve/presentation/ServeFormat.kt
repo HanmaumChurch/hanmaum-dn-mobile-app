@@ -4,6 +4,8 @@ import com.hanmaum.dn.mobile.core.domain.model.ChurchTimeZone
 import com.hanmaum.dn.mobile.core.i18n.AppStrings
 import com.hanmaum.dn.mobile.features.serve.domain.model.ServeCategory
 import com.hanmaum.dn.mobile.features.serve.domain.model.ServeEligibility
+import com.hanmaum.dn.mobile.features.serve.domain.model.ServeOpportunity
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
@@ -22,12 +24,31 @@ internal object ServeFormat {
         val date = strings.nurtureMonthDay(local.month.ordinal + 1, local.day)
         // dayHeaders starts on Sunday; DayOfWeek.ordinal starts on Monday.
         val weekday = strings.dayHeaders[(local.dayOfWeek.ordinal + 1) % 7]
+        return strings.serveDateTime(date, weekday, time(strings, instant, zone))
+    }
+
+    /** "오전 10:00" */
+    fun time(strings: AppStrings, instant: Instant, zone: TimeZone = ChurchTimeZone): String {
+        val local = instant.toLocalDateTime(zone)
         // 12-hour clock: midnight and noon both read as 12.
         val hour = (local.hour + 11) % 12 + 1
         val clock = "$hour:${local.minute.toString().padStart(2, '0')}"
-        val time = strings.serveTimeOfDay(isPm = local.hour >= 12, clock = clock)
-        return strings.serveDateTime(date, weekday, time)
+        return strings.serveTimeOfDay(isPm = local.hour >= 12, clock = clock)
     }
+
+    /** One group per church-local day, in the server's order within and between days. */
+    fun byDay(
+        opportunities: List<ServeOpportunity>,
+        zone: TimeZone = ChurchTimeZone,
+    ): Map<LocalDate, List<ServeOpportunity>> = opportunities.groupBy { it.startsAt.toLocalDateTime(zone).date }
+
+    /** "12월 12일" */
+    fun day(strings: AppStrings, date: LocalDate): String =
+        strings.nurtureMonthDay(date.month.ordinal + 1, date.day)
+
+    /** "토요일". fullWeekdays starts on Sunday; DayOfWeek.ordinal starts on Monday. */
+    fun weekday(strings: AppStrings, date: LocalDate): String =
+        strings.fullWeekdays[(date.dayOfWeek.ordinal + 1) % 7]
 
     /** Null for a category this app does not know yet: no label beats a wrong one. */
     fun category(strings: AppStrings, category: ServeCategory): String? = when (category) {

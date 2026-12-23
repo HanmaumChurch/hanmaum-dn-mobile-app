@@ -10,12 +10,6 @@ import kotlin.test.assertTrue
 
 class MenuTest {
     @Test
-    fun onlyProfileHubKeepsTheDockWhileEditingUsesDetailNavigation() {
-        assertTrue(ProfileRoute::class in menuPageRoutes)
-        assertTrue(ProfileEditRoute::class !in menuPageRoutes)
-    }
-
-    @Test
     fun aboutUsesInformationIconInMenuAndDock() {
         val about = menuGroups(KoStrings).flatMap { it.items }.single { it.route == AboutRoute }
         assertEquals(DnIcons.Info, TopLevelDestination.About.icon)

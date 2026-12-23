@@ -30,8 +30,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
-import com.hanmaum.dn.mobile.core.presentation.components.DnDock
 import com.hanmaum.dn.mobile.core.presentation.components.DnTextField
+import com.hanmaum.dn.mobile.core.presentation.components.rememberPhotoFade
 import com.hanmaum.dn.mobile.features.login.domain.model.Countries
 import com.hanmaum.dn.mobile.features.login.presentation.FieldError
 import com.hanmaum.dn.mobile.features.login.presentation.messageFor
@@ -63,7 +63,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.PaddingValues
@@ -87,6 +86,7 @@ import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnPrimaryButton
 import com.hanmaum.dn.mobile.core.presentation.components.DnTintedButton
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
+import com.hanmaum.dn.mobile.core.presentation.components.pageBottomInset
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
@@ -223,11 +223,11 @@ private fun ProfileViewContent(
         .filter { it.isNotBlank() }
         .joinToString(" · ")
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val dockInset = DnDock.contentInset(extra = AppSpacing.md)
+        val bottomInset = pageBottomInset()
         val type = DnTheme.typography
         val cardHeight = with(LocalDensity.current) {
             ProfileLayout.cardMinHeight(
-                available = maxHeight - dockInset,
+                available = maxHeight - bottomInset,
                 nameHeight = type.titleLg.lineHeight.toDp(),
                 roleHeight = type.label.lineHeight.toDp().takeIf { role.isNotBlank() },
             )
@@ -295,7 +295,7 @@ private fun ProfileViewContent(
                 contentPadding = PaddingValues(horizontal = AppSpacing.md, vertical = ProfileLayout.logoutPadding),
             )
 
-            Spacer(Modifier.height(dockInset))
+            Spacer(Modifier.height(bottomInset))
         }
     }
 }
@@ -325,7 +325,7 @@ internal fun FaithLifeScreen(
                         .padding(horizontal = AppSpacing.md, vertical = AppSpacing.lg),
                 ) {
                     FaithLifeStats(state.profile, attendance.summary, records)
-                    Spacer(Modifier.height(DnDock.contentInset()))
+                    Spacer(Modifier.height(pageBottomInset()))
                 }
             }
         }
@@ -428,15 +428,7 @@ private fun ProfileActionCard(
     onClick: () -> Unit,
 ) {
     val c = DnTheme.colors
-    val fade = remember(c.surface) {
-        Brush.horizontalGradient(
-            0f to c.surface.copy(alpha = .99f),
-            .33f to c.surface.copy(alpha = .94f),
-            .56f to c.surface.copy(alpha = .83f),
-            .78f to c.surface.copy(alpha = .16f),
-            1f to c.surface.copy(alpha = .04f),
-        )
-    }
+    val fade = rememberPhotoFade()
     Box(
         Modifier.fillMaxWidth()
             .heightIn(min = minHeight)

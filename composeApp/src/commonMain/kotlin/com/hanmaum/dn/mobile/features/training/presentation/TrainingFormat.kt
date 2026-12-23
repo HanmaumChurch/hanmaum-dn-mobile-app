@@ -6,6 +6,7 @@ import com.hanmaum.dn.mobile.features.training.domain.model.TrainingDetail
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
@@ -41,6 +42,30 @@ internal object TrainingFormat {
     ): String {
         val date = instant.toLocalDateTime(zone).date
         return strings.nurtureFullDate(date.year, date.month.ordinal + 1, date.day)
+    }
+
+    /**
+     * The list card's date: "12월 15일까지", "11월 30일 마감", "상시 접수".
+     * A closed course that has yet to open says when it does; the end alone would mislead.
+     */
+    fun deadline(
+        strings: AppStrings,
+        window: RegistrationWindow,
+        open: Boolean,
+        now: Instant = Clock.System.now(),
+        zone: TimeZone = TimeZone.currentSystemDefault(),
+    ): String? {
+        val start = window.startsAt
+        val end = window.endsAt
+        return when {
+            !open && start != null && start > now -> strings.nurtureWindowFrom(monthDay(strings, start, zone))
+            // "Always open" beside a closed status would contradict it.
+            window.isAlwaysOpen -> strings.nurtureAlwaysOpen.takeIf { open }
+            end == null -> null
+            // Closed to this member while the window still runs, e.g. a full or restricted class.
+            open || end > now -> strings.nurtureDeadlineOpen(monthDay(strings, end, zone))
+            else -> strings.nurtureDeadlineClosed(monthDay(strings, end, zone))
+        }
     }
 
     /** "9월 7일 시작 · 4주" */

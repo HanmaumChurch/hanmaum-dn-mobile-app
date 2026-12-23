@@ -4,10 +4,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
@@ -16,7 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 
 /**
@@ -114,6 +118,11 @@ fun DnBackground(
     }
 }
 
+/** Space below the last item of a scrolling page without the dock: the system bar plus some air. */
+@Composable
+internal fun pageBottomInset(): Dp =
+    AppSpacing.md + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
 /**
  * Scroll edge effect: content fades into the canvas before it reaches a
  * floating element, instead of disappearing under a hard edge.
@@ -144,6 +153,12 @@ object DnGlows {
     fun action(): List<DnGlow> = listOf(
         DnGlow(DnTheme.colors.lime, 0.75f, -0.1f, 1.1f, 0.10f),
         DnGlow(DnTheme.colors.amber, -0.2f, 0.5f, 0.9f, 0.06f),
+    )
+
+    @Composable
+    fun participation(): List<DnGlow> = listOf(
+        DnGlow(DnTheme.colors.lime, 0.75f, -0.1f, 1.1f, 0.10f),
+        DnGlow(DnTheme.colors.blue, -0.2f, 0.6f, 0.9f, 0.06f),
     )
 
     @Composable

@@ -28,6 +28,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hanmaum.dn.mobile.core.presentation.glass.dnGlass
@@ -153,12 +155,16 @@ fun DnSegmented(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     counts: List<String?> = emptyList(),
+    track: Color = DnTheme.colors.surface2,
+    /** Relative tab widths; equal when empty. */
+    weights: List<Float> = emptyList(),
+    tabPadding: Dp = 11.dp,
 ) {
     val c = DnTheme.colors
     Row(
         modifier
             .clip(RoundedCornerShape(24.dp))
-            .background(c.surface2, RoundedCornerShape(24.dp))
+            .background(track, RoundedCornerShape(24.dp))
             .border(1.dp, c.strokeSubtle, RoundedCornerShape(24.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -167,10 +173,11 @@ fun DnSegmented(
             val on = i == selectedIndex
             Row(
                 Modifier
-                    .weight(1f)
+                    .weight(weights.getOrElse(i) { 1f })
+                    .semantics { selected = on }
                     .dnPressable(shape = RoundedCornerShape(20.dp), onClick = { onSelect(i) })
                     .background(if (on) c.inverse else Color.Transparent, RoundedCornerShape(20.dp))
-                    .padding(vertical = 11.dp),
+                    .padding(vertical = tabPadding),
                 horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

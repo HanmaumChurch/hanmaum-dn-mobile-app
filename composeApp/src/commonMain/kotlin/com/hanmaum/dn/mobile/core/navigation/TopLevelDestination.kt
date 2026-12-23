@@ -6,7 +6,7 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import kotlin.reflect.KClass
 
-/** Fixed dock order. */
+/** The five main screens in fixed dock order. Every other screen is a subpage without the dock (HDT-243). */
 sealed class TopLevelDestination<T : Any>(
     val routeClass: KClass<T>,
     val routeInstance: T,
@@ -37,14 +37,9 @@ sealed class TopLevelDestination<T : Any>(
     companion object {
         // A tab can be referenced before its parent class finishes initializing.
         val all: List<TopLevelDestination<*>> by lazy { listOf(Home, News, Calendar, About, Menu) }
+
+        /** The tab a screen belongs to, or null on a subpage. */
+        fun of(destination: NavDestination?): TopLevelDestination<*>? =
+            all.firstOrNull { destination?.hasRoute(it.routeClass) == true }
     }
 }
-
-/** Direct Menu links keep the dock regardless of which entry point opened them. */
-internal val menuPageRoutes: Set<KClass<*>> = setOf(
-    BulletinRoute::class, AttendanceRoute::class, ServeListRoute::class, NurtureListRoute::class,
-    FloorPlanRoute::class, NotificationsRoute::class, ProfileRoute::class,
-    FaithLifeRoute::class, MyApplicationsRoute::class, RsvpRoute::class, SettingsRoute::class,
-)
-
-internal fun NavDestination.isMenuPage(): Boolean = menuPageRoutes.any { hasRoute(it) }

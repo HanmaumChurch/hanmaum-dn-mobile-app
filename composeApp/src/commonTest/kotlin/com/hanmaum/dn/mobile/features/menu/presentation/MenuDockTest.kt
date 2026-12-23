@@ -4,16 +4,22 @@ import com.hanmaum.dn.mobile.core.i18n.KoStrings
 import com.hanmaum.dn.mobile.core.navigation.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.test.assertNull
 
 class MenuDockTest {
     private val groups = menuGroups(KoStrings)
 
     @Test
-    fun everyDirectMenuLinkHasADock() {
-        val tabs = TopLevelDestination.all.map { it.routeClass }.toSet()
-        val links = groups.flatMap { it.items }.map { it.route::class }.toSet()
-        assertEquals(links - tabs, menuPageRoutes)
+    fun onlyTheFiveMainScreensAreInTheDock() {
+        assertEquals(
+            listOf(HomeRoute, AnnouncementListRoute, CalendarRoute, AboutRoute, MenuRoute),
+            TopLevelDestination.all.map { it.routeInstance },
+        )
+    }
+
+    @Test
+    fun aScreenThatIsNoTabHasNoDock() {
+        assertNull(TopLevelDestination.of(null))
     }
 
     @Test
@@ -26,6 +32,5 @@ class MenuDockTest {
     fun notificationsUseTheHomeInbox() {
         val inbox = groups.flatMap { it.items }.single { it.label == KoStrings.notifications }
         assertEquals(NotificationsRoute, inbox.route)
-        assertTrue(NotificationsRoute::class in menuPageRoutes)
     }
 }
