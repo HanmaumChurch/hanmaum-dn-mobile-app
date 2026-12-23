@@ -435,6 +435,8 @@ interface AppStrings {
     val attendanceLocation: String
     // Floor plan
     val floorPlanTitle: String
+    val stairs: String
+    val mapView: String
     val findRoom: String
     val closeRoom: String
     fun groupRoomsTitle(date: String): String
@@ -1114,6 +1116,8 @@ object EnStrings : AppStrings {
     override val attendanceReady = "Ready to check in"
     override val attendanceLocation = "Location"
     override val floorPlanTitle = "Church Map"
+    override val stairs = "Stairs"
+    override val mapView = "Map"
     override val findRoom = "Find a room"
     override val closeRoom = "Close room details"
     override fun groupRoomsTitle(date: String) = "Small groups · $date"
@@ -1718,6 +1722,8 @@ object KoStrings : AppStrings {
     override val attendanceReady = "출석 가능"
     override val attendanceLocation = "위치"
     override val floorPlanTitle = "교회 지도"
+    override val stairs = "계단"
+    override val mapView = "지도"
     override val findRoom = "공간 찾기"
     override val closeRoom = "공간 상세 닫기"
     override fun groupRoomsTitle(date: String) = "나눔 장소 · $date"

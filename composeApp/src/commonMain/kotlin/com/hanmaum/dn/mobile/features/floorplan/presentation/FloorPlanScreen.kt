@@ -3,8 +3,10 @@ package com.hanmaum.dn.mobile.features.floorplan.presentation
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -38,9 +42,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
@@ -76,8 +77,7 @@ fun FloorPlanScreen(onBackClick: () -> Unit) {
             DnTopBar(
                 title = strings.floorPlanTitle,
                 onBack = onBackClick,
-                actionIcon = if (listOnly) DnIcons.MapPin else DnIcons.ListBulleted,
-                actionDescription = if (listOnly) strings.floorPlanTitle else strings.list,
+                actionText = if (listOnly) strings.mapView else strings.list,
                 onAction = if (uiState is FloorPlanUiState.Success) ({ listOnly = !listOnly }) else null,
             )
 
@@ -121,8 +121,8 @@ fun FloorPlanScreen(onBackClick: () -> Unit) {
                                         selectedRoom = state.selectedRoom,
                                         onRoomTap = viewModel::selectRoom,
                                         onEmptyTap = viewModel::clearSelectedRoom,
-                                        modifier = Modifier.fillMaxWidth().aspectRatio(1.8f)
-                                            .background(c.surface, DnCardShape).padding(AppSpacing.sm),
+                                        modifier = Modifier.fillMaxWidth()
+                                            .clip(DnCardShape).background(c.surface),
                                     )
                                     Text(strings.findRoom, style = DnTheme.typography.headline, color = c.textPrimary)
                                     RoomDirectory(state.rooms, state.selectedRoom, viewModel::selectRoom)
@@ -135,8 +135,11 @@ fun FloorPlanScreen(onBackClick: () -> Unit) {
                                     .padding(AppSpacing.md),
                                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                             ) {
-                                Column(Modifier.weight(1f).heightIn(max = AppSpacing.bottomNav * 2)
-                                    .verticalScroll(rememberScrollState())) {
+                                val detailScroll = key(room.id) { rememberScrollState() }
+                                Column(
+                                    Modifier.weight(1f).heightIn(max = AppSpacing.bottomNav * 2)
+                                        .verticalScroll(detailScroll)
+                                ) {
                                     Text(room.name, style = DnTheme.typography.bodyStrong, color = c.textPrimary)
                                     if (room.description.isNotBlank()) {
                                         Text(room.description, style = DnTheme.typography.caption, color = c.textSecondary)
@@ -153,19 +156,12 @@ fun FloorPlanScreen(onBackClick: () -> Unit) {
     }
 }
 
-private val roomNumber = Regex("""^(\d+-\d+)\s+(.+)$""")
-
-internal fun splitRoomName(name: String): Pair<String?, String> {
-    val match = roomNumber.matchEntire(name.trim()) ?: return null to name
-    return match.groupValues[1] to match.groupValues[2]
-}
-
 @Composable
 private fun RoomDirectory(rooms: List<Room>, selectedRoom: Room?, onSelect: (Room) -> Unit) {
     val c = DnTheme.colors
     val columns = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
     val rows = remember(rooms, columns) {
-        rooms.sortedBy { splitRoomName(it.name).first ?: it.name }.chunked(columns)
+        directoryRooms(rooms).chunked(columns)
     }
     Column(Modifier.fillMaxWidth().background(c.surface, DnCardShape).padding(AppSpacing.sm)) {
         rows.forEach { row ->
@@ -184,7 +180,7 @@ private fun RoomDirectory(rooms: List<Room>, selectedRoom: Room?, onSelect: (Roo
                         if (number != null) {
                             Text(number, Modifier.background(c.surface2, DnInnerShape).padding(AppSpacing.xs),
                                 style = DnTheme.typography.label, color = c.textSecondary)
-                        } else {
+                        } else if (isStaircase(name)) {
                             Icon(DnIcons.MapPin, null, Modifier.size(AppSpacing.md), tint = c.textSecondary)
                         }
                         Text(name, style = DnTheme.typography.captionStrong,
@@ -206,58 +202,66 @@ private fun FloorCanvas(
     modifier: Modifier = Modifier,
 ) {
     val c = DnTheme.colors
-    val labelStyle = DnTheme.typography.label.copy(textAlign = TextAlign.Center)
+    val labelStyle = DnTheme.typography.label
     val measurer = rememberTextMeasurer()
+    val localDensity = LocalDensity.current
+    val labels = remember(rooms, labelStyle, measurer) {
+        rooms.map { room ->
+            mapLabel(room.name)?.let { measurer.measure(it, style = labelStyle, softWrap = false) }
+        }
+    }
 
-    Canvas(
-        modifier.pointerInput(rooms, selectedRoom) {
-            detectTapGestures { tap ->
-                val p = Point(x = tap.x / size.width, y = tap.y / size.height)
-                val hit = rooms.firstOrNull { it.points.hitTest(p) }
-                if (hit != null) onRoomTap(hit) else onEmptyTap()
+    BoxWithConstraints(modifier) {
+        // Preserve the plan's proportions and tap coordinates as system text grows.
+        val planWidth = remember(rooms, labels, maxWidth, localDensity) {
+            with(localDensity) {
+                val inset = AppSpacing.xs.toPx() / 2
+                val required = rooms.indices.maxOfOrNull { index ->
+                    val size = labels[index]?.size ?: return@maxOfOrNull 0f
+                    requiredPlanWidth(rooms[index].points, size.width + inset, size.height + inset)
+                } ?: 0f
+                // A malformed sliver must not create an unbounded scroll surface.
+                required.toDp().coerceIn(maxWidth, maxWidth * 3)
             }
         }
-    ) {
-        rooms.forEach { room ->
-            val pts = room.points.map { Offset(it.x * size.width, it.y * size.height) }
-            if (pts.isEmpty()) return@forEach
-
-            val path = Path().apply {
-                moveTo(pts.first().x, pts.first().y)
-                pts.drop(1).forEach { lineTo(it.x, it.y) }
-                close()
+        Box(Modifier.horizontalScroll(rememberScrollState())) {
+            Canvas(
+                Modifier.width(planWidth).aspectRatio(PlanAspectRatio)
+                    .pointerInput(rooms) {
+                        detectTapGestures { tap ->
+                            val point = Point(tap.x / size.width, tap.y / size.height)
+                            val hit = rooms.firstOrNull { it.points.hitTest(point) }
+                            if (hit != null) onRoomTap(hit) else onEmptyTap()
+                        }
+                    }
+            ) {
+                rooms.forEachIndexed { index, room ->
+                    val path = Path()
+                    room.points.forEachIndexed { i, point ->
+                        val x = point.x * size.width
+                        val y = point.y * size.height
+                        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    }
+                    path.close()
+                    val bounds = path.getBounds()
+                    if (bounds.isEmpty) return@forEachIndexed
+                    val selected = room.id == selectedRoom?.id
+                    drawPath(path, color = if (selected) c.lime else c.surface2)
+                    drawPath(path, color = c.surface, style = Stroke(width = 2 * density))
+                    val ink = if (selected) c.onLime else c.textPrimary
+                    val label = labels[index]
+                    if (label != null) {
+                        val offset = Offset(label.size.width / 2f, label.size.height / 2f)
+                        drawText(label, color = ink, topLeft = bounds.center - offset)
+                    } else {
+                        // The narrow staircase uses treads instead of a text label.
+                        for (step in 1..4) {
+                            val y = bounds.top + bounds.height * step / 5
+                            drawLine(ink, Offset(bounds.left, y), Offset(bounds.right, y), density)
+                        }
+                    }
+                }
             }
-            val selected = room.id == selectedRoom?.id
-            drawPath(path, color = if (selected) c.limeDim else c.surface2)
-            drawPath(
-                path,
-                color = if (selected) c.lime else c.strokeSubtle,
-                style = Stroke(width = (if (selected) 1.5f else 1f) * density),
-            )
-
-            val bounds = path.getBounds()
-            if (bounds.isEmpty) return@forEach
-            val (number, name) = splitRoomName(room.name)
-            val limit = Constraints(
-                maxWidth = bounds.width.toInt(),
-                maxHeight = bounds.height.toInt(),
-            )
-            fun measure(label: String) = measurer.measure(
-                text = label,
-                style = labelStyle,
-                constraints = limit,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 2,
-            )
-            val full = measure(name)
-            val measured = if (full.hasVisualOverflow && number != null) measure(number) else full
-            // Tiny polygons still have a full, selectable label in the directory.
-            if (measured.size.height < measured.getLineBottom(0)) return@forEach
-            drawText(
-                textLayoutResult = measured,
-                color = if (selected) c.limeInk else c.textSecondary,
-                topLeft = bounds.center - Offset(measured.size.width / 2f, measured.size.height / 2f),
-            )
         }
     }
 }
