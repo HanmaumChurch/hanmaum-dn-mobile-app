@@ -7,6 +7,17 @@ import kotlin.test.assertTrue
 class AppStringsTest {
 
     @Test
+    fun trainingAndEventsUseConsistentEnglishLabels() {
+        assertEquals("Training", EnStrings.nurtureTitle)
+        assertEquals("Events", EnStrings.rsvpSheetTitle)
+        assertEquals("Training experience", EnStrings.nurtureFormExperienceGroup)
+        assertEquals("Previous training", EnStrings.nurtureFieldHistory)
+        assertEquals("Current training", EnStrings.nurtureFieldRunning)
+        assertTrue("training" in EnStrings.myApplicationsMenuSubtitle)
+        assertTrue("training team" in EnStrings.nurtureFormConsentBody)
+    }
+
+    @Test
     fun localizedImageFailure() {
         assertEquals("이미지를 불러올 수 없음", KoStrings.announcementImageUnavailable)
         assertEquals("Image could not be loaded", EnStrings.announcementImageUnavailable)
