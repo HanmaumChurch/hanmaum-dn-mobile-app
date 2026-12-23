@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.ActivityCompat
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingRequest
@@ -24,24 +25,24 @@ class AndroidGeofenceManager(private val context: Context) : GeofenceManager {
                 PackageManager.PERMISSION_GRANTED
     }
 
-    override fun startMonitoring(location: ChurchLocation, onEnter: () -> Unit) {
+    override fun startMonitoring(location: ChurchLocation, onEnter: () -> Unit, onExit: () -> Unit) {
         if (ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) !=
             PackageManager.PERMISSION_GRANTED
         ) {
             return
         }
-        // onEnter is not used on Android — geofence events are delivered via
-        // GeofenceBroadcastReceiver which calls GeofenceCoordinator.notifyEntry() directly.
+        // The callbacks are not used on Android — geofence events are delivered via
+        // GeofenceBroadcastReceiver, which also runs when the process was not alive.
 
         val geofence = Geofence.Builder()
             .setRequestId("church_geofence")
             .setCircularRegion(location.latitude, location.longitude, location.radiusMeters.toFloat())
             .setExpirationDuration(Geofence.NEVER_EXPIRE)
-            .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
+            .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT)
             .build()
 
         val request = GeofencingRequest.Builder()
-            .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
+            .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER or GeofencingRequest.INITIAL_TRIGGER_EXIT)
             .addGeofence(geofence)
             .build()
 
@@ -59,6 +60,9 @@ class AndroidGeofenceManager(private val context: Context) : GeofenceManager {
     private fun buildPendingIntent(): PendingIntent = PendingIntent.getBroadcast(
         context, 0,
         Intent(context, GeofenceBroadcastReceiver::class.java),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        // Play services writes the transition into the intent. From Android 12 on, an immutable
+        // one would arrive without it and every event would be dropped.
+        PendingIntent.FLAG_UPDATE_CURRENT or
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0,
     )
 }

@@ -5,9 +5,11 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
+import com.hanmaum.dn.mobile.core.notification.NotificationRouter
 import com.hanmaum.dn.mobile.core.push.PUSH_DATA_PREFIX
 import com.hanmaum.dn.mobile.core.push.PushEventBus
 import com.hanmaum.dn.mobile.core.push.parsePushTap
+import org.koin.android.ext.android.get
 
 // FragmentActivity (extends ComponentActivity) is required by androidx.biometric's
 // BiometricPrompt. setContent / enableEdgeToEdge are unaffected.
@@ -16,7 +18,10 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        handlePushExtras(intent)
+        // Neither a rotation nor reopening from the recent apps is a new tap.
+        val isReplay = savedInstanceState != null ||
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!isReplay) handlePushExtras(intent)
 
         setContent {
             App(useAndroidMotion = true)
@@ -38,6 +43,7 @@ class MainActivity : FragmentActivity() {
         val direct = listOf("type", "referenceType", "referencePublicId", "notificationPublicId")
             .mapNotNull { key -> extras.getString(key)?.let { key to it } }
             .toMap()
+        if (get<NotificationRouter>().onNotificationTapped(data["type"])) return
         parsePushTap(data.ifEmpty { direct })?.let { PushEventBus.notificationTaps.tryEmit(it) }
     }
 }

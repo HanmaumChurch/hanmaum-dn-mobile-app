@@ -37,6 +37,8 @@ import com.hanmaum.dn.mobile.core.i18n.ProvideAppLanguage
 import com.hanmaum.dn.mobile.core.navigation.*
 import com.hanmaum.dn.mobile.core.notification.NotificationDestination
 import com.hanmaum.dn.mobile.core.notification.NotificationRouter
+import com.hanmaum.dn.mobile.core.notification.PendingTapAction
+import com.hanmaum.dn.mobile.core.notification.pendingTapAction
 import com.hanmaum.dn.mobile.core.push.StartupNotificationPermission
 import com.hanmaum.dn.mobile.core.presentation.components.BottomNavBar
 import com.hanmaum.dn.mobile.features.events.presentation.EventRsvpHost
@@ -135,8 +137,14 @@ internal fun App(useAndroidMotion: Boolean = false) {
             // The geofence follows the consent state; no screen starts or stops it on its own.
             val geofence = koinInject<GeofenceCoordinator>()
             val locationAllowed by consentViewModel.locationAllowed.collectAsState()
-            LaunchedEffect(locationAllowed) {
-                if (locationAllowed) geofence.initialize() else geofence.stop()
+            // While a session is still being checked nothing is decided yet: stopping here would
+            // cancel the reminders of a member who opens the app at church.
+            val isStarting = currentDestination == null || currentDestination.hasRoute(SplashRoute::class)
+            val isMemberArea = !isStarting && !currentDestination.hasRoute(LoginRoute::class) &&
+                !currentDestination.hasRoute(RejectedRoute::class) && !currentDestination.hasRoute(PendingRoute::class)
+            val locationUndecided = isStarting || (isMemberArea && consentState.phase == ConsentPhase.LOADING)
+            LaunchedEffect(locationAllowed, locationUndecided) {
+                if (locationAllowed) geofence.initialize() else if (!locationUndecided) geofence.stop()
             }
 
             val currentTab = TopLevelDestination.of(currentDestination)
@@ -146,18 +154,20 @@ internal fun App(useAndroidMotion: Boolean = false) {
             // screen: it arrives whatever the member was last looking at, and a
             // collector inside HomeScreen only runs while Home is composed.
             val notificationRouter = koinInject<NotificationRouter>()
-            LaunchedEffect(navController) {
-                notificationRouter.pending.collect { destination ->
-                    when (destination) {
-                        null -> Unit
-                        NotificationDestination.Attendance -> {
-                            notificationRouter.consume()
-                            navController.navigate(AttendanceRoute) { launchSingleTop = true }
+            val pendingTap by notificationRouter.pending.collectAsState()
+            val isSessionReady = consentState.phase == ConsentPhase.READY && consentViewModel.hasCurrentSession()
+            LaunchedEffect(pendingTap, isStarting, isMemberArea, isSessionReady) {
+                val destination = pendingTap ?: return@LaunchedEffect
+                when (pendingTapAction(isStarting, isMemberArea, isSessionReady)) {
+                    PendingTapAction.Wait -> Unit
+                    PendingTapAction.Drop -> notificationRouter.consume()
+                    PendingTapAction.Open -> {
+                        notificationRouter.consume()
+                        val route: Any = when (destination) {
+                            NotificationDestination.Attendance -> AttendanceRoute
+                            NotificationDestination.Rsvp -> RsvpRoute
                         }
-                        NotificationDestination.Rsvp -> {
-                            notificationRouter.consume()
-                            navController.navigate(RsvpRoute) { launchSingleTop = true }
-                        }
+                        navController.navigate(route) { launchSingleTop = true }
                     }
                 }
             }

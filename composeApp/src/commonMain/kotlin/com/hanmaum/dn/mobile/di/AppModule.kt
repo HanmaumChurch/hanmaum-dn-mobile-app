@@ -48,8 +48,10 @@ import com.hanmaum.dn.mobile.features.attendance.presentation.history.Attendance
 import com.hanmaum.dn.mobile.features.events.data.repository.EventRsvpRepositoryImpl
 import com.hanmaum.dn.mobile.features.events.domain.repository.EventRsvpRepository
 import com.hanmaum.dn.mobile.features.events.presentation.EventRsvpViewModel
+import com.hanmaum.dn.mobile.features.geofence.data.repository.CheckInReminderStoreImpl
 import com.hanmaum.dn.mobile.features.geofence.data.repository.ChurchLocationRepositoryImpl
 import com.hanmaum.dn.mobile.features.geofence.domain.GeofenceCoordinator
+import com.hanmaum.dn.mobile.features.geofence.domain.repository.CheckInReminderStore
 import com.hanmaum.dn.mobile.features.geofence.domain.repository.ChurchLocationRepository
 import com.hanmaum.dn.mobile.features.login.data.repository.AuthRepositoryImpl
 import com.hanmaum.dn.mobile.features.login.data.repository.CityLookupRepositoryImpl
@@ -199,7 +201,8 @@ val appModule = module {
 
     // Geofence
     single<ChurchLocationRepository> { ChurchLocationRepositoryImpl(get()) }
-    single { GeofenceCoordinator(get(), get(), get(), get(), get(), get()) }
+    single<CheckInReminderStore> { CheckInReminderStoreImpl(Settings()) }
+    single { GeofenceCoordinator(get(), get(), get(), get(), get(), get(), get(), get()) }
 
     // FloorPlan
     single<FloorPlanRepository> { FloorPlanRepositoryImpl(get()) }

@@ -7,6 +7,7 @@ import platform.CoreLocation.CLLocationCoordinate2DMake
 import platform.CoreLocation.CLLocationManager
 import platform.CoreLocation.CLLocationManagerDelegateProtocol
 import platform.CoreLocation.CLRegion
+import platform.CoreLocation.CLRegionState
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedAlways
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedWhenInUse
 import platform.CoreLocation.kCLLocationAccuracyBest
@@ -20,11 +21,21 @@ class IosGeofenceManager : GeofenceManager {
     private val manager = CLLocationManager()
 
     private var onEnterCallback: (() -> Unit)? = null
+    private var onExitCallback: (() -> Unit)? = null
 
     private val delegate = object : NSObject(), CLLocationManagerDelegateProtocol {
-        override fun locationManager(manager: CLLocationManager, didEnterRegion: CLRegion) {
-            if (didEnterRegion.identifier == REGION_ID) {
-                onEnterCallback?.invoke()
+        // The answer to requestStateForRegion, and also sent on every boundary crossing.
+        // didEnterRegion alone would miss a member who is already inside.
+        override fun locationManager(
+            manager: CLLocationManager,
+            didDetermineState: CLRegionState,
+            forRegion: CLRegion,
+        ) {
+            if (forRegion.identifier != REGION_ID) return
+            when (didDetermineState) {
+                CLRegionState.CLRegionStateInside -> onEnterCallback?.invoke()
+                CLRegionState.CLRegionStateOutside -> onExitCallback?.invoke()
+                else -> Unit
             }
         }
     }
@@ -40,8 +51,9 @@ class IosGeofenceManager : GeofenceManager {
                status == kCLAuthorizationStatusAuthorizedWhenInUse
     }
 
-    override fun startMonitoring(location: ChurchLocation, onEnter: () -> Unit) {
+    override fun startMonitoring(location: ChurchLocation, onEnter: () -> Unit, onExit: () -> Unit) {
         onEnterCallback = onEnter
+        onExitCallback = onExit
         manager.requestAlwaysAuthorization()
 
         val region = CLCircularRegion(
@@ -50,8 +62,9 @@ class IosGeofenceManager : GeofenceManager {
             identifier = REGION_ID,
         )
         region.notifyOnEntry = true
-        region.notifyOnExit = false
+        region.notifyOnExit = true
         manager.startMonitoringForRegion(region)
+        manager.requestStateForRegion(region)
     }
 
     override fun stopMonitoring() {
@@ -59,5 +72,6 @@ class IosGeofenceManager : GeofenceManager {
             .filter { it.identifier == REGION_ID }
             .forEach { manager.stopMonitoringForRegion(it) }
         onEnterCallback = null
+        onExitCallback = null
     }
 }
