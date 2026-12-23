@@ -14,4 +14,7 @@ internal object PhotoKeywords {
     val mentoring = listOf("일대일", "1:1")
     val quietTime = listOf("큐베세", "큐티베이직", "QBS")
     const val DISCIPLESHIP = "제자"
+    const val BIBLE_PANORAMA = "성경파노라마"
+    const val OLD_TESTAMENT = "성경개관구약"
+    const val NEW_TESTAMENT = "성경개관신약"
 }
