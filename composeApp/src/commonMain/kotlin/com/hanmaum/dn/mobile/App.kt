@@ -300,7 +300,10 @@ internal fun App(useAndroidMotion: Boolean = false) {
                     }
 
                     consentProtectedComposable<AboutRoute>(consentViewModel, onConsentSignedOut) {
-                        AboutScreen(onMinistries = { navController.navigate(MinistryListRoute) })
+                        AboutScreen(
+                            onBack = { navController.popBackStack() },
+                            onMinistries = { navController.navigate(MinistryListRoute) },
+                        )
                     }
 
                     consentProtectedComposable<MinistryListRoute>(consentViewModel, onConsentSignedOut) {
@@ -554,13 +557,12 @@ internal fun App(useAndroidMotion: Boolean = false) {
                     BottomNavBar(
                         currentTab = currentTab,
                         onDestinationSelected = { dest ->
-                            when {
-                                currentDestination?.hasRoute(dest.routeClass) == true -> Unit
-                                navController.previousBackStackEntry?.destination?.hasRoute(dest.routeClass) == true ->
-                                    navController.popBackStack()
-                                else -> navController.navigate(dest.routeInstance) {
-                                    // Switching tabs starts a new stack above Home.
-                                    popUpTo<HomeRoute>()
+                            val previous = TopLevelDestination.of(navController.previousBackStackEntry?.destination)
+                            when (val action = dockAction(currentTab, previous, dest)) {
+                                DockAction.Stay -> Unit
+                                DockAction.Pop -> navController.popBackStack()
+                                DockAction.Push, DockAction.Switch -> navController.navigate(dest.routeInstance) {
+                                    if (action == DockAction.Switch) popUpTo<HomeRoute>()
                                     launchSingleTop = true
                                 }
                             }

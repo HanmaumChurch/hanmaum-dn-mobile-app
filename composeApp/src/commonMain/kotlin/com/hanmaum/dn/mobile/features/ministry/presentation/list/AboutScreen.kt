@@ -36,9 +36,9 @@ import hanmaumdnapp.composeapp.generated.resources.about_pastors
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-internal fun AboutScreen(onMinistries: () -> Unit) {
+internal fun AboutScreen(onBack: () -> Unit, onMinistries: () -> Unit) {
     val s = LocalStrings.current
-    ParticipationPage(s.ministryAbout, onBack = null, glows = DnGlows.action()) {
+    ParticipationPage(s.ministryAbout, onBack = onBack, glows = DnGlows.action()) {
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(

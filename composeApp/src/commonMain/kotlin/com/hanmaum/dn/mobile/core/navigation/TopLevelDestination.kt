@@ -43,3 +43,17 @@ sealed class TopLevelDestination<T : Any>(
             all.firstOrNull { destination?.hasRoute(it.routeClass) == true }
     }
 }
+
+internal enum class DockAction { Stay, Pop, Push, Switch }
+
+internal fun dockAction(
+    current: TopLevelDestination<*>?,
+    previous: TopLevelDestination<*>?,
+    selected: TopLevelDestination<*>,
+): DockAction = when (selected) {
+    current -> DockAction.Stay
+    // About must return to its opener, even when Menu was opened from About.
+    TopLevelDestination.About -> DockAction.Push
+    previous -> DockAction.Pop
+    else -> DockAction.Switch
+}
