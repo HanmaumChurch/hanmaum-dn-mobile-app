@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.hanmaum.dn.mobile.core.i18n.FaithMinistry
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
+import com.hanmaum.dn.mobile.core.presentation.theme.FaithLifeDaylight
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
 import com.hanmaum.dn.mobile.features.faithlife.domain.model.FaithLife
 import com.hanmaum.dn.mobile.features.faithlife.domain.model.Growth
@@ -100,6 +101,17 @@ internal fun FaithIsland(life: FaithLife) {
             )
         }
 
+        val shadow = if (colors.isDark) colors.mediaBackdrop else FaithLifeDaylight.islandShadow
+        Canvas(Modifier.matchParentSize()) {
+            val center = Offset(size.width / 2, (unit * (skyInset + 430)).toPx())
+            val radius = (unit * 96).toPx()
+            withTransform({ scale(1f, .12f, center) }) {
+                drawCircle(
+                    Brush.radialGradient(listOf(shadow.copy(alpha = .29f), shadow.copy(alpha = 0f)), center, radius),
+                    radius, center,
+                )
+            }
+        }
         clay(Res.drawable.faith_island, Spot(196, 417, 354), 194)
         // Set the roots behind the foreground miniature, centered on the island.
         // Canopy rewards share this offset, while ground decorations stay on the island.
