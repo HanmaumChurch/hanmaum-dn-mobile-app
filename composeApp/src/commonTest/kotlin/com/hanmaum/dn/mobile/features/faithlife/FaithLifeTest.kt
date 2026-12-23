@@ -50,8 +50,30 @@ class FaithLifeTest {
         assertEquals(past.take(6).reversed(), state.past)
         assertEquals(active.takeLast(3).reversed(), state.active)
         assertEquals(all, state.ministries)
+    }
+
+    @Test
+    fun ministrySuffixesDoNotChangeTheMiniatureOrKoreanLabel() {
+        val labels = mapOf(
+            FaithMinistry.CARPOOL to "카풀", FaithMinistry.OUTREACH to "노방전도",
+            FaithMinistry.DEVELOPMENT to "개발", FaithMinistry.REFUGE to "난민",
+            FaithMinistry.PLANNING to "PO", FaithMinistry.CHOIR to "찬양대",
+            FaithMinistry.WORSHIP to "찬양", FaithMinistry.MEDIA to "DMU",
+            FaithMinistry.USHERS to "안내", FaithMinistry.NEWCOMERS to "새가족",
+            FaithMinistry.TRAINING to "양육",
+        )
+        for ((team, label) in labels) {
+            assertEquals(label, team.label(KoStrings))
+            for (suffix in listOf("", "팀", "사역", " 사역", " 사역팀", "팀 사역")) {
+                assertEquals(team, FaithMinistry.from(label + suffix), label + suffix)
+            }
+        }
+        assertEquals(FaithMinistry.REFUGE, FaithMinistry.from(" 난민 선교팀 "))
+        assertEquals(FaithMinistry.WORSHIP, FaithMinistry.from("Worship team"))
+        assertNull(FaithMinistry.from("주차안내사역"))
+        assertNull(FaithMinistry.from("사역팀"))
         assertEquals("DMU", FaithMinistry.from("미디어팀")?.label(KoStrings))
-        assertEquals("개발팀", FaithMinistry.from("Programming")?.label(KoStrings))
+        assertEquals("개발", FaithMinistry.from("Programming")?.label(KoStrings))
     }
 
     @Test
