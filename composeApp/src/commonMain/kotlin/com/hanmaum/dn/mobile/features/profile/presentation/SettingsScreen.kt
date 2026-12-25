@@ -77,6 +77,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SettingsScreen(
     onBack: () -> Unit,
     consentViewModel: ConsentViewModel,
+    deleteAccountViewModel: DeleteAccountViewModel,
     currentTheme: ThemeMode,
     onThemeChange: (ThemeMode) -> Unit,
     currentLocale: AppLocale,
@@ -166,12 +167,22 @@ fun SettingsScreen(
                         },
                     )
                     ConsentSettings(consentViewModel)
+                    RowDivider()
+                    DeleteAccountRow(deleteAccountViewModel::start)
                 }
 
                 Spacer(Modifier.height(pageBottomInset()))
             }
         }
     }
+
+    val deleteAccountState by deleteAccountViewModel.uiState.collectAsState()
+    DeleteAccountDialog(
+        state = deleteAccountState,
+        onProceed = deleteAccountViewModel::proceed,
+        onConfirm = deleteAccountViewModel::confirm,
+        onCancel = deleteAccountViewModel::cancel,
+    )
 
     if (showThemeSheet) {
         ModalBottomSheet(onDismissRequest = { showThemeSheet = false }, containerColor = c.surface) {
@@ -238,6 +249,22 @@ private fun ValueRow(label: String, value: String, onClick: () -> Unit) {
     ) {
         Text(label, style = DnTheme.typography.bodyStrong, color = c.textPrimary, modifier = Modifier.weight(1f))
         Text(value, style = DnTheme.typography.caption, color = c.textSecondary)
+        Icon(DnIcons.ChevronRight, null, tint = c.textTertiary, modifier = Modifier.size(16.dp))
+    }
+}
+
+@Composable
+private fun DeleteAccountRow(onClick: () -> Unit) {
+    val c = DnTheme.colors
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            LocalStrings.current.settingsDeleteAccount, style = DnTheme.typography.bodyStrong,
+            color = c.red, modifier = Modifier.weight(1f),
+        )
         Icon(DnIcons.ChevronRight, null, tint = c.textTertiary, modifier = Modifier.size(16.dp))
     }
 }

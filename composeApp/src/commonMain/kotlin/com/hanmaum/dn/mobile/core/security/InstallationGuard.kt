@@ -41,11 +41,7 @@ class InstallationGuard(
         authPreferences.setBiometricEnabled(false)
 
         // Cached server data and per-event flags belong to the previous environment.
-        // Keep device preferences (language, theme, permissions) intact.
-        settings.keys.filter { key ->
-            key == "albums_list" || key.startsWith("album_meta_") ||
-                key == "attendance_last_check_in" || key.startsWith("event_rsvp_handled_")
-        }.forEach(settings::remove)
+        settings.removeMemberData()
 
         settings.putString(KEY_ENVIRONMENT, environment)
         settings.putBoolean(KEY_INSTALLED, true)
@@ -57,4 +53,12 @@ class InstallationGuard(
         const val KEY_ACCESS = "access_token"
         const val KEY_REFRESH = "refresh_token"
     }
+}
+
+/** Drops what was cached for one member; device preferences (language, theme, permissions) stay. */
+internal fun Settings.removeMemberData() {
+    keys.filter { key ->
+        key == "albums_list" || key.startsWith("album_meta_") ||
+            key == "attendance_last_check_in" || key.startsWith("event_rsvp_handled_")
+    }.forEach(::remove)
 }
