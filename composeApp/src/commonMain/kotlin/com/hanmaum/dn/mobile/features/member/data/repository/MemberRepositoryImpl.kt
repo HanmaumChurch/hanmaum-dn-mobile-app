@@ -8,6 +8,9 @@ import com.hanmaum.dn.mobile.features.member.domain.model.PreparedProfileImage
 import com.hanmaum.dn.mobile.features.member.domain.model.ProfileLoadException
 import com.hanmaum.dn.mobile.features.member.domain.model.ProfileImageException
 import com.hanmaum.dn.mobile.features.member.domain.model.ProfileImageFailure
+import com.hanmaum.dn.mobile.features.member.domain.repository.AccountDeletionException
+import com.hanmaum.dn.mobile.features.member.domain.repository.AccountDeletionFailure
+import com.hanmaum.dn.mobile.features.member.domain.repository.AccountRepository
 import com.hanmaum.dn.mobile.features.member.domain.repository.MemberRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -31,13 +34,42 @@ import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 
 private const val PROFILE_IMAGE_PATH = "members/me/profile-image"
+private const val CODE_MEMBER_MISSING = "MEMBER_PROFILE_NOT_FOUND"
+private const val CODE_LOGIN_SERVICE_DOWN = "LOGIN_SERVICE_UNAVAILABLE"
 
 class MemberRepositoryImpl(
     private val client: HttpClient
-) : MemberRepository, ProfileDraftRepository {
+) : MemberRepository, ProfileDraftRepository, AccountRepository {
+
+    override suspend fun deleteMyAccount(): Result<Unit> = try {
+        val response = client.delete("members/me")
+        val code = if (response.status.isSuccess()) null else response.errorCode()
+        when {
+            response.status.isSuccess() -> Result.success(Unit)
+            // Only the code says the member is gone; a bare 404 can be a wrong address or a proxy.
+            response.status == HttpStatusCode.NotFound && code == CODE_MEMBER_MISSING -> Result.success(Unit)
+            // A 5xx without the server's own code can come from a gateway that gave up waiting.
+            response.status.value < 500 || code == CODE_LOGIN_SERVICE_DOWN ->
+                Result.failure(AccountDeletionException(AccountDeletionFailure.REFUSED))
+            else -> Result.failure(AccountDeletionException(AccountDeletionFailure.UNCONFIRMED))
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        Result.failure(AccountDeletionException(AccountDeletionFailure.UNCONFIRMED))
+    }
+
+    private suspend fun HttpResponse.errorCode(): String? = try {
+        body<ApiErrorResponse>().code
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
 
     override suspend fun getMyProfile(): Result<MemberResponse> {
         return try {

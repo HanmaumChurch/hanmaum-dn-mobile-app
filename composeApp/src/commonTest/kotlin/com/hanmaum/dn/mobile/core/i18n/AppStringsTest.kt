@@ -24,6 +24,19 @@ class AppStringsTest {
     }
 
     @Test
+    fun `deleting the account names the 30 days in both languages`() {
+        listOf(EnStrings, KoStrings).forEach { s ->
+            assertTrue("30" in s.deleteAccountBody)
+            assertTrue("30" in s.noticeAccountDeletedBody)
+            listOf(
+                s.settingsDeleteAccount, s.deleteAccountTitle, s.deleteAccountContinue, s.deleteAccountConfirmTitle,
+                s.deleteAccountConfirmBody, s.deleteAccountConfirm, s.deleteAccountDeleting,
+                s.deleteAccountUnconfirmed, s.deleteAccountRefused, s.noticeAccountDeletedTitle,
+            ).forEach { assertTrue(it.isNotBlank()) }
+        }
+    }
+
+    @Test
     fun `EnStrings has non-blank values for all keys`() {
         val s = EnStrings
         assertTrue(s.homeMainHall.isNotBlank())

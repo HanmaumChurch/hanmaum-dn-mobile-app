@@ -159,6 +159,16 @@ interface AppStrings {
     val settingsPushDesc: String
     val settingsThemeSubtitle: String
     val settingsLocationDenied: String
+    val settingsDeleteAccount: String
+    val deleteAccountTitle: String
+    val deleteAccountBody: String
+    val deleteAccountContinue: String
+    val deleteAccountConfirmTitle: String
+    val deleteAccountConfirmBody: String
+    val deleteAccountConfirm: String
+    val deleteAccountDeleting: String
+    val deleteAccountUnconfirmed: String
+    val deleteAccountRefused: String
     val errorTitle: String
     val errorBody: String
     val errorRetry: String
@@ -179,6 +189,8 @@ interface AppStrings {
     val noticeRegisteredTitle: String
     val noticeVerifyEmailBody: String
     val noticeRegisteredBody: String
+    val noticeAccountDeletedTitle: String
+    val noticeAccountDeletedBody: String
     // Attendance history list (#110)
     val attendancePresent: String
     val attendanceAbsent: String
@@ -879,6 +891,16 @@ object EnStrings : AppStrings {
     override val settingsPushDesc = "Announcements, events and attendance reminders"
     override val settingsThemeSubtitle = "Choose how the app looks"
     override val settingsLocationDenied = "Allow location access in system settings"
+    override val settingsDeleteAccount = "Delete account"
+    override val deleteAccountTitle = "Delete your account?"
+    override val deleteAccountBody = "You will be signed out right away and can no longer use the app.\n\nYour sign-in, profile, photo and entry in the member list will be permanently deleted after 30 days. Attendance is kept only without your name.\n\nIf you change your mind within these 30 days, please contact the church team."
+    override val deleteAccountContinue = "Continue"
+    override val deleteAccountConfirmTitle = "Really delete your account?"
+    override val deleteAccountConfirmBody = "You cannot undo this yourself in the app."
+    override val deleteAccountConfirm = "Delete account"
+    override val deleteAccountDeleting = "Deleting…"
+    override val deleteAccountUnconfirmed = "The deletion could not be confirmed. Check your connection and try again."
+    override val deleteAccountRefused = "Your account was not deleted. Please try again later."
     override val errorTitle = "Something went wrong"
     override val errorBody = "The page could not be loaded. Check your connection and try again."
     override val errorRetry = "Try again"
@@ -898,6 +920,8 @@ object EnStrings : AppStrings {
     override val noticeRegisteredTitle = "Your application was sent"
     override val noticeVerifyEmailBody = "Confirm the email we sent you, then sign in."
     override val noticeRegisteredBody = "Please sign in."
+    override val noticeAccountDeletedTitle = "Account deleted"
+    override val noticeAccountDeletedBody = "You have been signed out. Your data will be permanently deleted after 30 days."
     // Attendance history list (#110)
     override val attendancePresent = "Attended"
     override val attendanceAbsent = "Missed"
@@ -1481,6 +1505,16 @@ object KoStrings : AppStrings {
     override val settingsPushDesc = "공지, 행사, 출석 알림을 받습니다"
     override val settingsThemeSubtitle = "앱의 화면 모드를 선택하세요"
     override val settingsLocationDenied = "시스템 설정에서 위치 접근을 허용해 주세요"
+    override val settingsDeleteAccount = "계정 삭제"
+    override val deleteAccountTitle = "계정을 삭제할까요?"
+    override val deleteAccountBody = "즉시 로그아웃되며 더 이상 앱을 사용할 수 없습니다.\n\n로그인 정보, 프로필, 사진, 교인 명단 정보는 30일 후 영구적으로 삭제됩니다. 출석 기록은 이름 없이만 보관됩니다.\n\n30일 안에 마음이 바뀌면 교회 담당자에게 문의해 주세요."
+    override val deleteAccountContinue = "계속"
+    override val deleteAccountConfirmTitle = "정말 계정을 삭제할까요?"
+    override val deleteAccountConfirmBody = "앱에서 직접 되돌릴 수 없습니다."
+    override val deleteAccountConfirm = "계정 삭제"
+    override val deleteAccountDeleting = "삭제 중…"
+    override val deleteAccountUnconfirmed = "삭제 여부를 확인하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요."
+    override val deleteAccountRefused = "계정이 삭제되지 않았습니다. 잠시 후 다시 시도해 주세요."
     override val errorTitle = "문제가 발생했습니다"
     override val errorBody = "페이지를 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요."
     override val errorRetry = "다시 시도"
@@ -1500,6 +1534,8 @@ object KoStrings : AppStrings {
     override val noticeRegisteredTitle = "가입 신청이 완료되었습니다"
     override val noticeVerifyEmailBody = "이메일을 확인한 뒤 로그인해 주세요."
     override val noticeRegisteredBody = "로그인해 주세요."
+    override val noticeAccountDeletedTitle = "계정이 삭제되었습니다"
+    override val noticeAccountDeletedBody = "로그아웃되었습니다. 개인정보는 30일 후 영구적으로 삭제됩니다."
     // Attendance history list (#110)
     override val attendancePresent = "출석"
     override val attendanceAbsent = "미출석"

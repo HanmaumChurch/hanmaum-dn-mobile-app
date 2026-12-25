@@ -118,12 +118,14 @@ fun LoginScreen(
                         Text(strings.loginCheckingProfile, style = DnTheme.typography.caption,
                             color = c.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     } else {
-                        val noticeBody = when (notice) {
-                            LoginRoute.NOTICE_VERIFY_EMAIL -> strings.noticeVerifyEmailBody
-                            LoginRoute.NOTICE_REGISTERED -> strings.noticeRegisteredBody
-                            else -> null
+                        when (notice) {
+                            LoginRoute.NOTICE_VERIFY_EMAIL ->
+                                LoginNotice(strings.noticeRegisteredTitle, strings.noticeVerifyEmailBody, false)
+                            LoginRoute.NOTICE_REGISTERED ->
+                                LoginNotice(strings.noticeRegisteredTitle, strings.noticeRegisteredBody, false)
+                            LoginRoute.NOTICE_ACCOUNT_DELETED ->
+                                LoginNotice(strings.noticeAccountDeletedTitle, strings.noticeAccountDeletedBody, false)
                         }
-                        noticeBody?.let { LoginNotice(strings.noticeRegisteredTitle, it, false) }
                         state.error?.let {
                             LoginNotice(if (state.biometricExpired) strings.loginAgain else strings.loginFailedTitle, strings.message(it), true)
                         }

@@ -14,6 +14,8 @@ import kotlinx.serialization.Serializable
         const val NOTICE_VERIFY_EMAIL = "VERIFY_EMAIL"
         /** Registered; the automatic sign-in did not go through. */
         const val NOTICE_REGISTERED = "REGISTERED"
+        /** The member deleted their account and was signed out (HDT-277). */
+        const val NOTICE_ACCOUNT_DELETED = "ACCOUNT_DELETED"
     }
 }
 @Serializable object RegisterRoute

@@ -64,6 +64,9 @@ import com.hanmaum.dn.mobile.features.verse.data.repository.VerseRepositoryImpl
 import com.hanmaum.dn.mobile.features.verse.domain.repository.VerseRecordRepository
 import com.hanmaum.dn.mobile.features.verse.domain.repository.VerseRepository
 import com.hanmaum.dn.mobile.features.member.data.repository.MemberRepositoryImpl
+import com.hanmaum.dn.mobile.features.member.data.repository.LocalMemberDataImpl
+import com.hanmaum.dn.mobile.features.member.domain.repository.AccountRepository
+import com.hanmaum.dn.mobile.features.member.domain.repository.LocalMemberData
 import com.hanmaum.dn.mobile.features.member.domain.repository.MemberRepository
 import com.hanmaum.dn.mobile.features.notification.data.repository.NotificationRepositoryImpl
 import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
@@ -98,6 +101,7 @@ import com.hanmaum.dn.mobile.features.floorplan.domain.repository.FloorPlanRepos
 import com.hanmaum.dn.mobile.features.floorplan.presentation.FloorPlanViewModel
 import com.hanmaum.dn.mobile.features.pending.presentation.PendingViewModel
 import com.hanmaum.dn.mobile.features.pending.presentation.SplashViewModel
+import com.hanmaum.dn.mobile.features.profile.presentation.DeleteAccountViewModel
 import com.hanmaum.dn.mobile.features.profile.presentation.FaceIdSetupViewModel
 import com.hanmaum.dn.mobile.features.profile.data.image.CoilProfileAvatarCache
 import com.hanmaum.dn.mobile.features.profile.domain.ProfileAvatarCache
@@ -125,6 +129,8 @@ val appModule = module {
     single { MemberRepositoryImpl(get()) }
     single<MemberRepository> { get<MemberRepositoryImpl>() }
     single<ProfileDraftRepository> { get<MemberRepositoryImpl>() }
+    single<AccountRepository> { get<MemberRepositoryImpl>() }
+    single<LocalMemberData> { LocalMemberDataImpl(get(), get(), get()) }
     single<VerseRepository> { VerseRepositoryImpl(get(), get()) }
     single<VerseRecordRepository> { VerseRecordRepositoryImpl(get()) }
     single<BulletinRepository> { BulletinRepositoryImpl(get(), get(), get()) }
@@ -177,6 +183,7 @@ val appModule = module {
     viewModel { FaithLifeViewModel(get()) }
     viewModel { ProfileViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { FaceIdSetupViewModel(get(), get(), get()) }
+    viewModel { DeleteAccountViewModel(get(), get(), get()) }
 
     // Ministry
     single<MinistryRepository> { MinistryRepositoryImpl(get()) }
