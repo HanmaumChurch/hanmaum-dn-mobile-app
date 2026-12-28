@@ -2,6 +2,8 @@ package com.hanmaum.dn.mobile.features.consent
 
 import com.hanmaum.dn.mobile.core.data.repository.AuthPreferencesImpl
 import com.hanmaum.dn.mobile.core.domain.repository.TokenStorage
+import com.hanmaum.dn.mobile.core.notification.NotificationDestination
+import com.hanmaum.dn.mobile.core.notification.NotificationRouter
 import com.hanmaum.dn.mobile.core.push.PushManager
 import com.hanmaum.dn.mobile.core.security.FakeBiometricVault
 import com.hanmaum.dn.mobile.features.consent.data.repository.ConsentSessionRepositoryImpl
@@ -57,12 +59,13 @@ class ConsentSessionRepositoryImplTest {
     private val tokens = FakeTokenStorage()
     private val vault = FakeBiometricVault()
     private val preferences = AuthPreferencesImpl(MapSettings())
+    private val router = NotificationRouter()
 
     private fun repository(
         notifications: FakeNotificationRepository = FakeNotificationRepository(),
         push: FakePushManager = FakePushManager(),
     ) = ConsentSessionRepositoryImpl(
-        tokens, HttpClient(MockEngine { respondOk() }), notifications, push, vault, preferences,
+        tokens, HttpClient(MockEngine { respondOk() }), notifications, push, vault, preferences, router,
     )
 
     @Test
@@ -81,6 +84,13 @@ class ConsentSessionRepositoryImplTest {
         repository(notifications).logout()
         assertEquals(emptyList(), notifications.deletedTokens)
         assertNull(tokens.getAccessToken())
+    }
+
+    @Test
+    fun `logout drops a notification tap that was not opened yet`() = runTest {
+        router.onNotificationTapped(NotificationDestination.ServeOpportunity("s1"))
+        repository().logout()
+        assertNull(router.pending.value)
     }
 
     @Test

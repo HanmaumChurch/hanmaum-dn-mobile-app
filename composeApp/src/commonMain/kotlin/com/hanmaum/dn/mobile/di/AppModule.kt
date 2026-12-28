@@ -121,7 +121,7 @@ val appModule = module {
     }
     single { privacyPolicyLink(BuildKonfig.PRIVACY_POLICY_URL) }
     single<ConsentSessionRepository> {
-        ConsentSessionRepositoryImpl(get(), get(), get(), get(), get(), get())
+        ConsentSessionRepositoryImpl(get(), get(), get(), get(), get(), get(), get())
     }
     viewModel { ConsentViewModel(get(), get(), get(), get<ConsentRequiredSignal>().events) }
     single<AuthRepository> { AuthRepositoryImpl(get()) }

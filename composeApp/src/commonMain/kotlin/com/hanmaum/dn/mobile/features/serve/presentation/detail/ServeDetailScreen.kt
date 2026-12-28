@@ -67,6 +67,7 @@ import org.koin.core.parameter.parametersOf
 fun ServeDetailScreen(
     publicId: String,
     onBackClick: () -> Unit,
+    onShowList: () -> Unit,
     onNavigateToPending: () -> Unit,
 ) {
     val viewModel: ServeDetailViewModel = koinViewModel(parameters = { parametersOf(publicId) })
@@ -95,7 +96,7 @@ fun ServeDetailScreen(
                     action = {
                         DnTintedButton(
                             label = strings.serveBackToList,
-                            onClick = onBackClick,
+                            onClick = onShowList,
                             modifier = Modifier.fillMaxWidth(),
                             tint = DnTheme.colors.textPrimary,
                             container = DnTheme.colors.surface2,

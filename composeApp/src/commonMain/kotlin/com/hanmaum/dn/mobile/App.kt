@@ -41,6 +41,7 @@ import com.hanmaum.dn.mobile.core.notification.NotificationDestination
 import com.hanmaum.dn.mobile.core.notification.NotificationRouter
 import com.hanmaum.dn.mobile.core.notification.PendingTapAction
 import com.hanmaum.dn.mobile.core.notification.pendingTapAction
+import com.hanmaum.dn.mobile.core.notification.waitsForLogin
 import com.hanmaum.dn.mobile.core.push.StartupNotificationPermission
 import com.hanmaum.dn.mobile.core.presentation.components.BottomNavBar
 import com.hanmaum.dn.mobile.features.events.presentation.EventRsvpHost
@@ -49,6 +50,7 @@ import com.hanmaum.dn.mobile.core.navigation.RejectedRoute
 import com.hanmaum.dn.mobile.features.events.presentation.RsvpScreen
 import com.hanmaum.dn.mobile.core.navigation.RsvpRoute
 import com.hanmaum.dn.mobile.core.presentation.theme.AppTheme
+import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
 import com.hanmaum.dn.mobile.features.notification.presentation.NotificationErrorState
 import com.hanmaum.dn.mobile.features.notification.presentation.NotificationError
 import com.hanmaum.dn.mobile.features.notification.presentation.NotificationListScreen
@@ -173,18 +175,35 @@ internal fun App(useAndroidMotion: Boolean = false) {
             val notificationRouter = koinInject<NotificationRouter>()
             val pendingTap by notificationRouter.pending.collectAsState()
             val isSessionReady = consentState.phase == ConsentPhase.READY && consentViewModel.hasCurrentSession()
-            LaunchedEffect(pendingTap, isStarting, isMemberArea, isSessionReady) {
+            val isLogin = currentDestination?.hasRoute(LoginRoute::class) == true
+            val notificationRepository = koinInject<NotificationRepository>()
+            // Not the effect's own scope: consuming the tap restarts the effect.
+            val tapScope = rememberCoroutineScope()
+            LaunchedEffect(pendingTap, isStarting, isMemberArea, isSessionReady, isLogin) {
                 val destination = pendingTap ?: return@LaunchedEffect
-                when (pendingTapAction(isStarting, isMemberArea, isSessionReady)) {
+                when (pendingTapAction(isStarting, isMemberArea, isSessionReady, isLogin, destination.waitsForLogin)) {
                     PendingTapAction.Wait -> Unit
                     PendingTapAction.Drop -> notificationRouter.consume()
                     PendingTapAction.Open -> {
                         notificationRouter.consume()
-                        val route: Any = when (destination) {
-                            NotificationDestination.Attendance -> AttendanceRoute
-                            NotificationDestination.Rsvp -> RsvpRoute
+                        when (destination) {
+                            NotificationDestination.Attendance ->
+                                navController.navigate(AttendanceRoute) { launchSingleTop = true }
+                            NotificationDestination.Rsvp ->
+                                navController.navigate(RsvpRoute) { launchSingleTop = true }
+                            is NotificationDestination.ServeOpportunity -> {
+                                destination.notificationPublicId?.let { id ->
+                                    tapScope.launch { notificationRepository.markRead(id) }
+                                }
+                                val onServeDetail = navController.currentDestination
+                                    ?.hasRoute(ServeDetailRoute::class) == true
+                                navController.navigate(ServeDetailRoute(destination.publicId)) {
+                                    // Replaced, not launchSingleTop: that would keep the open
+                                    // detail's ViewModel and with it the other opportunity.
+                                    if (onServeDetail) popUpTo<ServeDetailRoute> { inclusive = true }
+                                }
+                            }
                         }
-                        navController.navigate(route) { launchSingleTop = true }
                     }
                 }
             }
@@ -386,6 +405,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
                             onOpenAnnouncement = { id ->
                                 navController.navigate(AnnouncementDetailRoute(id, fromNotifications = true))
                             },
+                            onOpenServeOpportunity = { id -> navController.navigate(ServeDetailRoute(id)) },
                         )
                     }
 
@@ -479,6 +499,18 @@ internal fun App(useAndroidMotion: Boolean = false) {
                         ServeDetailScreen(
                             publicId = route.publicId,
                             onBackClick = { navController.popBackStack() },
+                            onShowList = {
+                                // Opened from a notification, the list is not behind this screen.
+                                val fromList = navController.previousBackStackEntry
+                                    ?.destination?.hasRoute(ServeListRoute::class) == true
+                                if (fromList) {
+                                    navController.popBackStack()
+                                } else {
+                                    navController.navigate(ServeListRoute) {
+                                        popUpTo<ServeDetailRoute> { inclusive = true }
+                                    }
+                                }
+                            },
                             onNavigateToPending = {
                                 navController.navigate(PendingRoute) {
                                     popUpTo(0) { inclusive = true }

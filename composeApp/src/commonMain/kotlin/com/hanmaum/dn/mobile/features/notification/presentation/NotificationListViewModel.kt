@@ -33,6 +33,9 @@ class NotificationListViewModel(
     private val _openAnnouncement = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val openAnnouncement = _openAnnouncement.asSharedFlow()
 
+    private val _openServeOpportunity = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val openServeOpportunity = _openServeOpportunity.asSharedFlow()
+
     private var page = 0
 
     fun load() {
@@ -70,9 +73,11 @@ class NotificationListViewModel(
             state.copy(items = state.items.map { if (it.publicId == notification.publicId) it.copy(isRead = true) else it })
         }
         viewModelScope.launch { repository.markRead(notification.publicId) }
-        val ref = notification.reference
-        if (ref != null && ref.type == NotificationType.ANNOUNCEMENT) {
-            _openAnnouncement.tryEmit(ref.publicId)
+        val ref = notification.reference ?: return
+        when (ref.type) {
+            NotificationType.ANNOUNCEMENT -> _openAnnouncement.tryEmit(ref.publicId)
+            NotificationType.SERVE_OPPORTUNITY -> _openServeOpportunity.tryEmit(ref.publicId)
+            NotificationType.EVENT_REMINDER, NotificationType.UNKNOWN -> Unit
         }
     }
 

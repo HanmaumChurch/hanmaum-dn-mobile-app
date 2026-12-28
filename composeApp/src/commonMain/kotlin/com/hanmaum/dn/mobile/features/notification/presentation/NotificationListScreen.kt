@@ -49,6 +49,7 @@ import com.hanmaum.dn.mobile.core.presentation.theme.typography
 fun NotificationListScreen(
     onBack: () -> Unit,
     onOpenAnnouncement: (String) -> Unit,
+    onOpenServeOpportunity: (String) -> Unit,
     viewModel: NotificationListViewModel = koinViewModel(),
 ) {
     val strings = LocalStrings.current
@@ -57,6 +58,7 @@ fun NotificationListScreen(
 
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(Unit) { viewModel.openAnnouncement.collect { id -> onOpenAnnouncement(id) } }
+    LaunchedEffect(Unit) { viewModel.openServeOpportunity.collect { id -> onOpenServeOpportunity(id) } }
 
     // Infinite scroll: request the next page when the last item becomes visible.
     val shouldLoadMore by remember {

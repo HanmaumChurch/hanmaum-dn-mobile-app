@@ -47,6 +47,7 @@ fun NotificationRow(
     when (notification.type) {
         NotificationType.ANNOUNCEMENT -> { icon = DnIcons.News; ink = c.blue; container = c.blueDim }
         NotificationType.EVENT_REMINDER -> { icon = DnIcons.Calendar; ink = c.amber; container = c.amberDim }
+        NotificationType.SERVE_OPPORTUNITY,
         NotificationType.UNKNOWN -> { icon = DnIcons.Bell; ink = c.textSecondary; container = c.surface2 }
     }
 

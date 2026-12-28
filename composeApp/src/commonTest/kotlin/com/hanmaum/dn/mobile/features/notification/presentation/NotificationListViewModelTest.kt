@@ -122,6 +122,24 @@ class NotificationListViewModelTest {
     }
 
     @Test
+    fun `serve item click marks read and opens the opportunity`() = runTest(dispatcher) {
+        val item = sample("n1").copy(
+            type = NotificationType.SERVE_OPPORTUNITY,
+            reference = NotificationReference(NotificationType.SERVE_OPPORTUNITY, "s-1"),
+        )
+        val repo = FakeNotificationRepository().apply { pages[0] = NotificationPage(listOf(item), hasNext = false) }
+        val vm = NotificationListViewModel(repo, push)
+        vm.load(); advanceUntilIdle()
+        var opened: String? = null
+        val job = launch { opened = vm.openServeOpportunity.first() }
+        advanceUntilIdle()
+        vm.onItemClick(item); advanceUntilIdle()
+        assertEquals("s-1", opened)
+        assertEquals(listOf("n1"), repo.markReadIds)
+        job.cancel()
+    }
+
+    @Test
     fun `read all flips every item`() = runTest(dispatcher) {
         val repo = FakeNotificationRepository()
         val vm = NotificationListViewModel(repo, push)

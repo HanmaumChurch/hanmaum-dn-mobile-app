@@ -17,8 +17,10 @@ fun handlePushTap(data: Map<Any?, *>) {
     val stringData = buildMap {
         data.forEach { (k, v) -> if (k is String && v is String) put(k, v) }
     }
-    if (KoinPlatform.getKoin().get<NotificationRouter>().onNotificationTapped(stringData["type"])) return
-    parsePushTap(stringData)?.let { PushEventBus.notificationTaps.tryEmit(it) }
+    val router = KoinPlatform.getKoin().get<NotificationRouter>()
+    if (router.onNotificationTapped(stringData["type"])) return
+    val payload = parsePushTap(stringData) ?: return
+    if (!router.onPushTapped(payload)) PushEventBus.notificationTaps.tryEmit(payload)
 }
 
 internal fun storedFcmToken(): String? = latestFcmToken
