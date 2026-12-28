@@ -27,4 +27,10 @@ class AppVersionTest {
         assertEquals("Version 1.2.3", EnStrings.appVersion("1.2.3"))
         assertEquals("버전 1.2.3", KoStrings.appVersion("1.2.3"))
     }
+
+    @Test
+    fun settingsVersionLineIsLocalised() {
+        assertEquals("Current version: v1.2.3", EnStrings.currentAppVersion("1.2.3"))
+        assertEquals("현재 버전: v1.2.3", KoStrings.currentAppVersion("1.2.3"))
+    }
 }

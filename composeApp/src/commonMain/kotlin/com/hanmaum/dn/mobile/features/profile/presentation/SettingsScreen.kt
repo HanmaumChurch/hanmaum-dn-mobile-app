@@ -42,11 +42,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.hanmaum.dn.mobile.core.domain.model.ThemeMode
 import com.hanmaum.dn.mobile.core.geofence.GeofencePermissionRequest
 import com.hanmaum.dn.mobile.core.i18n.AppLocale
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
+import com.hanmaum.dn.mobile.core.platform.rememberAppVersion
 import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnTintedButton
@@ -89,6 +91,7 @@ fun SettingsScreen(
 ) {
     val c = DnTheme.colors
     val strings = LocalStrings.current
+    val appVersion = rememberAppVersion()
 
     var showThemeSheet by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
@@ -169,6 +172,16 @@ fun SettingsScreen(
                     ConsentSettings(consentViewModel)
                     RowDivider()
                     DeleteAccountRow(deleteAccountViewModel::start)
+                }
+
+                appVersion?.let { version ->
+                    Text(
+                        text = strings.currentAppVersion(version),
+                        style = DnTheme.typography.caption,
+                        color = c.textSecondary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
 
                 Spacer(Modifier.height(pageBottomInset()))
