@@ -19,6 +19,7 @@ The Church processes personal information for the following purposes. The person
   1. Website membership registration and management: until withdrawal from the business/organisation website
     However, in the following cases, until the end of the relevant reason
       1) If an investigation or inquiry due to a violation of relevant laws is in progress, until the end of that investigation or inquiry
+  2. DN app account: until 30 days after the account is deleted (see Article 6 ④)
 
 ## Article 3 (Provision of personal information to third parties)
 
@@ -61,6 +62,10 @@ The Church processes the following items of personal information.
     The Church selects the personal information for which a reason for destruction has arisen and destroys it with the approval of the Church's Chief Privacy Officer.
   2. Destruction method
     Personal information recorded and stored in electronic files is destroyed using methods such as a low level format so that the records cannot be restored. Personal information recorded and stored on paper is destroyed by shredding or incineration.
+④ If you delete your account in the DN app or ask the Church to delete it, the following applies.
+  1. Use of the account ends immediately. At your request, the Church can restore the account within 30 days.
+  2. After 30 days, your sign-in, profile, photo and entry in the member list are permanently deleted. This happens automatically, without the approval procedure in ③ 1.
+  3. Attendance and visit records are kept for church statistics only in a form that does not identify you.
 
 ## Article 7 (Measures to ensure the security of personal information)
 
