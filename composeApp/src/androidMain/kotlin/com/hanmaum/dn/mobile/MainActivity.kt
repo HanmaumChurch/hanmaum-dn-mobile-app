@@ -43,7 +43,9 @@ class MainActivity : FragmentActivity() {
         val direct = listOf("type", "referenceType", "referencePublicId", "notificationPublicId")
             .mapNotNull { key -> extras.getString(key)?.let { key to it } }
             .toMap()
-        if (get<NotificationRouter>().onNotificationTapped(data["type"])) return
-        parsePushTap(data.ifEmpty { direct })?.let { PushEventBus.notificationTaps.tryEmit(it) }
+        val router = get<NotificationRouter>()
+        if (router.onNotificationTapped(data["type"])) return
+        val payload = parsePushTap(data.ifEmpty { direct }) ?: return
+        if (!router.onPushTapped(payload)) PushEventBus.notificationTaps.tryEmit(payload)
     }
 }

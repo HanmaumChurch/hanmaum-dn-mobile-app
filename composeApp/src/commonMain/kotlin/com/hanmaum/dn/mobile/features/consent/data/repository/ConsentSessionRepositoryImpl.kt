@@ -3,10 +3,12 @@ package com.hanmaum.dn.mobile.features.consent.data.repository
 import com.hanmaum.dn.mobile.core.domain.repository.AuthPreferences
 import com.hanmaum.dn.mobile.core.domain.repository.TokenStorage
 import com.hanmaum.dn.mobile.core.network.invalidateBearerCache
+import com.hanmaum.dn.mobile.core.notification.NotificationRouter
 import com.hanmaum.dn.mobile.core.push.PushManager
 import com.hanmaum.dn.mobile.core.security.BiometricVault
 import com.hanmaum.dn.mobile.core.security.currentSessionScope
 import com.hanmaum.dn.mobile.features.consent.domain.repository.ConsentSessionRepository
+import com.hanmaum.dn.mobile.features.notification.domain.NotificationReadReceipts
 import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
@@ -19,6 +21,8 @@ class ConsentSessionRepositoryImpl(
     private val push: PushManager,
     private val vault: BiometricVault,
     private val preferences: AuthPreferences,
+    private val notificationRouter: NotificationRouter,
+    private val readReceipts: NotificationReadReceipts,
 ) : ConsentSessionRepository {
     override fun scope(): String? = tokens.currentSessionScope()
 
@@ -34,6 +38,9 @@ class ConsentSessionRepositoryImpl(
             // Push cleanup is best-effort; local logout must still complete.
         } finally {
             tokens.clear()
+            // A tap not opened yet belongs to this session, not to whoever signs in next.
+            notificationRouter.consume()
+            readReceipts.clear()
             client.invalidateBearerCache()
             if (forgetBiometric) {
                 preferences.setBiometricEnabled(false)

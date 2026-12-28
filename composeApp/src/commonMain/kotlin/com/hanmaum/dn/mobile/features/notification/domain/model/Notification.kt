@@ -2,7 +2,7 @@ package com.hanmaum.dn.mobile.features.notification.domain.model
 
 import kotlinx.datetime.Instant
 
-enum class NotificationType { ANNOUNCEMENT, EVENT_REMINDER, UNKNOWN }
+enum class NotificationType { ANNOUNCEMENT, EVENT_REMINDER, SERVE_OPPORTUNITY, UNKNOWN }
 
 data class NotificationReference(
     val type: NotificationType,

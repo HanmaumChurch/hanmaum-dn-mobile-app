@@ -68,6 +68,7 @@ import com.hanmaum.dn.mobile.features.member.data.repository.LocalMemberDataImpl
 import com.hanmaum.dn.mobile.features.member.domain.repository.AccountRepository
 import com.hanmaum.dn.mobile.features.member.domain.repository.LocalMemberData
 import com.hanmaum.dn.mobile.features.member.domain.repository.MemberRepository
+import com.hanmaum.dn.mobile.features.notification.domain.NotificationReadReceipts
 import com.hanmaum.dn.mobile.features.notification.data.repository.NotificationRepositoryImpl
 import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
 import com.hanmaum.dn.mobile.features.notification.presentation.NotificationListViewModel
@@ -121,7 +122,7 @@ val appModule = module {
     }
     single { privacyPolicyLink(BuildKonfig.PRIVACY_POLICY_URL) }
     single<ConsentSessionRepository> {
-        ConsentSessionRepositoryImpl(get(), get(), get(), get(), get(), get())
+        ConsentSessionRepositoryImpl(get(), get(), get(), get(), get(), get(), get(), get())
     }
     viewModel { ConsentViewModel(get(), get(), get(), get<ConsentRequiredSignal>().events) }
     single<AuthRepository> { AuthRepositoryImpl(get()) }
@@ -161,7 +162,8 @@ val appModule = module {
     viewModel { (announcementId: String) ->
         AnnouncementDetailViewModel(
             announcementId = announcementId,
-            repository = get()
+            repository = get(),
+            readReceipts = get(),
         )
     }
 
@@ -199,7 +201,7 @@ val appModule = module {
     // 단기 사역 (#327)
     single<ServeRepository> { ServeRepositoryImpl(get()) }
     viewModel { ServeListViewModel(get(), get()) }
-    viewModel { (publicId: String) -> ServeDetailViewModel(publicId, get(), get()) }
+    viewModel { (publicId: String) -> ServeDetailViewModel(publicId, get(), get(), get()) }
 
     // Attendance
     single<AttendanceRepository> { AttendanceRepositoryImpl(get()) }
@@ -235,8 +237,10 @@ val appModule = module {
 
     // Notification
     single<NotificationRepository> { NotificationRepositoryImpl(get()) }
+    // One instance: a receipt left by one screen is delivered by the next one that gets through.
+    single { NotificationReadReceipts(get(), get()) }
     single<PushPreferences> { PushPreferencesImpl(Settings()) }
     single { NotificationPermissionPrompt(get()) }
-    viewModel { NotificationListViewModel(get(), get()) }
+    viewModel { NotificationListViewModel(get(), get(), get()) }
     viewModel { NotificationSettingsViewModel(get(), get(), get()) }
 }

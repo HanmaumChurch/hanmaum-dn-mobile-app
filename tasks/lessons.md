@@ -443,3 +443,7 @@ prüft auch den Zwischenstand.
 ### Asynchrone Sitzungswechsel an Anfrage und Speicherung absichern (#407)
 - **Mistake**: Der Refresh-Handler prüfte die Sitzung erst beim Refresh, nicht an der ursprünglichen Anfrage; Vergleich, Dekodierung und zwei Schreibzugriffe waren getrennt. Ein spätes 401 der alten Sitzung refreshte mit dem Token der neuen Anmeldung, ein Logout zwischen Lesen und Schreiben ließ sich überschreiben.
 - **Rule**: Bei jeder asynchronen Antwort, die Sitzungszustand schreibt, beide Stellen schützen: die Sitzung der Originalanfrage (aus ihrem gesendeten Header) und das Speichern der Antwort. Antwort zuerst dekodieren, dann Token-Paar per Compare-and-Swap unter demselben Lock wie Login und Logout ersetzen. Regressionstest mit Sitzungswechsel mitten im Aufruf; Pfade mit Geräte-Token nie loggen.
+
+### Optimistische Meldungen an den Server brauchen einen Nachholweg (HDT-86)
+- **Mistake**: Ein offline geöffneter Push blieb auf dem Server ungelesen: Der Tipp war verbraucht, das fehlgeschlagene Ergebnis von `markRead` wurde ignoriert, und „erneut versuchen“ lud nur den Inhalt.
+- **Rule**: Wer ein Ergebnis bewusst nicht anzeigt, merkt sich trotzdem den Fehlschlag und holt ihn nach, sobald der Server wieder antwortet; nur für dasselbe Mitglied, mit Test für Logout vor dem Retry. Navigationslogik gehört nicht direkt in `App.kt`, sondern in eine testbare Funktion (`NotificationTapEffectTest`).

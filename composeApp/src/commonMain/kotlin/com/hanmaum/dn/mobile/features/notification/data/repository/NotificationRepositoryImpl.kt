@@ -15,6 +15,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 
@@ -38,7 +39,13 @@ class NotificationRepositoryImpl(
 
     override suspend fun markAllSeen(): Result<Unit> = simplePost("me/notifications/mark-seen")
 
-    override suspend fun markRead(publicId: String): Result<Unit> = simplePost("me/notifications/$publicId/read")
+    override suspend fun markRead(publicId: String): Result<Unit> = runCatching {
+        val response = client.post("me/notifications/$publicId/read")
+        // 404: the entry was deleted meanwhile, so there is nothing left to mark.
+        check(response.status.isSuccess() || response.status == HttpStatusCode.NotFound) {
+            "mark read failed (${response.status})"
+        }
+    }
 
     override suspend fun markAllRead(): Result<Unit> = simplePost("me/notifications/read-all")
 

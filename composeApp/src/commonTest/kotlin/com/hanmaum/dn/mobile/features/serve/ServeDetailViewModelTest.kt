@@ -1,6 +1,9 @@
 package com.hanmaum.dn.mobile.features.serve
 
 import com.hanmaum.dn.mobile.core.domain.model.MemberStatus
+import com.hanmaum.dn.mobile.features.notification.FakeReadInbox
+import com.hanmaum.dn.mobile.features.notification.SessionTokens
+import com.hanmaum.dn.mobile.features.notification.domain.NotificationReadReceipts
 import com.hanmaum.dn.mobile.features.serve.FakeServeRepository.Companion.detail
 import com.hanmaum.dn.mobile.features.serve.domain.model.RegisterResult
 import com.hanmaum.dn.mobile.features.serve.domain.model.ServeResult
@@ -30,6 +33,9 @@ class ServeDetailViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private lateinit var repo: FakeServeRepository
     private lateinit var members: FakeMembers
+    private val tokens = SessionTokens().apply { signIn("member") }
+    private val inbox = FakeReadInbox()
+    private val receipts = NotificationReadReceipts(inbox, tokens)
 
     @BeforeTest
     fun setUp() {
@@ -42,7 +48,7 @@ class ServeDetailViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.opened(): ServeDetailViewModel =
-        ServeDetailViewModel("o1", repo, members).also { advanceUntilIdle() }
+        ServeDetailViewModel("o1", repo, members, receipts).also { advanceUntilIdle() }
 
     // ─── Priority: registered → started → full → open ────────────────────────
 
@@ -230,6 +236,44 @@ class ServeDetailViewModelTest {
 
         assertNull(vm.uiState.value.problem)
         assertEquals(ServeAction.OPEN, vm.uiState.value.action)
+    }
+
+    // ─── The notification that led here ──────────────────────────────────────
+
+    @Test
+    fun aRetryAfterAnOutageAlsoDeliversTheReadReceipt() = runTest {
+        inbox.offline = true
+        receipts.markRead("n1")
+        repo.answerDetail(ServeResult.Failed)
+        val vm = opened()
+        assertEquals(listOf("n1"), inbox.attempts, "a failed load means there is still no connection")
+
+        inbox.offline = false
+        repo.answerDetail(ServeResult.Success(detail()))
+        vm.load()
+        advanceUntilIdle()
+
+        assertEquals(setOf("n1"), inbox.read)
+        assertFalse(receipts.isOpen("n1"))
+    }
+
+    @Test
+    fun aLogoutBeforeTheRetryDeliversNothing() = runTest {
+        inbox.offline = true
+        receipts.markRead("n1")
+        repo.answerDetail(ServeResult.Failed)
+        val vm = opened()
+
+        inbox.offline = false
+        tokens.clear()
+        receipts.clear()
+        tokens.signIn("someone else")
+        repo.answerDetail(ServeResult.Success(detail()))
+        vm.load()
+        advanceUntilIdle()
+
+        assertEquals(emptySet(), inbox.read)
+        assertEquals(listOf("n1"), inbox.attempts)
     }
 
     // ─── 403, like the check-in ──────────────────────────────────────────────

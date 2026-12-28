@@ -1,6 +1,8 @@
 package com.hanmaum.dn.mobile.features.notification.presentation
 
 import com.hanmaum.dn.mobile.core.push.PushManager
+import com.hanmaum.dn.mobile.features.notification.SessionTokens
+import com.hanmaum.dn.mobile.features.notification.domain.NotificationReadReceipts
 import com.hanmaum.dn.mobile.features.notification.domain.model.Notification
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationPage
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationReference
@@ -43,6 +45,7 @@ private class FakeNotificationRepository : NotificationRepository {
     var failList = false
     var failDelete = false
     var failMarkAllSeen = false
+    var failMarkRead = false
 
     override suspend fun getNotifications(page: Int) =
         if (failList) Result.failure(RuntimeException("boom")) else Result.success(pages.getValue(page))
@@ -51,7 +54,11 @@ private class FakeNotificationRepository : NotificationRepository {
         markAllSeenCalls++
         return if (failMarkAllSeen) Result.failure(RuntimeException("boom")) else Result.success(Unit)
     }
-    override suspend fun markRead(publicId: String): Result<Unit> { markReadIds += publicId; return Result.success(Unit) }
+    override suspend fun markRead(publicId: String): Result<Unit> {
+        if (failMarkRead) return Result.failure(RuntimeException("offline"))
+        markReadIds += publicId
+        return Result.success(Unit)
+    }
     override suspend fun markAllRead(): Result<Unit> { markAllReadCalls++; return Result.success(Unit) }
     override suspend fun delete(publicId: String): Result<Unit> =
         if (failDelete) Result.failure(RuntimeException("boom")) else { deletedIds += publicId; Result.success(Unit) }
@@ -74,6 +81,7 @@ private class BadgeRecordingPushManager : PushManager {
 class NotificationListViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val push = BadgeRecordingPushManager()
+    private val tokens = SessionTokens().apply { signIn("member") }
 
     @BeforeTest fun setUp() { Dispatchers.setMain(dispatcher) }
     @AfterTest fun tearDown() { Dispatchers.resetMain() }
@@ -81,7 +89,7 @@ class NotificationListViewModelTest {
     @Test
     fun `load populates items and marks all seen`() = runTest(dispatcher) {
         val repo = FakeNotificationRepository()
-        val vm = NotificationListViewModel(repo, push)
+        val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))
         vm.load(); advanceUntilIdle()
         assertEquals(2, vm.uiState.value.items.size)
         assertTrue(vm.uiState.value.hasNext)
@@ -92,7 +100,7 @@ class NotificationListViewModelTest {
     @Test
     fun `a failed mark-seen leaves the app icon alone`() = runTest(dispatcher) {
         val repo = FakeNotificationRepository().apply { failMarkAllSeen = true }
-        val vm = NotificationListViewModel(repo, push)
+        val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))
         vm.load(); advanceUntilIdle()
         assertEquals(1, repo.markAllSeenCalls)
         assertEquals(emptyList(), push.badges)
@@ -101,7 +109,7 @@ class NotificationListViewModelTest {
     @Test
     fun `a failed load leaves the app icon alone`() = runTest(dispatcher) {
         val repo = FakeNotificationRepository().apply { failList = true }
-        val vm = NotificationListViewModel(repo, push)
+        val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))
         vm.load(); advanceUntilIdle()
         assertEquals(emptyList(), push.badges)
     }
@@ -109,7 +117,7 @@ class NotificationListViewModelTest {
     @Test
     fun `item click marks read optimistically and emits navigation`() = runTest(dispatcher) {
         val repo = FakeNotificationRepository()
-        val vm = NotificationListViewModel(repo, push)
+        val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))
         vm.load(); advanceUntilIdle()
         var navigated: String? = null
         val job = launch { navigated = vm.openAnnouncement.first() }
@@ -122,9 +130,58 @@ class NotificationListViewModelTest {
     }
 
     @Test
+    fun `serve item click marks read and opens the opportunity`() = runTest(dispatcher) {
+        val item = sample("n1").copy(
+            type = NotificationType.SERVE_OPPORTUNITY,
+            reference = NotificationReference(NotificationType.SERVE_OPPORTUNITY, "s-1"),
+        )
+        val repo = FakeNotificationRepository().apply { pages[0] = NotificationPage(listOf(item), hasNext = false) }
+        val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))
+        vm.load(); advanceUntilIdle()
+        var opened: String? = null
+        val job = launch { opened = vm.openServeOpportunity.first() }
+        advanceUntilIdle()
+        vm.onItemClick(item); advanceUntilIdle()
+        assertEquals("s-1", opened)
+        assertEquals(listOf("n1"), repo.markReadIds)
+        job.cancel()
+    }
+
+    @Test
+    fun `an item opened offline stays read and is delivered with the next load`() = runTest(dispatcher) {
+        val repo = FakeNotificationRepository().apply { failMarkRead = true }
+        val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))
+        vm.load(); advanceUntilIdle()
+        vm.onItemClick(vm.uiState.value.items[0]); advanceUntilIdle()
+        assertEquals(emptyList(), repo.markReadIds)
+
+        repo.failMarkRead = false
+        vm.load(); advanceUntilIdle()
+
+        // The server's page still says unread at this point.
+        assertTrue(vm.uiState.value.items[0].isRead)
+        assertEquals(listOf("n1"), repo.markReadIds)
+    }
+
+    @Test
+    fun `an item opened offline is not delivered for the next member`() = runTest(dispatcher) {
+        val repo = FakeNotificationRepository().apply { failMarkRead = true }
+        val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))
+        vm.load(); advanceUntilIdle()
+        vm.onItemClick(vm.uiState.value.items[0]); advanceUntilIdle()
+
+        repo.failMarkRead = false
+        tokens.signIn("someone else")
+        vm.load(); advanceUntilIdle()
+
+        assertEquals(false, vm.uiState.value.items[0].isRead)
+        assertEquals(emptyList(), repo.markReadIds)
+    }
+
+    @Test
     fun `read all flips every item`() = runTest(dispatcher) {
         val repo = FakeNotificationRepository()
-        val vm = NotificationListViewModel(repo, push)
+        val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))
         vm.load(); advanceUntilIdle()
         vm.onReadAll(); advanceUntilIdle()
         assertTrue(vm.uiState.value.allRead)
@@ -133,7 +190,8 @@ class NotificationListViewModelTest {
 
     @Test
     fun `load more appends next page`() = runTest(dispatcher) {
-        val vm = NotificationListViewModel(FakeNotificationRepository(), push)
+        val repo = FakeNotificationRepository()
+        val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))
         vm.load(); advanceUntilIdle()
         vm.loadMore(); advanceUntilIdle()
         assertEquals(3, vm.uiState.value.items.size)
@@ -143,7 +201,7 @@ class NotificationListViewModelTest {
     @Test
     fun `load failure surfaces error`() = runTest(dispatcher) {
         val repo = FakeNotificationRepository().apply { failList = true }
-        val vm = NotificationListViewModel(repo, push)
+        val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))
         vm.load(); advanceUntilIdle()
         assertTrue(vm.uiState.value.error != null)
     }
@@ -151,7 +209,7 @@ class NotificationListViewModelTest {
     @Test
     fun `delete removes the item and calls repository`() = runTest(dispatcher) {
         val repo = FakeNotificationRepository()
-        val vm = NotificationListViewModel(repo, push)
+        val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))
         vm.load(); advanceUntilIdle()
         vm.delete(vm.uiState.value.items[0]); advanceUntilIdle()
         assertEquals(1, vm.uiState.value.items.size)
@@ -161,7 +219,7 @@ class NotificationListViewModelTest {
     @Test
     fun `delete all empties the list and calls repository`() = runTest(dispatcher) {
         val repo = FakeNotificationRepository()
-        val vm = NotificationListViewModel(repo, push)
+        val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))
         vm.load(); advanceUntilIdle()
         vm.deleteAll(); advanceUntilIdle()
         assertTrue(vm.uiState.value.items.isEmpty())
@@ -171,7 +229,7 @@ class NotificationListViewModelTest {
     @Test
     fun `delete failure resyncs from the server`() = runTest(dispatcher) {
         val repo = FakeNotificationRepository().apply { failDelete = true }
-        val vm = NotificationListViewModel(repo, push)
+        val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))
         vm.load(); advanceUntilIdle()
         vm.delete(vm.uiState.value.items[0]); advanceUntilIdle()
         // Optimistic removal is rolled back by a reload after the failed delete.

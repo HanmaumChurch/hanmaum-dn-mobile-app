@@ -76,6 +76,21 @@ class NotificationRepositoryImplTest {
     }
 
     @Test
+    fun `serve opportunity keeps its reference`() = runTest {
+        val json = """
+            {"success":true,"message":null,"data":{"items":[
+              {"publicId":"n1","type":"SERVE_OPPORTUNITY","title":"t","body":"b",
+               "referenceType":"SERVE_OPPORTUNITY","referencePublicId":"s1",
+               "createdAt":"2026-07-15T10:00:00Z","seenAt":null,"readAt":null}
+            ],"page":0,"hasNext":false}}
+        """.trimIndent()
+        val item = NotificationRepositoryImpl(mockClient(json)).getNotifications(0).getOrThrow().items.single()
+        assertEquals(NotificationType.SERVE_OPPORTUNITY, item.type)
+        assertEquals(NotificationType.SERVE_OPPORTUNITY, item.reference?.type)
+        assertEquals("s1", item.reference?.publicId)
+    }
+
+    @Test
     fun `unseen count parses`() = runTest {
         val repo = NotificationRepositoryImpl(mockClient("""{"success":true,"message":null,"data":{"count":3}}"""))
         assertEquals(3, repo.getUnseenCount().getOrThrow())
@@ -118,6 +133,16 @@ class NotificationRepositoryImplTest {
         repo.markRead("n1").getOrThrow()
         assertEquals("POST", method)
         assertEquals("/me/notifications/n1/read", path)
+    }
+
+    @Test
+    fun `marking a deleted notification read is done but a server error is not`() = runTest {
+        fun answering(status: HttpStatusCode) = NotificationRepositoryImpl(
+            HttpClient(MockEngine { respond("", status) }),
+        )
+
+        assertTrue(answering(HttpStatusCode.NotFound).markRead("n1").isSuccess)
+        assertTrue(answering(HttpStatusCode.ServiceUnavailable).markRead("n1").isFailure)
     }
 
     @Test
