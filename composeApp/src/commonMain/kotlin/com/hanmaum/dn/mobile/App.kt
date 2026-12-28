@@ -27,6 +27,8 @@ import com.hanmaum.dn.mobile.core.domain.model.ThemeMode
 import com.hanmaum.dn.mobile.core.domain.repository.ThemeRepository
 import com.hanmaum.dn.mobile.core.domain.repository.AuthPreferences
 import com.hanmaum.dn.mobile.core.domain.repository.LocationPreferences
+import com.hanmaum.dn.mobile.features.profile.presentation.DeleteAccountStep
+import com.hanmaum.dn.mobile.features.profile.presentation.DeleteAccountViewModel
 import com.hanmaum.dn.mobile.features.profile.presentation.SettingsScreen
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -114,11 +116,25 @@ internal fun App(useAndroidMotion: Boolean = false) {
             }
             val consentViewModel = koinViewModel<ConsentViewModel>()
             val consentState by consentViewModel.uiState.collectAsState()
+            // Held here because deleting the account outlives the settings screen it starts on.
+            val deleteAccountViewModel = koinViewModel<DeleteAccountViewModel>()
+            val deleteAccountState by deleteAccountViewModel.uiState.collectAsState()
             val navController = rememberNavController()
             val onConsentSignedOut: () -> Unit = {
-                navController.navigate(LoginRoute()) {
+                // The consent gate may notice the missing session before the deletion has
+                // finished signing out; whoever comes first shows the same notice.
+                val notice = LoginRoute.NOTICE_ACCOUNT_DELETED
+                    .takeIf { deleteAccountViewModel.uiState.value.isAccountGone }
+                navController.navigate(LoginRoute(notice)) {
                     popUpTo(0) { inclusive = true }
                     launchSingleTop = true
+                }
+            }
+            LaunchedEffect(deleteAccountState.step) {
+                if (deleteAccountState.step == DeleteAccountStep.DELETED &&
+                    navController.currentDestination?.hasRoute(LoginRoute::class) != true
+                ) {
+                    onConsentSignedOut()
                 }
             }
             val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -132,6 +148,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
                         it.hasRoute(RejectedRoute::class)
                 } == true
                 if (signedOutScreen) consentViewModel.reset()
+                if (currentDestination?.hasRoute(LoginRoute::class) == false) deleteAccountViewModel.onLoginLeft()
             }
 
             // The geofence follows the consent state; no screen starts or stops it on its own.
@@ -329,6 +346,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
                         SettingsScreen(
                             onBack = { navController.popBackStack() },
                             consentViewModel = consentViewModel,
+                            deleteAccountViewModel = deleteAccountViewModel,
                             currentTheme = themeMode,
                             onThemeChange = { mode ->
                                 themeRepo.setThemeMode(mode)

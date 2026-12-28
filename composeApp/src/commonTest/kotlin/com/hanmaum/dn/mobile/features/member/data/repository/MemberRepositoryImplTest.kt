@@ -1,5 +1,7 @@
 package com.hanmaum.dn.mobile.features.member.data.repository
 
+import com.hanmaum.dn.mobile.features.member.domain.repository.AccountDeletionException
+import com.hanmaum.dn.mobile.features.member.domain.repository.AccountDeletionFailure
 import com.hanmaum.dn.mobile.features.profile.domain.CropSquare
 import com.hanmaum.dn.mobile.core.domain.model.ApiResponse
 import com.hanmaum.dn.mobile.core.domain.model.MemberStatus
@@ -457,5 +459,40 @@ class MemberRepositoryImplTest {
         )
         val error = MemberRepositoryImpl(client).deleteProfileImage().exceptionOrNull()
         assertEquals(ProfileImageFailure.STORAGE_UNAVAILABLE, assertIs<ProfileImageException>(error).failure)
+    }
+
+    private suspend fun deletionFailure(status: HttpStatusCode, body: String = "") =
+        MemberRepositoryImpl(statusClient(status, body)).deleteMyAccount().exceptionOrNull()
+            ?.let { assertIs<AccountDeletionException>(it).failure }
+
+    @Test
+    fun deleteMyAccount_deletesTheOwnAccount() = runTest {
+        var request = ""
+        val client = statusClient(HttpStatusCode.NoContent, "") { request = "${it.method.value} ${it.url.encodedPath}" }
+        assertTrue(MemberRepositoryImpl(client).deleteMyAccount().isSuccess)
+        assertEquals("DELETE /members/me", request)
+    }
+
+    @Test
+    fun deleteMyAccount_treatsAnAlreadyDeletedMemberAsDone() = runTest {
+        assertEquals(null, deletionFailure(HttpStatusCode.NotFound, """{"status":404,"code":"MEMBER_PROFILE_NOT_FOUND"}"""))
+        assertEquals(AccountDeletionFailure.REFUSED, deletionFailure(HttpStatusCode.NotFound, "<html>"))
+    }
+
+    @Test
+    fun deleteMyAccount_onlyCallsItRefusedWhenTheServerSaysSo() = runTest {
+        assertEquals(
+            AccountDeletionFailure.REFUSED,
+            deletionFailure(HttpStatusCode.ServiceUnavailable, """{"status":503,"code":"LOGIN_SERVICE_UNAVAILABLE"}"""),
+        )
+        assertEquals(AccountDeletionFailure.REFUSED, deletionFailure(HttpStatusCode.Forbidden))
+        assertEquals(AccountDeletionFailure.UNCONFIRMED, deletionFailure(HttpStatusCode.GatewayTimeout, "<html>"))
+    }
+
+    @Test
+    fun deleteMyAccount_isUnconfirmedWithoutAnAnswer() = runTest {
+        val error = MemberRepositoryImpl(HttpClient(MockEngine { throw IOException("offline") })).deleteMyAccount()
+            .exceptionOrNull()
+        assertEquals(AccountDeletionFailure.UNCONFIRMED, assertIs<AccountDeletionException>(error).failure)
     }
 }
