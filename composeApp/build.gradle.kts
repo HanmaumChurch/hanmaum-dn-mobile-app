@@ -192,6 +192,10 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.multiplatform.settings.test)
         }
+        iosTest.dependencies {
+            // Runs navigation for real; on Android this would need Robolectric.
+            implementation(libs.ui.test)
+        }
     }
 }
 

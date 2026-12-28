@@ -37,11 +37,6 @@ import com.hanmaum.dn.mobile.core.security.BiometricVault
 import com.hanmaum.dn.mobile.core.i18n.appStringsFor
 import com.hanmaum.dn.mobile.core.i18n.ProvideAppLanguage
 import com.hanmaum.dn.mobile.core.navigation.*
-import com.hanmaum.dn.mobile.core.notification.NotificationDestination
-import com.hanmaum.dn.mobile.core.notification.NotificationRouter
-import com.hanmaum.dn.mobile.core.notification.PendingTapAction
-import com.hanmaum.dn.mobile.core.notification.pendingTapAction
-import com.hanmaum.dn.mobile.core.notification.waitsForLogin
 import com.hanmaum.dn.mobile.core.push.StartupNotificationPermission
 import com.hanmaum.dn.mobile.core.presentation.components.BottomNavBar
 import com.hanmaum.dn.mobile.features.events.presentation.EventRsvpHost
@@ -50,7 +45,6 @@ import com.hanmaum.dn.mobile.core.navigation.RejectedRoute
 import com.hanmaum.dn.mobile.features.events.presentation.RsvpScreen
 import com.hanmaum.dn.mobile.core.navigation.RsvpRoute
 import com.hanmaum.dn.mobile.core.presentation.theme.AppTheme
-import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
 import com.hanmaum.dn.mobile.features.notification.presentation.NotificationErrorState
 import com.hanmaum.dn.mobile.features.notification.presentation.NotificationError
 import com.hanmaum.dn.mobile.features.notification.presentation.NotificationListScreen
@@ -158,55 +152,22 @@ internal fun App(useAndroidMotion: Boolean = false) {
             val locationAllowed by consentViewModel.locationAllowed.collectAsState()
             // While a session is still being checked nothing is decided yet: stopping here would
             // cancel the reminders of a member who opens the app at church.
-            val isStarting = currentDestination == null || currentDestination.hasRoute(SplashRoute::class)
-            val isMemberArea = !isStarting && !currentDestination.hasRoute(LoginRoute::class) &&
-                !currentDestination.hasRoute(RejectedRoute::class) && !currentDestination.hasRoute(PendingRoute::class)
+            val isStarting = currentDestination.isStarting
+            val isMemberArea = currentDestination.isMemberArea
             val locationUndecided = isStarting || (isMemberArea && consentState.phase == ConsentPhase.LOADING)
             LaunchedEffect(locationAllowed, locationUndecided) {
                 if (locationAllowed) geofence.initialize() else if (!locationUndecided) geofence.stop()
             }
 
             val currentTab = TopLevelDestination.of(currentDestination)
-            val dockAllowed = consentState.phase == ConsentPhase.READY && consentViewModel.hasCurrentSession()
-
-            // A notification tap has to be handled here rather than inside a
-            // screen: it arrives whatever the member was last looking at, and a
-            // collector inside HomeScreen only runs while Home is composed.
-            val notificationRouter = koinInject<NotificationRouter>()
-            val pendingTap by notificationRouter.pending.collectAsState()
             val isSessionReady = consentState.phase == ConsentPhase.READY && consentViewModel.hasCurrentSession()
-            val isLogin = currentDestination?.hasRoute(LoginRoute::class) == true
-            val notificationRepository = koinInject<NotificationRepository>()
-            // Not the effect's own scope: consuming the tap restarts the effect.
-            val tapScope = rememberCoroutineScope()
-            LaunchedEffect(pendingTap, isStarting, isMemberArea, isSessionReady, isLogin) {
-                val destination = pendingTap ?: return@LaunchedEffect
-                when (pendingTapAction(isStarting, isMemberArea, isSessionReady, isLogin, destination.waitsForLogin)) {
-                    PendingTapAction.Wait -> Unit
-                    PendingTapAction.Drop -> notificationRouter.consume()
-                    PendingTapAction.Open -> {
-                        notificationRouter.consume()
-                        when (destination) {
-                            NotificationDestination.Attendance ->
-                                navController.navigate(AttendanceRoute) { launchSingleTop = true }
-                            NotificationDestination.Rsvp ->
-                                navController.navigate(RsvpRoute) { launchSingleTop = true }
-                            is NotificationDestination.ServeOpportunity -> {
-                                destination.notificationPublicId?.let { id ->
-                                    tapScope.launch { notificationRepository.markRead(id) }
-                                }
-                                val onServeDetail = navController.currentDestination
-                                    ?.hasRoute(ServeDetailRoute::class) == true
-                                navController.navigate(ServeDetailRoute(destination.publicId)) {
-                                    // Replaced, not launchSingleTop: that would keep the open
-                                    // detail's ViewModel and with it the other opportunity.
-                                    if (onServeDetail) popUpTo<ServeDetailRoute> { inclusive = true }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+
+            NotificationTapEffect(
+                navController = navController,
+                isSessionReady = isSessionReady,
+                router = koinInject(),
+                readReceipts = koinInject(),
+            )
 
             // The dock floats over the content instead of taking a strip at the
             // bottom, so screens scroll underneath it and fade out through the
@@ -499,18 +460,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
                         ServeDetailScreen(
                             publicId = route.publicId,
                             onBackClick = { navController.popBackStack() },
-                            onShowList = {
-                                // Opened from a notification, the list is not behind this screen.
-                                val fromList = navController.previousBackStackEntry
-                                    ?.destination?.hasRoute(ServeListRoute::class) == true
-                                if (fromList) {
-                                    navController.popBackStack()
-                                } else {
-                                    navController.navigate(ServeListRoute) {
-                                        popUpTo<ServeDetailRoute> { inclusive = true }
-                                    }
-                                }
-                            },
+                            onShowList = { navController.showServeListFromDetail() },
                             onNavigateToPending = {
                                 navController.navigate(PendingRoute) {
                                     popUpTo(0) { inclusive = true }
@@ -603,7 +553,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
                 }
 
                 // Stays composed on subpages so it can fade both ways, never across sign-out.
-                if (dockAllowed) {
+                if (isSessionReady) {
                     BottomNavBar(
                         currentTab = currentTab,
                         onDestinationSelected = { dest ->

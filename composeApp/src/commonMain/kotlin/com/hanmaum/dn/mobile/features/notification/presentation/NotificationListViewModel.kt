@@ -3,6 +3,7 @@ package com.hanmaum.dn.mobile.features.notification.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hanmaum.dn.mobile.core.push.PushManager
+import com.hanmaum.dn.mobile.features.notification.domain.NotificationReadReceipts
 import com.hanmaum.dn.mobile.features.notification.domain.model.Notification
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationType
 import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
@@ -26,6 +27,7 @@ data class NotificationListUiState(
 class NotificationListViewModel(
     private val repository: NotificationRepository,
     private val pushManager: PushManager,
+    private val readReceipts: NotificationReadReceipts,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(NotificationListUiState())
     val uiState = _uiState.asStateFlow()
@@ -44,7 +46,8 @@ class NotificationListViewModel(
             repository.getNotifications(page = 0)
                 .onSuccess { result ->
                     page = 0
-                    _uiState.update { it.copy(isLoading = false, items = result.items, hasNext = result.hasNext) }
+                    _uiState.update { it.copy(isLoading = false, items = result.items.withOpenReceipts(), hasNext = result.hasNext) }
+                    launch { readReceipts.retryOpen() }
                     // Opening the screen means everything is now "seen" (badge -> 0).
                     repository.markAllSeen().onSuccess { pushManager.syncAppIconBadge(0) }
                 }
@@ -54,6 +57,10 @@ class NotificationListViewModel(
         }
     }
 
+    /** What was opened offline stays read here although the server does not know yet. */
+    private fun List<Notification>.withOpenReceipts() =
+        map { if (readReceipts.isOpen(it.publicId)) it.copy(isRead = true) else it }
+
     fun loadMore() {
         val state = _uiState.value
         if (!state.hasNext || state.isLoadingMore) return
@@ -62,7 +69,7 @@ class NotificationListViewModel(
             repository.getNotifications(page = page + 1)
                 .onSuccess { result ->
                     page += 1
-                    _uiState.update { it.copy(isLoadingMore = false, items = it.items + result.items, hasNext = result.hasNext) }
+                    _uiState.update { it.copy(isLoadingMore = false, items = it.items + result.items.withOpenReceipts(), hasNext = result.hasNext) }
                 }
                 .onFailure { _uiState.update { it.copy(isLoadingMore = false) } }
         }
@@ -72,7 +79,7 @@ class NotificationListViewModel(
         _uiState.update { state ->
             state.copy(items = state.items.map { if (it.publicId == notification.publicId) it.copy(isRead = true) else it })
         }
-        viewModelScope.launch { repository.markRead(notification.publicId) }
+        viewModelScope.launch { readReceipts.markRead(notification.publicId) }
         val ref = notification.reference ?: return
         when (ref.type) {
             NotificationType.ANNOUNCEMENT -> _openAnnouncement.tryEmit(ref.publicId)

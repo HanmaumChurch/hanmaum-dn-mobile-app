@@ -3,6 +3,7 @@ package com.hanmaum.dn.mobile.features.serve.presentation.detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hanmaum.dn.mobile.features.member.domain.repository.MemberRepository
+import com.hanmaum.dn.mobile.features.notification.domain.NotificationReadReceipts
 import com.hanmaum.dn.mobile.features.serve.domain.model.RegisterResult
 import com.hanmaum.dn.mobile.features.serve.domain.model.ServeOpportunityDetail
 import com.hanmaum.dn.mobile.features.serve.domain.model.ServeResult
@@ -65,6 +66,7 @@ class ServeDetailViewModel(
     private val publicId: String,
     private val repository: ServeRepository,
     private val memberRepository: MemberRepository,
+    private val readReceipts: NotificationReadReceipts,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ServeDetailUiState())
@@ -132,6 +134,8 @@ class ServeDetailViewModel(
         val request = ++generation
         viewModelScope.launch {
             val result = repository.getOpportunity(publicId)
+            // The server answers again: deliver what was opened offline, usually this page's own tap.
+            if (result != ServeResult.Failed) launch { readReceipts.retryOpen() }
             if (request != generation) return@launch
             when (result) {
                 // Fresh server data: the normal priority applies again.

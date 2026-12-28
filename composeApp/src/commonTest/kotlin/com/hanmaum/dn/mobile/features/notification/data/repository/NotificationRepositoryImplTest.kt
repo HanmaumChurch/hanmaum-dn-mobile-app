@@ -136,6 +136,16 @@ class NotificationRepositoryImplTest {
     }
 
     @Test
+    fun `marking a deleted notification read is done but a server error is not`() = runTest {
+        fun answering(status: HttpStatusCode) = NotificationRepositoryImpl(
+            HttpClient(MockEngine { respond("", status) }),
+        )
+
+        assertTrue(answering(HttpStatusCode.NotFound).markRead("n1").isSuccess)
+        assertTrue(answering(HttpStatusCode.ServiceUnavailable).markRead("n1").isFailure)
+    }
+
+    @Test
     fun `delete sends DELETE to the notification path`() = runTest {
         var path = ""
         var method = ""

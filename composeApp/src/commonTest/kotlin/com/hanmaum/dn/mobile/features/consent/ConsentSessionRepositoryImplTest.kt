@@ -7,6 +7,9 @@ import com.hanmaum.dn.mobile.core.notification.NotificationRouter
 import com.hanmaum.dn.mobile.core.push.PushManager
 import com.hanmaum.dn.mobile.core.security.FakeBiometricVault
 import com.hanmaum.dn.mobile.features.consent.data.repository.ConsentSessionRepositoryImpl
+import com.hanmaum.dn.mobile.features.notification.FakeReadInbox
+import com.hanmaum.dn.mobile.features.notification.SessionTokens
+import com.hanmaum.dn.mobile.features.notification.domain.NotificationReadReceipts
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationPage
 import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
 import com.russhwolf.settings.MapSettings
@@ -60,12 +63,15 @@ class ConsentSessionRepositoryImplTest {
     private val vault = FakeBiometricVault()
     private val preferences = AuthPreferencesImpl(MapSettings())
     private val router = NotificationRouter()
+    private val inbox = FakeReadInbox()
+    private val session = SessionTokens().apply { signIn("member") }
+    private val receipts = NotificationReadReceipts(inbox, session)
 
     private fun repository(
         notifications: FakeNotificationRepository = FakeNotificationRepository(),
         push: FakePushManager = FakePushManager(),
     ) = ConsentSessionRepositoryImpl(
-        tokens, HttpClient(MockEngine { respondOk() }), notifications, push, vault, preferences, router,
+        tokens, HttpClient(MockEngine { respondOk() }), notifications, push, vault, preferences, router, receipts,
     )
 
     @Test
@@ -91,6 +97,16 @@ class ConsentSessionRepositoryImplTest {
         router.onNotificationTapped(NotificationDestination.ServeOpportunity("s1"))
         repository().logout()
         assertNull(router.pending.value)
+    }
+
+    @Test
+    fun `logout drops read receipts that were not delivered`() = runTest {
+        inbox.offline = true
+        receipts.markRead("n1")
+
+        repository().logout()
+
+        assertEquals(false, receipts.isOpen("n1"))
     }
 
     @Test
