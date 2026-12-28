@@ -16,6 +16,16 @@ remain integration/release prerequisites. Issue #290 remains open for those
 items and the separate COURSE_APPLICATION contract.
 Branch: `feature/privacy-consent-290`, based on `origin/main` at `718ea7b`.
 
+Infrastructure update, 2026-12-28 (supersedes the hosting details below):
+
+- Production API and database, the shared Keycloak login and the privacy page run
+  on Microsoft Azure in Sweden. Read from the Azure resource configuration.
+- The ST API and database run at IONOS. The IP registry entry names Spain; the
+  location has not been confirmed in the IONOS account.
+- Profile pictures of both environments are in Hetzner object storage in
+  Nuremberg, Germany.
+- Not checked: backup locations and the mail provider used by Keycloak.
+
 Infrastructure clarification, 2026-10-24:
 
 - User confirmed ST hosting at Hetzner in Germany, with ST database and Keycloak
