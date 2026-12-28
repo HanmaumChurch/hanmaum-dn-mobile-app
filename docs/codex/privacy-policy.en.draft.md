@@ -92,7 +92,7 @@ The Church takes the following measures to ensure the security of personal infor
     Position: Senior Pastor
     Contact: +49 (0) 69 3399 9677
   * Privacy department
-    Person in charge: Pastor Jae-Hee Kim (김재희)
+    Person in charge: Pastor Chung-Man Lee (이충만)
     Contact: +49 (0) 69 3399 9677
     ※ This number connects to the church office.
 ② Data subjects may direct all enquiries, complaints and requests for remedies relating to the protection of personal information that arise while using the Church's services (or activities) to the Chief Privacy Officer and the privacy department. The Church will answer and handle the data subject's enquiries without delay.
@@ -101,7 +101,7 @@ The Church takes the following measures to ensure the security of personal infor
 
 Data subjects may submit a request to access personal information under Article 35 of the Personal Information Protection Act to the department below. The Church will endeavour to process such requests promptly.
   * Department receiving and processing access requests
-    Person in charge: Pastor Jae-Hee Kim (김재희)
+    Person in charge: Pastor Chung-Man Lee (이충만)
     Contact: +49 (0) 69 3399 9677
 
 ## Article 11 (Remedies for infringement of rights)

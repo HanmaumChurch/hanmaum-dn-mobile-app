@@ -20,8 +20,8 @@ Infrastructure update, 2026-12-28 (supersedes the hosting details below):
 
 - Production API and database, the shared Keycloak login and the privacy page run
   on Microsoft Azure in Sweden. Read from the Azure resource configuration.
-- The ST API and database run at IONOS. The IP registry entry names Spain; the
-  location has not been confirmed in the IONOS account.
+- The ST API and database run at IONOS. Jin confirmed the location
+  in Spain on 2026-12-28.
 - Profile pictures of both environments are in Hetzner object storage in
   Nuremberg, Germany.
 - Not checked: backup locations and the mail provider used by Keycloak.
