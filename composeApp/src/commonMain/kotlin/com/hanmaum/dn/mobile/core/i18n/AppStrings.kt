@@ -713,6 +713,7 @@ interface AppStrings {
     val serveRegisteredBadge: String
     val serveFull: String
     val serveStarted: String
+    val serveCancelled: String
     val serveRegisterFailed: String
     val serveRefreshFailed: String
     val serveNotFound: String
@@ -1332,6 +1333,7 @@ object EnStrings : AppStrings {
     override val serveRegisteredBadge = "Signed up"
     override val serveFull = "Full"
     override val serveStarted = "Already started"
+    override val serveCancelled = "Cancelled"
     override val serveRegisterFailed = "We couldn't sign you up. Please check your connection."
     override val serveRefreshFailed = "Couldn't load the latest information."
     override val serveNotFound = "Not found"
@@ -1944,6 +1946,7 @@ object KoStrings : AppStrings {
     override val serveRegisteredBadge = "신청 완료"
     override val serveFull = "마감"
     override val serveStarted = "이미 시작되었어요"
+    override val serveCancelled = "취소됨"
     override val serveRegisterFailed = "신청하지 못했어요. 연결을 확인해 주세요."
     override val serveRefreshFailed = "최신 정보를 불러오지 못했어요."
     override val serveNotFound = "찾을 수 없어요"

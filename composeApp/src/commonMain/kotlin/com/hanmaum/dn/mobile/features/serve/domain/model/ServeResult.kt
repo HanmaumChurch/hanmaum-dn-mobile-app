@@ -16,7 +16,7 @@ sealed interface ServeResult<out T> {
 
 /**
  * Typed outcome of signing up (PUT …/registration). The code decides, never the bare 409:
- * it means full or already started.
+ * it means full, already started or cancelled.
  */
 sealed interface RegisterResult {
     /** Signed up, or already signed up on a retry or from another device. */
@@ -27,6 +27,9 @@ sealed interface RegisterResult {
 
     /** 409 SERVE_OPPORTUNITY_STARTED: the start passed by the server's clock. */
     data object Started : RegisterResult
+
+    /** 409 SERVE_OPPORTUNITY_CANCELLED: called off, possibly while the page was open. */
+    data object Cancelled : RegisterResult
 
     /** 404 SERVE_OPPORTUNITY_NOT_FOUND. */
     data object NotFound : RegisterResult

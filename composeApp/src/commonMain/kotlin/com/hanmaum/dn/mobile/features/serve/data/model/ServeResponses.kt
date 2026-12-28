@@ -36,4 +36,5 @@ data class ServeOpportunityDetailResponse(
     val qualificationText: String? = null,
     val description: String? = null,
     val hasStarted: Boolean,
+    val cancelled: Boolean = false,
 )

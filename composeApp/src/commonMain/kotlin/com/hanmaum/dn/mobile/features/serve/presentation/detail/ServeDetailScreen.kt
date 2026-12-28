@@ -198,7 +198,7 @@ private fun DetailContent(
 }
 
 /**
- * The sign-up in the priority of [ServeDetailUiState.action]: registered → started → full → open.
+ * The sign-up in the priority of [ServeDetailUiState.action]: cancelled → registered → started → full → open.
  * Every state lives in the button itself; a failed sign-up adds one red box above it. A failed
  * reload is [RefreshFailedBanner]'s job, so the confirmed state stays on the button.
  */
@@ -215,6 +215,18 @@ private fun SignUpArea(
         if (state.registerFailed && !state.refreshFailed) ErrorBox(strings.serveRegisterFailed)
 
         when {
+            state.action == ServeAction.CANCELLED -> DnTintedButton(
+                label = strings.serveCancelled,
+                onClick = {},
+                modifier = cta,
+                tint = c.red,
+                container = c.redDim,
+                icon = DnIcons.AlertTriangle,
+                enabled = false,
+                showBorder = false,
+                iconSize = 18.dp,
+            )
+
             state.action == ServeAction.REGISTERED -> DnTintedButton(
                 label = strings.serveRegistered,
                 onClick = {},

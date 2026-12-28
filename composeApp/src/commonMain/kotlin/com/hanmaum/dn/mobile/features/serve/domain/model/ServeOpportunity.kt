@@ -39,6 +39,8 @@ data class ServeOpportunityDetail(
     val qualificationText: String?,
     val description: String?,
     val hasStarted: Boolean,
+    /** Called off for good by the church; everything else stays readable. */
+    val cancelled: Boolean = false,
 ) {
     val isFull: Boolean get() = registrationCount >= capacity
 }

@@ -62,6 +62,7 @@ class ServeRepositoryImpl(
             else -> when (response.problemCode()) {
                 CODE_FULL -> RegisterResult.Full
                 CODE_STARTED -> RegisterResult.Started
+                CODE_CANCELLED -> RegisterResult.Cancelled
                 CODE_NOT_FOUND -> RegisterResult.NotFound
                 else -> RegisterResult.Failed
             }
@@ -133,6 +134,7 @@ class ServeRepositoryImpl(
         qualificationText = qualificationText?.takeIf { it.isNotBlank() },
         description = description?.takeIf { it.isNotBlank() },
         hasStarted = hasStarted,
+        cancelled = cancelled,
     )
 
     private fun category(wire: String): ServeCategory =
@@ -150,6 +152,7 @@ class ServeRepositoryImpl(
         const val CODE_NOT_FOUND = "SERVE_OPPORTUNITY_NOT_FOUND"
         const val CODE_FULL = "SERVE_OPPORTUNITY_FULL"
         const val CODE_STARTED = "SERVE_OPPORTUNITY_STARTED"
+        const val CODE_CANCELLED = "SERVE_OPPORTUNITY_CANCELLED"
 
         val problemJson = Json { ignoreUnknownKeys = true }
     }

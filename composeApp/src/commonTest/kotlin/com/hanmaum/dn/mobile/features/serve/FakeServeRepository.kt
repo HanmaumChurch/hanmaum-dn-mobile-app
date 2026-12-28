@@ -65,6 +65,7 @@ class FakeServeRepository : ServeRepository {
             capacity: Int = 12,
             registered: Boolean = false,
             hasStarted: Boolean = false,
+            cancelled: Boolean = false,
         ) = ServeOpportunityDetail(
             publicId = "o1",
             title = "주차 안내",
@@ -79,6 +80,7 @@ class FakeServeRepository : ServeRepository {
             qualificationText = null,
             description = null,
             hasStarted = hasStarted,
+            cancelled = cancelled,
         )
     }
 }
