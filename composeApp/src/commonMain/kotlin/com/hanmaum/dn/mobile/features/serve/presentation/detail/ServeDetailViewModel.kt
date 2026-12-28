@@ -19,10 +19,10 @@ import kotlinx.coroutines.launch
 enum class ServeDetailProblem { NOT_FOUND, FORBIDDEN, FAILED }
 
 /** A refusal the server confirmed on sign-up, shown before the reload brings the new detail. */
-enum class ServeRefusal { FULL, STARTED }
+enum class ServeRefusal { FULL, STARTED, CANCELLED }
 
 /** What the sign-up area shows, in this priority. */
-enum class ServeAction { REGISTERED, STARTED, FULL, OPEN }
+enum class ServeAction { CANCELLED, REGISTERED, STARTED, FULL, OPEN }
 
 data class ServeDetailUiState(
     val isLoading: Boolean = true,
@@ -37,14 +37,15 @@ data class ServeDetailUiState(
     val navigateToPending: Boolean = false,
 ) {
     /**
-     * Registered → started → full → open. The member's own sign-up wins over everything, so it
-     * stays visible after the start and on a full opportunity. Only the server decides
-     * "started"; the device clock never does.
+     * Cancelled → registered → started → full → open. A cancellation wins over everything: nobody
+     * should come in vain. The member's own sign-up is next, so it stays visible after the start
+     * and on a full opportunity. Only the server decides "started"; the device clock never does.
      */
     val action: ServeAction?
         get() {
             val d = detail ?: return null
             return when {
+                d.cancelled || refusal == ServeRefusal.CANCELLED -> ServeAction.CANCELLED
                 d.registered -> ServeAction.REGISTERED
                 d.hasStarted || refusal == ServeRefusal.STARTED -> ServeAction.STARTED
                 d.isFull || refusal == ServeRefusal.FULL -> ServeAction.FULL
@@ -102,6 +103,7 @@ class ServeDetailViewModel(
                 }
                 RegisterResult.Full -> refused(ServeRefusal.FULL)
                 RegisterResult.Started -> refused(ServeRefusal.STARTED)
+                RegisterResult.Cancelled -> refused(ServeRefusal.CANCELLED)
                 RegisterResult.NotFound ->
                     _uiState.update { it.copy(isRegistering = false, problem = ServeDetailProblem.NOT_FOUND) }
                 RegisterResult.Forbidden -> {

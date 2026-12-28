@@ -208,6 +208,23 @@ class ServeRepositoryImplTest {
     }
 
     @Test
+    fun aCancelledOpportunityRefusesBySignUpCode() = runTest {
+        val client = mockClient(problem(409, "SERVE_OPPORTUNITY_CANCELLED"), HttpStatusCode.Conflict, PROBLEM_JSON)
+
+        assertEquals(RegisterResult.Cancelled, ServeRepositoryImpl(client).register("o1"))
+    }
+
+    @Test
+    fun theDetailReadsTheCancellationAndTreatsAMissingFieldAsNotCancelled() = runTest {
+        val cancelledJson = detailJson.replace("\"hasStarted\":false", "\"hasStarted\":false,\"cancelled\":true")
+        val cancelled = ServeRepositoryImpl(mockClient(cancelledJson)).getOpportunity("o1")
+        val older = ServeRepositoryImpl(mockClient(detailJson)).getOpportunity("o1")
+
+        assertTrue(assertIs<ServeResult.Success<ServeOpportunityDetail>>(cancelled).data.cancelled)
+        assertFalse(assertIs<ServeResult.Success<ServeOpportunityDetail>>(older).data.cancelled)
+    }
+
+    @Test
     fun signingUpForAMissingOpportunityIsNotFound() = runTest {
         val client = mockClient(problem(404, "SERVE_OPPORTUNITY_NOT_FOUND"), HttpStatusCode.NotFound, PROBLEM_JSON)
 

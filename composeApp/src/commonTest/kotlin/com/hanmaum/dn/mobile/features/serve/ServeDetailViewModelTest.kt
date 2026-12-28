@@ -50,7 +50,7 @@ class ServeDetailViewModelTest {
     private fun TestScope.opened(): ServeDetailViewModel =
         ServeDetailViewModel("o1", repo, members, receipts).also { advanceUntilIdle() }
 
-    // ─── Priority: registered → started → full → open ────────────────────────
+    // ─── Priority: cancelled → registered → started → full → open ────────────────────────
 
     @Test
     fun aFreeSpotOffersTheSignUp() = runTest {
@@ -87,6 +87,61 @@ class ServeDetailViewModelTest {
 
         assertEquals(ServeAction.FULL, state.action)
         assertFalse(state.canRegister)
+    }
+
+    @Test
+    fun cancelledWinsOverEverything() = runTest {
+        repo.answerDetail(
+            ServeResult.Success(detail(count = 12, capacity = 12, registered = true, hasStarted = true, cancelled = true)),
+        )
+
+        val state = opened().uiState.value
+
+        assertEquals(ServeAction.CANCELLED, state.action)
+        assertFalse(state.canRegister)
+    }
+
+    @Test
+    fun aCancelledOpportunityWithFreeSpotsOffersNoSignUp() = runTest {
+        repo.answerDetail(ServeResult.Success(detail(count = 1, capacity = 12, cancelled = true)))
+        val vm = opened()
+
+        vm.register()
+        advanceUntilIdle()
+
+        assertEquals(ServeAction.CANCELLED, vm.uiState.value.action)
+        assertEquals(0, repo.registerCalls)
+    }
+
+    @Test
+    fun aCancellationWhileThePageIsOpenShowsCancelledAndNoError() = runTest {
+        repo.answerDetail(ServeResult.Success(detail()))
+        repo.answerRegister(RegisterResult.Cancelled)
+        repo.answerDetail(ServeResult.Success(detail(cancelled = true)))
+        val vm = opened()
+
+        vm.register()
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(ServeAction.CANCELLED, state.action)
+        assertFalse(state.registerFailed)
+        assertNull(state.problem)
+        assertEquals(2, repo.detailCalls)
+    }
+
+    @Test
+    fun aCancellationStaysWhenTheReloadFails() = runTest {
+        repo.answerDetail(ServeResult.Success(detail()))
+        repo.answerRegister(RegisterResult.Cancelled)
+        repo.answerDetail(ServeResult.Failed)
+        val vm = opened()
+
+        vm.register()
+        advanceUntilIdle()
+
+        assertEquals(ServeAction.CANCELLED, vm.uiState.value.action)
+        assertTrue(vm.uiState.value.refreshFailed)
     }
 
     // ─── Signing up ──────────────────────────────────────────────────────────
