@@ -24,11 +24,13 @@ The Church processes personal information for the following purposes. The person
 ## Article 3 (Provision of personal information to third parties)
 
 ① To the extent necessary to achieve the purposes in Article 1, the Church provides personal information to, or entrusts its processing to, the following recipients.
-  1. Hosting, database and login (Keycloak): Hetzner (Germany) – operation of the service and storage of data
-  2. Push notifications: Google (Firebase Cloud Messaging) and, on iOS, Apple – delivery of app notifications
-  3. Calendar: Google Calendar – display of church events
-  4. Photos and albums: pCloud – provision of albums and images
-  5. Course applications: application.hanmaum.de – processing of applications for church courses
+  1. Hosting, database and login (Keycloak): Microsoft Azure (Sweden) – operation of the service and storage of data
+  2. Hosting and database of the test environment: IONOS (Spain) – operation of the app's test version and storage of its data
+  3. Storage of profile pictures: Hetzner (Germany) – storage of profile picture files
+  4. Push notifications: Google (Firebase Cloud Messaging) and, on iOS, Apple – delivery of app notifications
+  5. Calendar: Google Calendar – display of church events
+  6. Photos and albums: pCloud – provision of albums and images
+  7. Course applications: application.hanmaum.de – processing of applications for church courses
 ② Within the Church, pastors, administrators, ministry team leaders and newcomer leaders access personal information only to the extent necessary for their respective tasks.
 ③ Some recipients (Google, Apple) may process personal information outside the European Economic Area (EEA), in particular in the United States. In that case, personal information is protected on the basis of the European Commission's adequacy decision (EU-U.S. Data Privacy Framework) or the EU Standard Contractual Clauses.
 ④ Except in the cases above and where disclosure is required by law, the Church does not provide personal information to third parties and does not sell it or use it for advertising.
@@ -121,7 +123,7 @@ Data subjects may contact the following institutions for remedies and advice reg
 
 ## Article 12 (Changes to the privacy policy)
 
-This privacy policy applies from 1 May 2020.
+This privacy policy applies from 28 December 2026.
 
 ## Article 13 (Information under the EU General Data Protection Regulation (GDPR))
 
