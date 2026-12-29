@@ -91,6 +91,21 @@ class NotificationRepositoryImplTest {
     }
 
     @Test
+    fun `an RSVP keeps its reference`() = runTest {
+        val json = """
+            {"success":true,"message":null,"data":{"items":[
+              {"publicId":"n1","type":"EVENT","title":"t","body":"b",
+               "referenceType":"EVENT","referencePublicId":"e1",
+               "createdAt":"2026-07-15T10:00:00Z","seenAt":null,"readAt":null}
+            ],"page":0,"hasNext":false}}
+        """.trimIndent()
+        val item = NotificationRepositoryImpl(mockClient(json)).getNotifications(0).getOrThrow().items.single()
+        assertEquals(NotificationType.EVENT, item.type)
+        assertEquals(NotificationType.EVENT, item.reference?.type)
+        assertEquals("e1", item.reference?.publicId)
+    }
+
+    @Test
     fun `unseen count parses`() = runTest {
         val repo = NotificationRepositoryImpl(mockClient("""{"success":true,"message":null,"data":{"count":3}}"""))
         assertEquals(3, repo.getUnseenCount().getOrThrow())

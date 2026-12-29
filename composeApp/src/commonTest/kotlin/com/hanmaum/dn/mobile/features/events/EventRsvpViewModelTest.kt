@@ -4,6 +4,9 @@ import com.hanmaum.dn.mobile.features.events.domain.model.EventRsvp
 import com.hanmaum.dn.mobile.features.events.domain.model.RespondResult
 import com.hanmaum.dn.mobile.features.events.domain.model.RsvpStatus
 import com.hanmaum.dn.mobile.features.events.presentation.EventRsvpViewModel
+import com.hanmaum.dn.mobile.features.notification.FakeReadInbox
+import com.hanmaum.dn.mobile.features.notification.SessionTokens
+import com.hanmaum.dn.mobile.features.notification.domain.NotificationReadReceipts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -50,7 +53,10 @@ class EventRsvpViewModelTest {
         myStatus = status,
     )
 
-    private fun vm() = EventRsvpViewModel(repo, prefs)
+    private val inbox = FakeReadInbox()
+    private val receipts = NotificationReadReceipts(inbox, SessionTokens().apply { signIn("member") })
+
+    private fun vm() = EventRsvpViewModel(repo, prefs, receipts)
 
     @Test
     fun pendingHoldsUnansweredAndMaybeSortedByDeadline() = runTest(dispatcher) {
@@ -168,6 +174,66 @@ class EventRsvpViewModelTest {
         assertFalse(vm.uiState.value.visible)
         assertEquals(emptyList(), vm.uiState.value.pending)
         assertEquals(emptyList(), vm.uiState.value.answered)
+    }
+
+    @Test
+    fun anRsvpIsClosedOnlyOnceTheServerNoLongerListsIt() = runTest(dispatcher) {
+        repo.activeResult = Result.success(listOf(event("open")))
+        val vm = vm()
+        assertFalse(vm.uiState.value.isClosed("expired"), "nothing is known before the first load")
+
+        vm.refresh(); advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.isClosed("expired"))
+        assertFalse(vm.uiState.value.isClosed("open"))
+    }
+
+    @Test
+    fun aFailedLoadDoesNotCallAnRsvpClosed() = runTest(dispatcher) {
+        repo.activeResult = Result.failure(RuntimeException("network down"))
+        val vm = vm()
+        vm.refresh(); advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.isClosed("a"))
+    }
+
+    @Test
+    fun theSheetDoesNotAskAgainForAnAnswerGivenOnTheRsvpScreen() = runTest(dispatcher) {
+        repo.activeResult = Result.success(listOf(event("a")))
+        val home = vm()
+        home.refresh(); advanceUntilIdle()
+        assertTrue(home.uiState.value.visible)
+        val screen = vm()
+        screen.refresh(); advanceUntilIdle()
+        screen.respond("a", RsvpStatus.GOING); advanceUntilIdle()
+
+        // Back on Home, before the server has answered.
+        home.refresh()
+
+        assertFalse(home.uiState.value.visible)
+    }
+
+    @Test
+    fun anOpenSheetStaysWhileTheListReloads() = runTest(dispatcher) {
+        repo.activeResult = Result.success(listOf(event("a")))
+        val vm = vm()
+        vm.refresh(); advanceUntilIdle()
+
+        vm.refresh()
+
+        assertTrue(vm.uiState.value.visible)
+    }
+
+    @Test
+    fun aNotificationOpenedOfflineIsMarkedReadWithTheNextLoad() = runTest(dispatcher) {
+        inbox.offline = true
+        receipts.markRead("n1")
+        inbox.offline = false
+
+        repo.activeResult = Result.success(listOf(event("a")))
+        vm().refresh(); advanceUntilIdle()
+
+        assertEquals(setOf("n1"), inbox.read)
     }
 
     @Test

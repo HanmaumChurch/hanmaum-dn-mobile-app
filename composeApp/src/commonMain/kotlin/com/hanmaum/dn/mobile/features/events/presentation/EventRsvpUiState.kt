@@ -22,6 +22,17 @@ data class EventRsvpUiState(
     val answered: List<EventRsvp>
         get() = events.filterNot { it.isPending }.sortedBy { it.windowEnd }
 
+    /** The one event the sheet asks about: the soonest without any answer. */
+    val sheetEvent: EventRsvp?
+        get() = pending.firstOrNull { it.myStatus == null }
+
+    /**
+     * True once a successful load does not list [publicId]: its response window is over or not
+     * open yet, or the event was withdrawn. The server lists open RSVPs only and gives no reason.
+     */
+    fun isClosed(publicId: String): Boolean =
+        !isLoading && error == null && events.none { it.publicId == publicId }
+
     val pendingCount: Int get() = pending.size
     val goingCount: Int get() = events.count { it.myStatus == RsvpStatus.GOING }
     val notGoingCount: Int get() = events.count { it.myStatus == RsvpStatus.NOT_GOING }

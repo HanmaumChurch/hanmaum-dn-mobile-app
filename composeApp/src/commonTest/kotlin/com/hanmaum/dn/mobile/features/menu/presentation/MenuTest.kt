@@ -36,7 +36,7 @@ class MenuTest {
     fun faithLifeStartsTheLastRow() {
         val row = menuGroups(KoStrings).last().items.chunked(4).last()
         assertEquals(listOf("믿음 생활", "신청 확인"), row.take(2).map { it.label })
-        assertEquals(listOf(FaithLifeRoute, MyApplicationsRoute, RsvpRoute, SettingsRoute), row.map { it.route })
+        assertEquals(listOf(FaithLifeRoute, MyApplicationsRoute, RsvpRoute(), SettingsRoute), row.map { it.route })
     }
 
     @Test
@@ -64,7 +64,7 @@ class MenuTest {
                 groups[1].items.map { it.route })
             assertEquals(listOf(NurtureListRoute,
                 FloorPlanRoute, NotificationsRoute, ProfileRoute,
-                FaithLifeRoute, MyApplicationsRoute, RsvpRoute, SettingsRoute), groups[2].items.map { it.route })
+                FaithLifeRoute, MyApplicationsRoute, RsvpRoute(), SettingsRoute), groups[2].items.map { it.route })
         }
     }
 }

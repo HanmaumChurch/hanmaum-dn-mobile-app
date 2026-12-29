@@ -139,13 +139,50 @@ class NotificationTapEffectTest {
     }
 
     @Test
-    fun `reminders open their screen once`() = test(HomeRoute) {
+    fun `a check in reminder opens attendance once`() = test(HomeRoute) {
         go { isSessionReady = true }
         go { router.onNotificationTapped(NotificationDestination.Attendance) }
         go { router.onNotificationTapped(NotificationDestination.Attendance) }
-        go { router.onNotificationTapped(NotificationDestination.Rsvp) }
 
-        assertStack("Home", "Attendance", "Rsvp")
+        assertStack("Home", "Attendance")
+    }
+
+    @Test
+    fun `a cold start tap on an RSVP opens it after the consent and marks it read`() = test(SplashRoute) {
+        tapRsvp(FIRST)
+        go { nav.navigate(HomeRoute) { popUpTo<SplashRoute> { inclusive = true } } }
+        assertStack("Home")
+
+        go { isSessionReady = true }
+
+        assertStack("Home", "Rsvp $FIRST")
+        assertEquals(setOf(NOTIFICATION), inbox.read)
+        go { nav.popBackStack() }
+        assertStack("Home")
+    }
+
+    @Test
+    fun `an RSVP tap while signed out opens after login`() = test(LoginRoute()) {
+        tapRsvp(FIRST)
+        assertStack("Login")
+
+        go { nav.navigate(HomeRoute) { popUpTo<LoginRoute> { inclusive = true } } }
+        go { isSessionReady = true }
+
+        assertStack("Home", "Rsvp $FIRST")
+    }
+
+    @Test
+    fun `an RSVP tap replaces the open list so it loads again`() = test(HomeRoute) {
+        go { isSessionReady = true }
+        go { nav.navigate(RsvpRoute()) }
+        tapRsvp(FIRST)
+        val before = nav.currentBackStackEntry?.id
+        tapRsvp(FIRST)
+        assertNotEquals(before, nav.currentBackStackEntry?.id, "a kept entry would show the old list")
+        tapRsvp(SECOND)
+
+        assertStack("Home", "Rsvp $SECOND")
     }
 
     private fun test(start: Any, body: suspend ComposeUiTest.() -> Unit) = runComposeUiTest {
@@ -183,6 +220,10 @@ class NotificationTapEffectTest {
         router.onPushTapped(PushTapPayload("SERVE_OPPORTUNITY", "SERVE_OPPORTUNITY", opportunity, NOTIFICATION))
     }
 
+    private fun ComposeUiTest.tapRsvp(event: String) = go {
+        router.onPushTapped(PushTapPayload("EVENT", "EVENT", event, NOTIFICATION))
+    }
+
     /** Screens from the bottom up; a detail is named by its opportunity. */
     private fun assertStack(vararg expected: String) {
         val stack = nav.currentBackStack.value.mapNotNull { entry ->
@@ -194,7 +235,7 @@ class NotificationTapEffectTest {
                 destination.hasRoute(PendingRoute::class) -> "Pending"
                 destination.hasRoute(HomeRoute::class) -> "Home"
                 destination.hasRoute(AttendanceRoute::class) -> "Attendance"
-                destination.hasRoute(RsvpRoute::class) -> "Rsvp"
+                destination.hasRoute(RsvpRoute::class) -> "Rsvp ${entry.toRoute<RsvpRoute>().publicId}"
                 destination.hasRoute(ServeListRoute::class) -> "ServeList"
                 else -> null // the graph itself
             }

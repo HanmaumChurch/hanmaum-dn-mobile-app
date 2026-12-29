@@ -95,6 +95,8 @@ interface AppStrings {
     val rsvpReminderWeek: String
     val rsvpEmpty: String
     val rsvpEmptyBody: String
+    val rsvpClosedTitle: String
+    val rsvpClosedBody: String
     val profileEdit: String
     val profileEditSubtitle: String
     val profileFaithSubtitle: String
@@ -822,6 +824,8 @@ object EnStrings : AppStrings {
     override val rsvpReminderWeek = "Another reminder one week before the deadline"
     override val rsvpEmpty = "No upcoming events"
     override val rsvpEmptyBody = "Events that need your response will appear here"
+    override val rsvpClosedTitle = "You can't respond to this event right now"
+    override val rsvpClosedBody = "The response window is not open, or the event was withdrawn."
     override val profileEdit = "Edit profile"
     override val profileEditSubtitle = "Change photo and personal details"
     override val profileFaithSubtitle = "Attendance · Quiet time · Memorization"
@@ -1438,6 +1442,8 @@ object KoStrings : AppStrings {
     override val rsvpReminderWeek = "마감 1주 전 다시 알림"
     override val rsvpEmpty = "예정된 행사가 없습니다"
     override val rsvpEmptyBody = "참석 확인이 필요한 행사가 생기면 여기에 표시됩니다"
+    override val rsvpClosedTitle = "지금은 응답할 수 없는 행사입니다"
+    override val rsvpClosedBody = "응답 기간이 아니거나 취소된 행사입니다"
     override val profileEdit = "프로필 수정"
     override val profileEditSubtitle = "프로필 사진과 개인 정보 변경"
     override val profileFaithSubtitle = "예배 출석 · 묵상 · 말씀 암송"

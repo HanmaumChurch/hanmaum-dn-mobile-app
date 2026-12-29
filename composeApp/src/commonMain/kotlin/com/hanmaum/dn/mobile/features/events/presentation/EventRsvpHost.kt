@@ -33,7 +33,7 @@ fun EventRsvpHost(viewModel: EventRsvpViewModel = koinViewModel()) {
     // The soonest unanswered event, and only that one. Stacking every open
     // invitation into one sheet turns a question into a wall; the rest wait on
     // the RSVP screen, which is exactly what "나중에" leads to.
-    val next = state.pending.firstOrNull { it.myStatus == null }
+    val next = state.sheetEvent
     if (state.visible && next != null) {
         EventRsvpSheet(
             event = next,

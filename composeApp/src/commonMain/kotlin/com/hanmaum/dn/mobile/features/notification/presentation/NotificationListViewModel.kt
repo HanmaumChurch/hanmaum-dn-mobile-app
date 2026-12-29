@@ -38,6 +38,9 @@ class NotificationListViewModel(
     private val _openServeOpportunity = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val openServeOpportunity = _openServeOpportunity.asSharedFlow()
 
+    private val _openRsvp = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val openRsvp = _openRsvp.asSharedFlow()
+
     private var page = 0
 
     fun load() {
@@ -84,7 +87,8 @@ class NotificationListViewModel(
         when (ref.type) {
             NotificationType.ANNOUNCEMENT -> _openAnnouncement.tryEmit(ref.publicId)
             NotificationType.SERVE_OPPORTUNITY -> _openServeOpportunity.tryEmit(ref.publicId)
-            NotificationType.EVENT_REMINDER, NotificationType.UNKNOWN -> Unit
+            NotificationType.EVENT -> _openRsvp.tryEmit(ref.publicId)
+            NotificationType.UNKNOWN -> Unit
         }
     }
 

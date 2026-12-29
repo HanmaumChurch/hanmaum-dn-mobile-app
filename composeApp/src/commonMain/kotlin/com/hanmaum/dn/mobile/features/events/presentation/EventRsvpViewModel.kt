@@ -7,6 +7,7 @@ import com.hanmaum.dn.mobile.core.domain.repository.EventRsvpPreferences
 import com.hanmaum.dn.mobile.features.events.domain.model.RespondResult
 import com.hanmaum.dn.mobile.features.events.domain.model.RsvpStatus
 import com.hanmaum.dn.mobile.features.events.domain.repository.EventRsvpRepository
+import com.hanmaum.dn.mobile.features.notification.domain.NotificationReadReceipts
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +17,7 @@ import kotlinx.coroutines.launch
 class EventRsvpViewModel(
     private val repository: EventRsvpRepository,
     private val preferences: EventRsvpPreferences,
+    private val readReceipts: NotificationReadReceipts,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(EventRsvpUiState())
@@ -29,10 +31,20 @@ class EventRsvpViewModel(
      * nagging, and the server's reminder covers that case instead.
      */
     fun refresh() {
-        _uiState.update { it.copy(isLoading = true, error = null) }
+        _uiState.update { state ->
+            state.copy(
+                isLoading = true,
+                error = null,
+                // Answered on the RSVP screen meanwhile, which has its own ViewModel: the list
+                // here is outdated, so the sheet must not ask again until the new one is there.
+                visible = state.visible && state.sheetEvent?.let { !preferences.isHandled(it.publicId) } == true,
+            )
+        }
         viewModelScope.launch {
             repository.getActiveRsvps().fold(
                 onSuccess = { list ->
+                    // The server answers again: deliver what was opened offline.
+                    launch { readReceipts.retryOpen() }
                     val offerSheet = list.any {
                         it.myStatus == null && !preferences.isHandled(it.publicId)
                     }

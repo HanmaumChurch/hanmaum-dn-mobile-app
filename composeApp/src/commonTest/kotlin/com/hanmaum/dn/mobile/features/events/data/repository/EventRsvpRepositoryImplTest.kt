@@ -66,6 +66,14 @@ class EventRsvpRepositoryImplTest {
     }
 
     @Test
+    fun getActiveRsvps_500_isAFailureAndNotAnEmptyList() = runTest {
+        val body = """{"success":false,"message":"Internal error","data":null}"""
+        val result = EventRsvpRepositoryImpl(mockClient(body, HttpStatusCode.InternalServerError)).getActiveRsvps()
+
+        assertTrue(result.isFailure)
+    }
+
+    @Test
     fun checkIn_201_returnsSuccess() = runTest {
         val payload = testJson.encodeToString(
             ApiResponse(success = true, data = EventRsvpCheckInResponse("e1", "여름 수련회", "2026-07-12T10:23:41+09:00")),

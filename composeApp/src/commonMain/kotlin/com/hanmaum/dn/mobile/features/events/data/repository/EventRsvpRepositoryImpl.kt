@@ -19,6 +19,7 @@ import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import kotlin.time.Instant
 
 class EventRsvpRepositoryImpl(
@@ -27,6 +28,8 @@ class EventRsvpRepositoryImpl(
 
     override suspend fun getActiveRsvps(): Result<List<EventRsvp>> = runCatching {
         val response = client.get("events/rsvps/active")
+        // An error body has no data and would read as "nothing is open".
+        check(response.status.isSuccess()) { "RSVP load failed (${response.status})" }
         val body = response.body<ApiResponse<List<EventRsvpResponse>>>()
         body.data.orEmpty().mapNotNull { it.toDomainOrNull() }
     }

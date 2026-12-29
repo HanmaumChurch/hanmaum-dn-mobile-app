@@ -211,7 +211,7 @@ val appModule = module {
     // Event RSVP
     single<EventRsvpRepository> { EventRsvpRepositoryImpl(get()) }
     single<EventRsvpPreferences> { EventRsvpPreferencesImpl(Settings()) }
-    viewModel { EventRsvpViewModel(get(), get()) }
+    viewModel { EventRsvpViewModel(get(), get(), get()) }
 
     // Geofence
     single<ChurchLocationRepository> { ChurchLocationRepositoryImpl(get()) }

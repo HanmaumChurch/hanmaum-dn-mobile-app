@@ -148,6 +148,24 @@ class NotificationListViewModelTest {
     }
 
     @Test
+    fun `event item click marks read and opens the RSVP`() = runTest(dispatcher) {
+        val item = sample("n1").copy(
+            type = NotificationType.EVENT,
+            reference = NotificationReference(NotificationType.EVENT, "e-1"),
+        )
+        val repo = FakeNotificationRepository().apply { pages[0] = NotificationPage(listOf(item), hasNext = false) }
+        val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))
+        vm.load(); advanceUntilIdle()
+        var opened: String? = null
+        val job = launch { opened = vm.openRsvp.first() }
+        advanceUntilIdle()
+        vm.onItemClick(item); advanceUntilIdle()
+        assertEquals("e-1", opened)
+        assertEquals(listOf("n1"), repo.markReadIds)
+        job.cancel()
+    }
+
+    @Test
     fun `an item opened offline stays read and is delivered with the next load`() = runTest(dispatcher) {
         val repo = FakeNotificationRepository().apply { failMarkRead = true }
         val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))

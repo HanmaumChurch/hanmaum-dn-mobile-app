@@ -8,24 +8,38 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Where a tapped notification wants to take the user. */
 sealed interface NotificationDestination {
     data object Attendance : NotificationDestination
-    data object Rsvp : NotificationDestination
 
-    /** [notificationPublicId] is the inbox entry behind the push, so opening it can mark it read. */
+    /** Content of the server, named by a push. */
+    sealed interface Pushed : NotificationDestination {
+        val publicId: String
+
+        /** The inbox entry behind the push, so opening it can mark it read. */
+        val notificationPublicId: String?
+    }
+
+    data class Rsvp(
+        override val publicId: String,
+        override val notificationPublicId: String? = null,
+    ) : Pushed
+
     data class ServeOpportunity(
-        val publicId: String,
-        val notificationPublicId: String? = null,
-    ) : NotificationDestination
+        override val publicId: String,
+        override val notificationPublicId: String? = null,
+    ) : Pushed
 }
 
 /** A push names content of the server, so it outlives a login; a local reminder does not. */
 val NotificationDestination.waitsForLogin: Boolean
-    get() = this is NotificationDestination.ServeOpportunity
+    get() = this is NotificationDestination.Pushed
 
 /** The `type` the local check-in reminder carries, next to the types the server pushes. */
 const val CHECK_IN_REMINDER_TYPE = "CHECK_IN_REMINDER"
 
 /** The server's reference type for a 단기 사역 opportunity. */
 private const val SERVE_OPPORTUNITY_REFERENCE = "SERVE_OPPORTUNITY"
+
+/** The server's reference type for an RSVP: a new one, a reminder or a changed response window. */
+private const val EVENT_REFERENCE = "EVENT"
 
 // Tap data comes from outside the app and ends up in a request path.
 private val PUBLIC_ID = Regex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
@@ -65,14 +79,14 @@ class NotificationRouter {
 
     /** Takes a tap on a server push. Returns false when it names nothing this app can open directly. */
     fun onPushTapped(payload: PushTapPayload): Boolean {
-        if (payload.referenceType != SERVE_OPPORTUNITY_REFERENCE) return false
         val publicId = payload.referencePublicId?.takeIf(PUBLIC_ID::matches) ?: return false
-        onNotificationTapped(
-            NotificationDestination.ServeOpportunity(
-                publicId = publicId,
-                notificationPublicId = payload.notificationPublicId?.takeIf(PUBLIC_ID::matches),
-            ),
-        )
+        val notificationPublicId = payload.notificationPublicId?.takeIf(PUBLIC_ID::matches)
+        val destination = when (payload.referenceType) {
+            SERVE_OPPORTUNITY_REFERENCE -> NotificationDestination.ServeOpportunity(publicId, notificationPublicId)
+            EVENT_REFERENCE -> NotificationDestination.Rsvp(publicId, notificationPublicId)
+            else -> return false
+        }
+        onNotificationTapped(destination)
         return true
     }
 }

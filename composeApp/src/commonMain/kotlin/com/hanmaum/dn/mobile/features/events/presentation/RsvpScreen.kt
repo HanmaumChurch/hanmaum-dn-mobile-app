@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +26,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +41,7 @@ import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
 import com.hanmaum.dn.mobile.core.presentation.components.pageBottomInset
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
+import com.hanmaum.dn.mobile.core.presentation.theme.DnInnerShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTileShape
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
@@ -51,10 +56,14 @@ import org.koin.compose.viewmodel.koinViewModel
  *
  * This is where "나중에" leads. Answers stay changeable while the window is
  * open, so the screen never becomes a dead record of past taps.
+ *
+ * [highlightedId] is the event a notification led here for. It is scrolled to and outlined, or
+ * a notice says that it takes no answers.
  */
 @Composable
 fun RsvpScreen(
     onBackClick: () -> Unit,
+    highlightedId: String? = null,
     viewModel: EventRsvpViewModel = koinViewModel(),
 ) {
     val strings = LocalStrings.current
@@ -66,6 +75,20 @@ fun RsvpScreen(
     // this the state stays at its initial isLoading = true and the spinner
     // never stops.
     LaunchedEffect(Unit) { viewModel.refresh() }
+
+    val isHighlightClosed = highlightedId != null && state.isClosed(highlightedId)
+    val bringHighlight = remember { BringIntoViewRequester() }
+    val isHighlightListed = state.events.any { it.publicId == highlightedId }
+    // Once: answering moves the card to the other section, and the page should not jump after it.
+    LaunchedEffect(isHighlightListed) {
+        if (isHighlightListed) {
+            withFrameNanos {} // The card has no position before its first layout.
+            bringHighlight.bringIntoView()
+        }
+    }
+
+    fun cardModifier(event: EventRsvp) =
+        if (event.publicId == highlightedId) Modifier.bringIntoViewRequester(bringHighlight) else Modifier
 
     DnBackground(glows = DnGlows.action()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -80,7 +103,13 @@ fun RsvpScreen(
                 state.error != null && state.events.isEmpty() ->
                     DnErrorState(onRetry = viewModel::refresh)
 
-                state.events.isEmpty() -> EmptyRsvp()
+                state.events.isEmpty() -> Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+                    if (isHighlightClosed) {
+                        Spacer(Modifier.height(20.dp))
+                        ClosedNotice()
+                    }
+                    EmptyRsvp()
+                }
 
                 else -> Column(
                     Modifier
@@ -89,6 +118,10 @@ fun RsvpScreen(
                         .padding(horizontal = 20.dp),
                 ) {
                     Spacer(Modifier.height(20.dp))
+                    if (isHighlightClosed) {
+                        ClosedNotice()
+                        Spacer(Modifier.height(16.dp))
+                    }
                     SummaryRow(state)
 
                     if (state.pending.isNotEmpty()) {
@@ -98,6 +131,8 @@ fun RsvpScreen(
                         state.pending.forEach { event ->
                             PendingCard(
                                 event = event,
+                                highlighted = event.publicId == highlightedId,
+                                modifier = cardModifier(event),
                                 busy = state.respondingTo == event.publicId,
                                 enabled = state.respondingTo == null,
                                 error = state.rowErrors[event.publicId]?.let(strings::message),
@@ -114,7 +149,10 @@ fun RsvpScreen(
                         state.answered.forEach { event ->
                             AnsweredRow(
                                 event = event,
+                                highlighted = event.publicId == highlightedId,
+                                modifier = cardModifier(event),
                                 enabled = state.respondingTo == null,
+                                error = state.rowErrors[event.publicId]?.let(strings::message),
                                 onRespond = { status -> viewModel.respond(event.publicId, status) },
                             )
                             Spacer(Modifier.height(8.dp))
@@ -171,18 +209,20 @@ private fun SectionHeader(title: String, hint: String) {
 @Composable
 private fun PendingCard(
     event: EventRsvp,
+    highlighted: Boolean,
     busy: Boolean,
     enabled: Boolean,
     error: String?,
     onRespond: (RsvpStatus) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val c = DnTheme.colors
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(DnTileShape)
             .background(c.surface, DnTileShape)
-            .border(1.dp, c.strokeSubtle, DnTileShape)
+            .border(1.dp, if (highlighted) c.limeInk else c.strokeSubtle, DnTileShape)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -262,19 +302,22 @@ private fun DeadlinePill(event: EventRsvp) {
 @Composable
 private fun AnsweredRow(
     event: EventRsvp,
+    highlighted: Boolean,
     enabled: Boolean,
+    error: String?,
     onRespond: (RsvpStatus) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val c = DnTheme.colors
     val status = event.myStatus ?: return
     val v = visualFor(status)
 
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(DnTileShape)
             .background(c.surface, DnTileShape)
-            .border(1.dp, c.strokeSubtle, DnTileShape)
+            .border(1.dp, if (highlighted) c.limeInk else c.strokeSubtle, DnTileShape)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -311,6 +354,29 @@ private fun AnsweredRow(
                     onClick = { onRespond(s) },
                 )
             }
+        }
+
+        error?.let { Text(it, style = DnTheme.typography.caption, color = c.red) }
+    }
+}
+
+/** The notification's event takes no answers; whatever else is open stays usable below. */
+@Composable
+private fun ClosedNotice() {
+    val strings = LocalStrings.current
+    val c = DnTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(c.amberDim, DnInnerShape)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(DnIcons.Clock, null, tint = c.amber, modifier = Modifier.size(18.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(strings.rsvpClosedTitle, style = DnTheme.typography.captionStrong, color = c.textPrimary)
+            Text(strings.rsvpClosedBody, style = DnTheme.typography.caption, color = c.textSecondary)
         }
     }
 }
