@@ -8,6 +8,8 @@ data class EventRsvpUiState(
     val isLoading: Boolean = true,
     /** Every RSVP whose response window is open right now. */
     val events: List<EventRsvp> = emptyList(),
+    /** Open as well, but the server's entry could not be read. */
+    val unreadableIds: Set<String> = emptySet(),
     /** Shown as the bottom sheet over Home; false once dismissed or answered. */
     val visible: Boolean = false,
     /** publicId of the answer currently in flight. */
@@ -31,7 +33,7 @@ data class EventRsvpUiState(
      * open yet, or the event was withdrawn. The server lists open RSVPs only and gives no reason.
      */
     fun isClosed(publicId: String): Boolean =
-        !isLoading && error == null && events.none { it.publicId == publicId }
+        !isLoading && error == null && publicId !in unreadableIds && events.none { it.publicId == publicId }
 
     val pendingCount: Int get() = pending.size
     val goingCount: Int get() = events.count { it.myStatus == RsvpStatus.GOING }

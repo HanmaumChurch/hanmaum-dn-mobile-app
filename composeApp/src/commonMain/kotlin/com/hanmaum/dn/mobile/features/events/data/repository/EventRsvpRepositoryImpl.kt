@@ -5,6 +5,7 @@ import com.hanmaum.dn.mobile.features.events.data.model.EventRsvpCheckInResponse
 import com.hanmaum.dn.mobile.features.events.data.model.EventRsvpResponse
 import com.hanmaum.dn.mobile.features.events.data.model.SetRsvpResponseDto
 import com.hanmaum.dn.mobile.features.events.data.model.SetRsvpResponseRequest
+import com.hanmaum.dn.mobile.features.events.domain.model.ActiveRsvps
 import com.hanmaum.dn.mobile.features.events.domain.model.CheckInResult
 import com.hanmaum.dn.mobile.features.events.domain.model.EventRsvp
 import com.hanmaum.dn.mobile.features.events.domain.model.EventRsvpCheckIn
@@ -27,12 +28,13 @@ class EventRsvpRepositoryImpl(
     private val client: HttpClient,
 ) : EventRsvpRepository {
 
-    override suspend fun getActiveRsvps(): Result<List<EventRsvp>> = runCatching {
+    override suspend fun getActiveRsvps(): Result<ActiveRsvps> = runCatching {
         val response = client.get("events/rsvps/active")
         // An error body has no data and would read as "nothing is open".
         check(response.status.isSuccess()) { "RSVP load failed (${response.status})" }
-        val body = response.body<ApiResponse<List<EventRsvpResponse>>>()
-        body.data.orEmpty().mapNotNull { it.toDomainOrNull() }
+        val entries = checkNotNull(response.body<ApiResponse<List<EventRsvpResponse>>>().data) { "RSVP list is missing" }
+        val events = entries.mapNotNull { it.toDomainOrNull() }
+        ActiveRsvps(events, unreadableIds = entries.map { it.publicId }.toSet() - events.map { it.publicId }.toSet())
     }
 
     // The global client uses expectSuccess = false, so non-2xx returns normally and we
@@ -72,7 +74,7 @@ class EventRsvpRepositoryImpl(
 
     /**
      * Drops an entry whose window cannot be parsed rather than failing the whole
-     * list — one malformed row must not blank the screen.
+     * list — one malformed row must not blank the screen. The caller still names it as unreadable.
      */
     private fun EventRsvpResponse.toDomainOrNull(): EventRsvp? {
         val start = windowStart.toInstantOrNull() ?: return null

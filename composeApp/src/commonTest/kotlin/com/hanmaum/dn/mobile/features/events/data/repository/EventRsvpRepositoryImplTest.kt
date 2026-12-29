@@ -3,6 +3,7 @@ package com.hanmaum.dn.mobile.features.events.data.repository
 import com.hanmaum.dn.mobile.core.domain.model.ApiResponse
 import com.hanmaum.dn.mobile.features.events.data.model.EventRsvpCheckInResponse
 import com.hanmaum.dn.mobile.features.events.data.model.EventRsvpResponse
+import com.hanmaum.dn.mobile.features.events.domain.model.ActiveRsvps
 import com.hanmaum.dn.mobile.features.events.domain.model.CheckInResult
 import io.ktor.client.*
 import io.ktor.client.engine.mock.*
@@ -65,7 +66,7 @@ class EventRsvpRepositoryImplTest {
         )
         val result = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps()
 
-        val list = result.getOrThrow()
+        val list = result.getOrThrow().events
         assertEquals(2, list.size)
         assertEquals("ann-1", list[0].announcementId)
         assertNull(list[1].announcementId)
@@ -123,7 +124,7 @@ class EventRsvpRepositoryImplTest {
                 ),
             ),
         )
-        val list = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow()
+        val list = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow().events
 
         assertEquals(RsvpStatus.MAYBE, list[0].myStatus)
         assertNotNull(list[0].respondedAt)
@@ -143,10 +144,25 @@ class EventRsvpRepositoryImplTest {
                 ),
             ),
         )
-        val list = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow()
+        val active = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow()
 
-        // One malformed row must not blank the whole screen.
-        assertEquals(listOf("ok"), list.map { it.publicId })
+        // One malformed row must not blank the whole screen, but it is open and not gone.
+        assertEquals(listOf("ok"), active.events.map { it.publicId })
+        assertEquals(setOf("bad"), active.unreadableIds)
+    }
+
+    @Test
+    fun getActiveRsvps_withoutAListIsAFailure() = runTest {
+        val body = """{"success":true,"message":null,"data":null}"""
+
+        assertTrue(EventRsvpRepositoryImpl(mockClient(body)).getActiveRsvps().isFailure)
+    }
+
+    @Test
+    fun getActiveRsvps_anEmptyListIsNoFailure() = runTest {
+        val body = """{"success":true,"message":null,"data":[]}"""
+
+        assertEquals(ActiveRsvps(emptyList()), EventRsvpRepositoryImpl(mockClient(body)).getActiveRsvps().getOrThrow())
     }
 
     @Test
@@ -164,7 +180,7 @@ class EventRsvpRepositoryImplTest {
                 ),
             ),
         )
-        val list = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow()
+        val list = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow().events
 
         assertNull(list[0].myStatus)
     }
@@ -252,7 +268,7 @@ class EventRsvpRepositoryImplTest {
                "myStatus":"GOING","nextReminderAt":null}
             ]}
         """.trimIndent()
-        val list = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow()
+        val list = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow().events
 
         assertEquals(Instant.parse("2026-08-27T00:00:00Z"), list[0].nextReminderAt)
         assertNull(list[1].nextReminderAt)

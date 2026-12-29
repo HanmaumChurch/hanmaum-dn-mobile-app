@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -39,9 +40,11 @@ import com.hanmaum.dn.mobile.core.presentation.components.DnBackground
 import com.hanmaum.dn.mobile.core.presentation.components.DnErrorState
 import com.hanmaum.dn.mobile.core.presentation.components.DnGlows
 import com.hanmaum.dn.mobile.core.presentation.components.DnTopBar
+import com.hanmaum.dn.mobile.core.presentation.components.dnPressable
 import com.hanmaum.dn.mobile.core.presentation.components.pageBottomInset
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
 import com.hanmaum.dn.mobile.core.presentation.theme.DnInnerShape
+import com.hanmaum.dn.mobile.core.presentation.theme.DnPillShape
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTileShape
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
@@ -77,6 +80,7 @@ fun RsvpScreen(
     LaunchedEffect(Unit) { viewModel.refresh() }
 
     val isHighlightClosed = highlightedId != null && state.isClosed(highlightedId)
+    val isHighlightUnreadable = highlightedId in state.unreadableIds
     val bringHighlight = remember { BringIntoViewRequester() }
     val isHighlightListed = state.events.any { it.publicId == highlightedId }
     // Once: answering moves the card to the other section, and the page should not jump after it.
@@ -100,7 +104,7 @@ fun RsvpScreen(
                         CircularProgressIndicator(color = c.lime)
                     }
 
-                state.error != null && state.events.isEmpty() ->
+                (state.error != null || state.unreadableIds.isNotEmpty()) && state.events.isEmpty() ->
                     DnErrorState(onRetry = viewModel::refresh)
 
                 state.events.isEmpty() -> Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
@@ -120,6 +124,10 @@ fun RsvpScreen(
                     Spacer(Modifier.height(20.dp))
                     if (isHighlightClosed) {
                         ClosedNotice()
+                        Spacer(Modifier.height(16.dp))
+                    }
+                    if (isHighlightUnreadable) {
+                        UnreadableNotice(onRetry = viewModel::refresh)
                         Spacer(Modifier.height(16.dp))
                     }
                     SummaryRow(state)
@@ -377,6 +385,40 @@ private fun ClosedNotice() {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(strings.rsvpClosedTitle, style = DnTheme.typography.captionStrong, color = c.textPrimary)
             Text(strings.rsvpClosedBody, style = DnTheme.typography.caption, color = c.textSecondary)
+        }
+    }
+}
+
+/** The notification's event is open, but its entry could not be read. */
+@Composable
+private fun UnreadableNotice(onRetry: () -> Unit) {
+    val strings = LocalStrings.current
+    val c = DnTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(c.surface, DnInnerShape)
+            .border(1.dp, c.red, DnInnerShape)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(DnIcons.AlertTriangle, null, tint = c.red, modifier = Modifier.size(18.dp))
+        Text(
+            strings.rsvpUnreadable,
+            style = DnTheme.typography.caption,
+            color = c.textPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        Box(
+            Modifier
+                .dnPressable(shape = DnPillShape, onClick = onRetry)
+                .background(c.surface3, DnPillShape)
+                .heightIn(min = 44.dp)
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(strings.errorRetry, style = DnTheme.typography.captionStrong, color = c.textPrimary)
         }
     }
 }

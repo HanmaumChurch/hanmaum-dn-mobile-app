@@ -42,16 +42,17 @@ class EventRsvpViewModel(
         }
         viewModelScope.launch {
             repository.getActiveRsvps().fold(
-                onSuccess = { list ->
+                onSuccess = { active ->
                     // The server answers again: deliver what was opened offline.
                     launch { readReceipts.retryOpen() }
-                    val offerSheet = list.any {
+                    val offerSheet = active.events.any {
                         it.myStatus == null && !preferences.isHandled(it.publicId)
                     }
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            events = list,
+                            events = active.events,
+                            unreadableIds = active.unreadableIds,
                             visible = offerSheet,
                             respondingTo = null,
                             rowErrors = emptyMap(),

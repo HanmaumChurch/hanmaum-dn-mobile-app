@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import com.hanmaum.dn.mobile.core.i18n.KoStrings
 import com.hanmaum.dn.mobile.core.i18n.ProvideAppLanguage
@@ -67,6 +68,34 @@ class RsvpScreenTest {
 
         onNodeWithText(KoStrings.rsvpClosedTitle).assertDoesNotExist()
         onNodeWithText(KoStrings.errorTitle).assertIsDisplayed()
+    }
+
+    @Test
+    fun `an unreadable RSVP offers a retry above the open ones`() = runComposeUiTest {
+        repository.activeResult = Result.success(listOf(event(1)))
+        repository.unreadableIds = setOf("e2")
+        show(highlightedId = "e2")
+
+        onNodeWithText(KoStrings.rsvpClosedTitle).assertDoesNotExist()
+        onNodeWithText(KoStrings.rsvpUnreadable).assertIsDisplayed()
+        onNodeWithText("행사 1").assertIsDisplayed()
+
+        repository.activeResult = Result.success(listOf(event(1), event(2)))
+        repository.unreadableIds = emptySet()
+        onNodeWithText(KoStrings.errorRetry).performClick()
+        waitForIdle()
+
+        onNodeWithText(KoStrings.rsvpUnreadable).assertDoesNotExist()
+        onNodeWithText("행사 2").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an unreadable RSVP on its own is a load error and not an empty list`() = runComposeUiTest {
+        repository.unreadableIds = setOf("e1")
+        show(highlightedId = "e1")
+
+        onNodeWithText(KoStrings.errorTitle).assertIsDisplayed()
+        onNodeWithText(KoStrings.rsvpEmpty).assertDoesNotExist()
     }
 
     @Test

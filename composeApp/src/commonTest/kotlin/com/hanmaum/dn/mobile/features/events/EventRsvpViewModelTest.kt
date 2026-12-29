@@ -210,6 +210,24 @@ class EventRsvpViewModelTest {
     }
 
     @Test
+    fun anUnreadableRsvpIsNotClosedAndLoadsWithTheNextTry() = runTest(dispatcher) {
+        repo.activeResult = Result.success(listOf(event("other")))
+        repo.unreadableIds = setOf("a")
+        val vm = vm()
+        vm.refresh(); advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.isClosed("a"))
+        assertEquals(setOf("a"), vm.uiState.value.unreadableIds)
+
+        repo.activeResult = Result.success(listOf(event("other"), event("a")))
+        repo.unreadableIds = emptySet()
+        vm.refresh(); advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.unreadableIds.isEmpty())
+        assertEquals(listOf("other", "a"), vm.uiState.value.events.map { it.publicId })
+    }
+
+    @Test
     fun aFailedLoadDoesNotCallAnRsvpClosed() = runTest(dispatcher) {
         repo.activeResult = Result.failure(RuntimeException("network down"))
         val vm = vm()
