@@ -55,7 +55,7 @@ internal fun menuGroups(s: AppStrings) = listOf(
         MenuItem(s.navProfile, ProfileRoute, DnIcons.User),
         MenuItem(s.menuFaithLife, FaithLifeRoute, DnIcons.BarChart),
         MenuItem(s.menuApplications, MyApplicationsRoute, DnIcons.ClipboardCheck),
-        MenuItem(s.rsvpSheetTitle, RsvpRoute, DnIcons.Ticket),
+        MenuItem(s.rsvpSheetTitle, RsvpRoute(), DnIcons.Ticket),
         MenuItem(s.settingsTitle, SettingsRoute, DnIcons.Settings),
     )),
 )

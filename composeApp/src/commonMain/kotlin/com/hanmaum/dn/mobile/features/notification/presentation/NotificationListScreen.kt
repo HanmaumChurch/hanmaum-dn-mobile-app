@@ -50,6 +50,7 @@ fun NotificationListScreen(
     onBack: () -> Unit,
     onOpenAnnouncement: (String) -> Unit,
     onOpenServeOpportunity: (String) -> Unit,
+    onOpenRsvp: (String) -> Unit,
     viewModel: NotificationListViewModel = koinViewModel(),
 ) {
     val strings = LocalStrings.current
@@ -59,6 +60,7 @@ fun NotificationListScreen(
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(Unit) { viewModel.openAnnouncement.collect { id -> onOpenAnnouncement(id) } }
     LaunchedEffect(Unit) { viewModel.openServeOpportunity.collect { id -> onOpenServeOpportunity(id) } }
+    LaunchedEffect(Unit) { viewModel.openRsvp.collect { id -> onOpenRsvp(id) } }
 
     // Infinite scroll: request the next page when the last item becomes visible.
     val shouldLoadMore by remember {

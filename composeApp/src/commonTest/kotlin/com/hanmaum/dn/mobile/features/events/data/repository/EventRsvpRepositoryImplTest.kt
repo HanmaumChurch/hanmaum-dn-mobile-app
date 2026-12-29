@@ -3,13 +3,17 @@ package com.hanmaum.dn.mobile.features.events.data.repository
 import com.hanmaum.dn.mobile.core.domain.model.ApiResponse
 import com.hanmaum.dn.mobile.features.events.data.model.EventRsvpCheckInResponse
 import com.hanmaum.dn.mobile.features.events.data.model.EventRsvpResponse
+import com.hanmaum.dn.mobile.features.events.domain.model.ActiveRsvps
 import com.hanmaum.dn.mobile.features.events.domain.model.CheckInResult
 import io.ktor.client.*
 import io.ktor.client.engine.mock.*
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.HttpRequestData
 import io.ktor.http.*
+import io.ktor.http.content.TextContent
 import io.ktor.serialization.kotlinx.json.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -17,6 +21,7 @@ import kotlin.test.assertEquals
 import com.hanmaum.dn.mobile.features.events.data.model.SetRsvpResponseDto
 import com.hanmaum.dn.mobile.features.events.domain.model.RespondResult
 import com.hanmaum.dn.mobile.features.events.domain.model.RsvpStatus
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -27,13 +32,15 @@ private val testJson = Json { ignoreUnknownKeys = true }
 private fun mockClient(
     responseJson: String,
     status: HttpStatusCode = HttpStatusCode.OK,
-): HttpClient = HttpClient(MockEngine {
+): HttpClient = mockClient {
     respond(
         content = responseJson,
         status = status,
         headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
     )
-}) {
+}
+
+private fun mockClient(handler: MockRequestHandler): HttpClient = HttpClient(MockEngine(handler)) {
     install(ContentNegotiation) { json(testJson) }
     defaultRequest {
         if (url.host.isBlank()) {
@@ -59,10 +66,18 @@ class EventRsvpRepositoryImplTest {
         )
         val result = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps()
 
-        val list = result.getOrThrow()
+        val list = result.getOrThrow().events
         assertEquals(2, list.size)
         assertEquals("ann-1", list[0].announcementId)
         assertNull(list[1].announcementId)
+    }
+
+    @Test
+    fun getActiveRsvps_500_isAFailureAndNotAnEmptyList() = runTest {
+        val body = """{"success":false,"message":"Internal error","data":null}"""
+        val result = EventRsvpRepositoryImpl(mockClient(body, HttpStatusCode.InternalServerError)).getActiveRsvps()
+
+        assertTrue(result.isFailure)
     }
 
     @Test
@@ -109,7 +124,7 @@ class EventRsvpRepositoryImplTest {
                 ),
             ),
         )
-        val list = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow()
+        val list = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow().events
 
         assertEquals(RsvpStatus.MAYBE, list[0].myStatus)
         assertNotNull(list[0].respondedAt)
@@ -129,10 +144,25 @@ class EventRsvpRepositoryImplTest {
                 ),
             ),
         )
-        val list = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow()
+        val active = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow()
 
-        // One malformed row must not blank the whole screen.
-        assertEquals(listOf("ok"), list.map { it.publicId })
+        // One malformed row must not blank the whole screen, but it is open and not gone.
+        assertEquals(listOf("ok"), active.events.map { it.publicId })
+        assertEquals(setOf("bad"), active.unreadableIds)
+    }
+
+    @Test
+    fun getActiveRsvps_withoutAListIsAFailure() = runTest {
+        val body = """{"success":true,"message":null,"data":null}"""
+
+        assertTrue(EventRsvpRepositoryImpl(mockClient(body)).getActiveRsvps().isFailure)
+    }
+
+    @Test
+    fun getActiveRsvps_anEmptyListIsNoFailure() = runTest {
+        val body = """{"success":true,"message":null,"data":[]}"""
+
+        assertEquals(ActiveRsvps(emptyList()), EventRsvpRepositoryImpl(mockClient(body)).getActiveRsvps().getOrThrow())
     }
 
     @Test
@@ -150,7 +180,7 @@ class EventRsvpRepositoryImplTest {
                 ),
             ),
         )
-        val list = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow()
+        val list = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow().events
 
         assertNull(list[0].myStatus)
     }
@@ -186,6 +216,45 @@ class EventRsvpRepositoryImplTest {
     }
 
     @Test
+    fun respond_sendsEachAnswerToItsEvent() = runTest {
+        RsvpStatus.entries.forEach { status ->
+            val requests = mutableListOf<HttpRequestData>()
+            val client = mockClient { request ->
+                requests += request
+                respond("{}", HttpStatusCode.InternalServerError)
+            }
+
+            EventRsvpRepositoryImpl(client).respond("e1", status)
+
+            val request = requests.single()
+            assertEquals(HttpMethod.Put, request.method)
+            assertEquals("/events/rsvps/e1/response", request.url.encodedPath)
+            assertEquals("""{"status":"${status.name}"}""", (request.body as TextContent).text)
+        }
+    }
+
+    @Test
+    fun respond_connectionLost_returnsFailed() = runTest {
+        val client = mockClient { throw IllegalStateException("offline") }
+
+        assertEquals(RespondResult.Failed, EventRsvpRepositoryImpl(client).respond("e1", RsvpStatus.GOING))
+    }
+
+    @Test
+    fun respond_unreadableConfirmation_returnsFailed() = runTest {
+        val result = EventRsvpRepositoryImpl(mockClient("not json")).respond("e1", RsvpStatus.GOING)
+
+        assertEquals(RespondResult.Failed, result)
+    }
+
+    @Test
+    fun respond_passesCancellationOn() = runTest {
+        val client = mockClient { throw CancellationException("screen left") }
+
+        assertFailsWith<CancellationException> { EventRsvpRepositoryImpl(client).respond("e1", RsvpStatus.GOING) }
+    }
+
+    @Test
     fun getActiveRsvps_parsesTheNextMaybeReminder() = runTest {
         // Raw server JSON rather than an encoded DTO, so the wire name is pinned too.
         val payload = """
@@ -199,7 +268,7 @@ class EventRsvpRepositoryImplTest {
                "myStatus":"GOING","nextReminderAt":null}
             ]}
         """.trimIndent()
-        val list = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow()
+        val list = EventRsvpRepositoryImpl(mockClient(payload)).getActiveRsvps().getOrThrow().events
 
         assertEquals(Instant.parse("2026-08-27T00:00:00Z"), list[0].nextReminderAt)
         assertNull(list[1].nextReminderAt)

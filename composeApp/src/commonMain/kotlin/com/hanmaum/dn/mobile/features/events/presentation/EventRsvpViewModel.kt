@@ -7,6 +7,7 @@ import com.hanmaum.dn.mobile.core.domain.repository.EventRsvpPreferences
 import com.hanmaum.dn.mobile.features.events.domain.model.RespondResult
 import com.hanmaum.dn.mobile.features.events.domain.model.RsvpStatus
 import com.hanmaum.dn.mobile.features.events.domain.repository.EventRsvpRepository
+import com.hanmaum.dn.mobile.features.notification.domain.NotificationReadReceipts
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,10 +17,17 @@ import kotlinx.coroutines.launch
 class EventRsvpViewModel(
     private val repository: EventRsvpRepository,
     private val preferences: EventRsvpPreferences,
+    private val readReceipts: NotificationReadReceipts,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(EventRsvpUiState())
     val uiState: StateFlow<EventRsvpUiState> = _uiState.asStateFlow()
+
+    /** Bumped per load; only the latest one may write its list. */
+    private var loadGeneration = 0
+
+    /** Answered while the current load runs: its list may predate the answer. */
+    private val answeredDuringLoad = mutableSetOf<String>()
 
     /**
      * Loads every open RSVP and decides whether the sheet should appear.
@@ -29,20 +37,36 @@ class EventRsvpViewModel(
      * nagging, and the server's reminder covers that case instead.
      */
     fun refresh() {
-        _uiState.update { it.copy(isLoading = true, error = null) }
+        _uiState.update { state ->
+            state.copy(
+                isLoading = true,
+                error = null,
+                // Answered on the RSVP screen meanwhile, which has its own ViewModel: the list
+                // here is outdated, so the sheet must not ask again until the new one is there.
+                visible = state.visible && state.sheetEvent?.let { !preferences.isHandled(it.publicId) } == true,
+            )
+        }
+        val generation = ++loadGeneration
+        answeredDuringLoad.clear()
+        _uiState.value.respondingTo?.let { answeredDuringLoad += it }
         viewModelScope.launch {
-            repository.getActiveRsvps().fold(
-                onSuccess = { list ->
-                    val offerSheet = list.any {
+            val result = repository.getActiveRsvps()
+            if (generation != loadGeneration) return@launch
+            result.fold(
+                onSuccess = { active ->
+                    // The server answers again: deliver what was opened offline.
+                    launch { readReceipts.retryOpen() }
+                    val offerSheet = active.events.any {
                         it.myStatus == null && !preferences.isHandled(it.publicId)
                     }
-                    _uiState.update {
-                        it.copy(
+                    _uiState.update { state ->
+                        val answered = state.events.filter { it.publicId in answeredDuringLoad }.associateBy { it.publicId }
+                        state.copy(
                             isLoading = false,
-                            events = list,
+                            events = active.events.map { answered[it.publicId] ?: it },
+                            unreadableIds = active.unreadableIds,
                             visible = offerSheet,
-                            respondingTo = null,
-                            rowErrors = emptyMap(),
+                            rowErrors = state.rowErrors.filterKeys { it in answeredDuringLoad },
                         )
                     }
                 },
@@ -67,6 +91,7 @@ class EventRsvpViewModel(
         val current = _uiState.value
         if (current.respondingTo != null) return
         val previous = current.events.firstOrNull { it.publicId == publicId } ?: return
+        answeredDuringLoad += publicId
 
         _uiState.update { state ->
             state.copy(

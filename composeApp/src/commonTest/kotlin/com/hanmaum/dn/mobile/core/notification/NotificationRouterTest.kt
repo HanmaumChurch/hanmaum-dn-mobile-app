@@ -52,6 +52,22 @@ class NotificationRouterTest {
     }
 
     @Test
+    fun `an event push opens that RSVP`() {
+        val router = NotificationRouter()
+
+        assertEquals(true, router.onPushTapped(PushTapPayload("EVENT", "EVENT", EVENT_ID, NOTIFICATION_ID)))
+        assertEquals(NotificationDestination.Rsvp(EVENT_ID, NOTIFICATION_ID), router.pending.value)
+    }
+
+    @Test
+    fun `an event push without a valid id opens nothing`() {
+        val router = NotificationRouter()
+
+        assertEquals(false, router.onPushTapped(PushTapPayload("EVENT", "EVENT", "../../me", NOTIFICATION_ID)))
+        assertNull(router.pending.value)
+    }
+
+    @Test
     fun `a push without a usable reference opens nothing`() {
         val router = NotificationRouter()
 
@@ -71,13 +87,14 @@ class NotificationRouterTest {
     }
 
     @Test
-    fun `only a serve tap waits on the login screen`() {
+    fun `only a pushed destination waits on the login screen`() {
         fun onLogin(destination: NotificationDestination) = pendingTapAction(
             isStarting = false, isMemberArea = false, isSessionReady = false,
             isLogin = true, waitsForLogin = destination.waitsForLogin,
         )
 
         assertEquals(PendingTapAction.Wait, onLogin(NotificationDestination.ServeOpportunity(SERVE_ID)))
+        assertEquals(PendingTapAction.Wait, onLogin(NotificationDestination.Rsvp(EVENT_ID)))
         assertEquals(PendingTapAction.Drop, onLogin(NotificationDestination.Attendance))
     }
 
@@ -100,6 +117,7 @@ class NotificationRouterTest {
 
     private companion object {
         const val SERVE_ID = "0b8f6f0e-3c1d-4a53-9d58-2f1f3f0c7a11"
+        const val EVENT_ID = "7e2d9c40-5b1f-4e8a-a3c6-6d0b1f2e3a44"
         const val NOTIFICATION_ID = "5d0c1c52-7d3e-4c0b-8a55-91f0f3f6be22"
     }
 }

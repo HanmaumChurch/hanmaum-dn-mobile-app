@@ -1,12 +1,12 @@
 package com.hanmaum.dn.mobile.features.events.domain.repository
 
+import com.hanmaum.dn.mobile.features.events.domain.model.ActiveRsvps
 import com.hanmaum.dn.mobile.features.events.domain.model.CheckInResult
-import com.hanmaum.dn.mobile.features.events.domain.model.EventRsvp
 import com.hanmaum.dn.mobile.features.events.domain.model.RespondResult
 import com.hanmaum.dn.mobile.features.events.domain.model.RsvpStatus
 
 interface EventRsvpRepository {
-    suspend fun getActiveRsvps(): Result<List<EventRsvp>>
+    suspend fun getActiveRsvps(): Result<ActiveRsvps>
 
     /**
      * Sets or changes the member's own answer. Idempotent on the server, so a

@@ -53,18 +53,27 @@ internal fun NotificationTapEffect(
             PendingTapAction.Drop -> router.consume()
             PendingTapAction.Open -> {
                 router.consume()
+                if (destination is NotificationDestination.Pushed) {
+                    destination.notificationPublicId?.let { id -> scope.launch { readReceipts.markRead(id) } }
+                }
                 when (destination) {
                     NotificationDestination.Attendance ->
                         navController.navigate(AttendanceRoute) { launchSingleTop = true }
-                    NotificationDestination.Rsvp ->
-                        navController.navigate(RsvpRoute) { launchSingleTop = true }
-                    is NotificationDestination.ServeOpportunity -> {
-                        destination.notificationPublicId?.let { id -> scope.launch { readReceipts.markRead(id) } }
+                    is NotificationDestination.Rsvp ->
+                        navController.openRsvpFromTap(destination.publicId)
+                    is NotificationDestination.ServeOpportunity ->
                         navController.openServeDetailFromTap(destination.publicId)
-                    }
                 }
             }
         }
+    }
+}
+
+private fun NavHostController.openRsvpFromTap(publicId: String) {
+    val onRsvp = currentDestination?.hasRoute(RsvpRoute::class) == true
+    navigate(RsvpRoute(publicId)) {
+        // Replaced for the same reason as below: the open list may not know the new RSVP yet.
+        if (onRsvp) popUpTo<RsvpRoute> { inclusive = true }
     }
 }
 

@@ -367,6 +367,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
                                 navController.navigate(AnnouncementDetailRoute(id, fromNotifications = true))
                             },
                             onOpenServeOpportunity = { id -> navController.navigate(ServeDetailRoute(id)) },
+                            onOpenRsvp = { id -> navController.navigate(RsvpRoute(id)) },
                         )
                     }
 
@@ -507,7 +508,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
                     consentProtectedComposable<AttendanceRoute>(consentViewModel, onConsentSignedOut) {
                         AttendanceScreen(
                             onBackClick = { navController.popBackStack() },
-                            onRsvpClick = { navController.navigate(RsvpRoute) },
+                            onRsvpClick = { navController.navigate(RsvpRoute()) },
                             onHistoryClick = { navController.navigate(AttendanceHistoryRoute) },
                             // popUpTo(0): a PENDING member has no Home to go back to.
                             onNavigateToPending = {
@@ -521,8 +522,11 @@ internal fun App(useAndroidMotion: Boolean = false) {
                         AttendanceHistoryScreen(onBackClick = { navController.popBackStack() })
                     }
 
-                    consentProtectedComposable<RsvpRoute>(consentViewModel, onConsentSignedOut) {
-                        RsvpScreen(onBackClick = { navController.popBackStack() })
+                    consentProtectedComposable<RsvpRoute>(consentViewModel, onConsentSignedOut) { backStackEntry ->
+                        RsvpScreen(
+                            onBackClick = { navController.popBackStack() },
+                            highlightedId = backStackEntry.toRoute<RsvpRoute>().publicId,
+                        )
                     }
 
                     consentProtectedComposable<AlbumsRoute>(consentViewModel, onConsentSignedOut) {

@@ -36,7 +36,8 @@ import kotlinx.serialization.Serializable
 @Serializable object FloorPlanRoute
 @Serializable object AttendanceRoute
 @Serializable object AttendanceHistoryRoute
-@Serializable object RsvpRoute
+/** [publicId] is the RSVP a notification is about: the list points it out, or says it is closed. */
+@Serializable data class RsvpRoute(val publicId: String? = null)
 @Serializable object AlbumsRoute
 @Serializable data class AlbumDetailRoute(val pcloudCode: String, val albumName: String)
 @Serializable data class PhotoViewerRoute(val photoUrl: String)

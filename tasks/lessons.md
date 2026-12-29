@@ -447,3 +447,7 @@ prüft auch den Zwischenstand.
 ### Optimistische Meldungen an den Server brauchen einen Nachholweg (HDT-86)
 - **Mistake**: Ein offline geöffneter Push blieb auf dem Server ungelesen: Der Tipp war verbraucht, das fehlgeschlagene Ergebnis von `markRead` wurde ignoriert, und „erneut versuchen“ lud nur den Inhalt.
 - **Rule**: Wer ein Ergebnis bewusst nicht anzeigt, merkt sich trotzdem den Fehlschlag und holt ihn nach, sobald der Server wieder antwortet; nur für dasselbe Mitglied, mit Test für Logout vor dem Retry. Navigationslogik gehört nicht direkt in `App.kt`, sondern in eine testbare Funktion (`NotificationTapEffectTest`).
+
+### Neuladen und Speichern derselben Liste gegeneinander absichern (HDT-288)
+- **Mistake**: `refresh()` ersetzte die ganze Liste samt `respondingTo`. Eine Ladeantwort von vor dem Speichern machte die bestätigte RSVP-Antwort wieder unbeantwortet und gab die Tasten während des Speicherns frei. Erst der neue „Erneut versuchen“-Knopf machte das leicht auslösbar.
+- **Rule**: Wer neben einer bedienbaren Liste ein Neuladen anbietet, behält beim Übernehmen alles, was seit dem Start des Ladens geändert wurde, und lässt nur die jüngste Ladeantwort schreiben. Test mit zurückgehaltener Lade- und Speicherantwort, nicht nur nacheinander.
