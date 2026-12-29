@@ -15,6 +15,7 @@ on:
           - android-st       # staging → Firebase App Distribution
           - ios-testflight   # staging beta → TestFlight
           - android-prod     # production → Firebase App Distribution
+          - android-play     # encrypted AAB for manual Play upload
           - ios-appstore     # production → App Store Connect
 
 jobs:
@@ -67,12 +68,43 @@ jobs:
           python3 scripts/verify-st-apk.py
           ./gradlew :composeApp:appDistributionUploadStDebug -PstDistributionNumber="$GITHUB_RUN_NUMBER"
 
-  # ── manual (android-prod) → Prod ──────────────────────────────────────────
-  # Android production is its own deliberate, manual release — independent of
-  # tags and of the iOS lanes, since it ships on its own track (Play Store
-  # later). Trigger from Actions → "Distribute" → Run workflow → target
-  # "android-prod". The `prod` environment carries a required-reviewer rule, so
-  # this job waits for a manual approval in the Actions UI before it runs.
+  play-bundle:
+    name: Prod → encrypted Play bundle
+    if: inputs.target == 'android-play' && github.ref == 'refs/heads/main'
+    environment: prod
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: corretto
+          java-version: '17'
+      - name: Build, verify and encrypt
+        env:
+          PLAY_RECIPIENT_CERT: ${{ vars.PLAY_RECIPIENT_CERT }}
+          PRIVACY_POLICY_URL: ${{ vars.PROD_PRIVACY_POLICY_URL }}
+          GOOGLE_CALENDAR_ID: ${{ secrets.GOOGLE_CALENDAR_ID }}
+          GOOGLE_CALENDAR_API_KEY: ${{ secrets.GOOGLE_CALENDAR_API_KEY }}
+          PCLOUD_FOLDER_ENDPOINT: ${{ secrets.PCLOUD_FOLDER_ENDPOINT }}
+          PCLOUD_DOWNLOAD_ENDPOINT: ${{ secrets.PCLOUD_DOWNLOAD_ENDPOINT }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: bash scripts/build-play-bundle.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play-${{ github.run_number }}
+          path: ${{ runner.temp }}/play.aab.cms
+          if-no-files-found: error
+          retention-days: 3
+
+  # Firebase APK distribution remains independent of the Play bundle.
   distribute-prod:
     name: Prod → Firebase App Distribution
     if: inputs.target == 'android-prod'

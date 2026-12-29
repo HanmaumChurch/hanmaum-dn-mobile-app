@@ -100,6 +100,20 @@ class EnvironmentBuilds(unittest.TestCase):
             for field, value in [('BACKEND_URL', backend), ('KEYCLOAK_URL', auth), ('KEYCLOAK_REALM', realm)]:
                 self.assertIn(field+' = "'+value+'";', source)
 
+    def test_play_version_code_is_independent_of_staging(self):
+        for number in (150, 151):
+            result = self.run_gradle(f'-PplayVersionCode={number}', '-PstDistributionNumber=123',
+                                     tasks=(':composeApp:generateStDebugBuildConfig',
+                                            ':composeApp:generateProdReleaseBuildConfig'))
+            self.assertEqual(0, result.returncode, result.stderr[-2000:])
+            for flavor, expected in [('st/debug', 123), ('prod/release', number)]:
+                root = self.root / 'composeApp/build/generated/source/buildConfig' / flavor
+                config, = root.rglob('BuildConfig.java')
+                self.assertIn(f'VERSION_CODE = {expected};', config.read_text())
+        result = self.run_gradle('-PplayVersionCode=0')
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn('Invalid playVersionCode', result.stdout + result.stderr)
+
     def test_unknown_environment_is_rejected(self):
         result=self.run_gradle('-PdnEnvironment=production-typo')
         self.assertNotEqual(0,result.returncode)
