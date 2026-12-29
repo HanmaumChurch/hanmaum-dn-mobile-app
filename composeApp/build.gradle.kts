@@ -286,6 +286,10 @@ android {
             buildConfigField("String", "KEYCLOAK_REALM", "\"${environmentValue("st", "realm")}\"")
         }
         create("prod") {
+            providers.gradleProperty("playVersionCode").orNull?.let { number ->
+                versionCode = number.toIntOrNull()?.takeIf { it in 1..2_100_000_000 }
+                    ?: error("Invalid playVersionCode")
+            }
             dimension = "env"
             buildConfigField("String", "BACKEND_URL", "\"${environmentValue("prod", "backend")}\"")
             buildConfigField("String", "KEYCLOAK_URL", "\"${environmentValue("prod", "auth")}\"")

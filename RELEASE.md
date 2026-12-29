@@ -150,7 +150,7 @@ to restore standard SemVer.
 | Tag on publish | `vX.Y.Z-st` (pre-release) | `vX.Y.Z` |
 | Config | `release-drafter-st.yml` | `release-drafter-prod.yml` |
 | On publish | tag + note only | tag + note only |
-| How it ships | `Distribute → ios-testflight` / `android-st` | `Distribute → ios-appstore` / `android-prod` |
+| How it ships | `Distribute → ios-testflight` / `android-st` | `Distribute → ios-appstore` / `android-play` (bundle) / `android-prod` (Firebase APK) |
 
 Both lines draft off the same branch and are kept apart by **tag shape** alone.
 They share one ascending version base: `release-drafter-prod.yml` sets
@@ -165,11 +165,34 @@ under what has shipped.
 The staging config carries no such key, and must not: its action step passes
 `prerelease: true`, and `include-pre-releases` has no effect in that case.
 
-**The prod track has never run.** Across every `distribute.yml` execution to
-date, only `android-st` and `ios-testflight` have executed. Until the App Store
-launch the `-st` line *is* the release line, and the "Latest" badge sits on an
-old tag because GitHub never marks a pre-release as latest. That is cosmetic —
-do not "fix" it by re-tagging.
+## Preparing an Android App Bundle for Google Play
+
+1. Confirm the latest reachable production tag matches the synced Android
+   versionName. Check the highest versionCode in Play before dispatching.
+   The Distribute run number must exceed it. Always start a fresh run for a
+   new bundle. Re-running an old job is rejected. ST keeps its separate input.
+2. On main choose **Actions → Distribute → android-play** and approve the
+   prod environment. This only builds a bundle. Firebase uses android-prod.
+   The job verifies the upload certificate (HDT-289), package, version,
+   production endpoints and approved PROD_PRIVACY_POLICY_URL.
+3. Download the encrypted play-<run number> artifact within three days.
+   Only the public PEM certificate PLAY_RECIPIENT_CERT belongs in the prod
+   environment. Keep its matching private key on the release workstation.
+   With OpenSSL 3 or newer, from the extracted artifact directory run
+
+```bash
+umask 077
+dir="$HOME/.config/hanmaum/play-artifacts"
+openssl cms -decrypt -binary -inform DER -in play.aab.cms \
+  -recip "$dir/cert.pem" -inkey "$dir/key.pem" -out play.aab &&
+  jarsigner -verify play.aab
+```
+
+4. Upload the verified file to [Play Console](https://play.google.com/console/)
+   under **Test and release → Testing → Internal testing**. Confirm the package
+   com.hanmaum.dn.mobile and compare the upload certificate with HDT-289.
+   Test the installed build against PROD before considering promotion.
+   See [Google’s test track guide](https://support.google.com/googleplay/android-developer/answer/9845334).
 
 ## Shipping production to the App Store
 
