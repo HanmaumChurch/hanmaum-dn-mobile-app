@@ -23,6 +23,12 @@ class EventRsvpViewModel(
     private val _uiState = MutableStateFlow(EventRsvpUiState())
     val uiState: StateFlow<EventRsvpUiState> = _uiState.asStateFlow()
 
+    /** Bumped per load; only the latest one may write its list. */
+    private var loadGeneration = 0
+
+    /** Answered while the current load runs: its list may predate the answer. */
+    private val answeredDuringLoad = mutableSetOf<String>()
+
     /**
      * Loads every open RSVP and decides whether the sheet should appear.
      *
@@ -40,22 +46,27 @@ class EventRsvpViewModel(
                 visible = state.visible && state.sheetEvent?.let { !preferences.isHandled(it.publicId) } == true,
             )
         }
+        val generation = ++loadGeneration
+        answeredDuringLoad.clear()
+        _uiState.value.respondingTo?.let { answeredDuringLoad += it }
         viewModelScope.launch {
-            repository.getActiveRsvps().fold(
+            val result = repository.getActiveRsvps()
+            if (generation != loadGeneration) return@launch
+            result.fold(
                 onSuccess = { active ->
                     // The server answers again: deliver what was opened offline.
                     launch { readReceipts.retryOpen() }
                     val offerSheet = active.events.any {
                         it.myStatus == null && !preferences.isHandled(it.publicId)
                     }
-                    _uiState.update {
-                        it.copy(
+                    _uiState.update { state ->
+                        val answered = state.events.filter { it.publicId in answeredDuringLoad }.associateBy { it.publicId }
+                        state.copy(
                             isLoading = false,
-                            events = active.events,
+                            events = active.events.map { answered[it.publicId] ?: it },
                             unreadableIds = active.unreadableIds,
                             visible = offerSheet,
-                            respondingTo = null,
-                            rowErrors = emptyMap(),
+                            rowErrors = state.rowErrors.filterKeys { it in answeredDuringLoad },
                         )
                     }
                 },
@@ -80,6 +91,7 @@ class EventRsvpViewModel(
         val current = _uiState.value
         if (current.respondingTo != null) return
         val previous = current.events.firstOrNull { it.publicId == publicId } ?: return
+        answeredDuringLoad += publicId
 
         _uiState.update { state ->
             state.copy(
