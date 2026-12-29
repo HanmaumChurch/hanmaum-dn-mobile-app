@@ -20,6 +20,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 import kotlin.time.Instant
 
 class EventRsvpRepositoryImpl(
@@ -36,12 +37,13 @@ class EventRsvpRepositoryImpl(
 
     // The global client uses expectSuccess = false, so non-2xx returns normally and we
     // branch on the status code. This keeps the ViewModel free of Ktor exception types.
-    override suspend fun respond(publicId: String, status: RsvpStatus): RespondResult {
+    // A lost connection or an unreadable answer is not confirmed, so it counts as failed.
+    override suspend fun respond(publicId: String, status: RsvpStatus): RespondResult = try {
         val response = client.put("events/rsvps/$publicId/response") {
             contentType(ContentType.Application.Json)
             setBody(SetRsvpResponseRequest(status.name))
         }
-        return when (response.status.value) {
+        when (response.status.value) {
             200, 201 -> response.body<ApiResponse<SetRsvpResponseDto>>().data
                 ?.let { RsvpStatus.fromWire(it.status) }
                 ?.let { RespondResult.Success(it) }
@@ -49,6 +51,10 @@ class EventRsvpRepositoryImpl(
             400 -> RespondResult.WindowClosed
             else -> RespondResult.Failed
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        RespondResult.Failed
     }
 
     override suspend fun checkIn(publicId: String): CheckInResult {

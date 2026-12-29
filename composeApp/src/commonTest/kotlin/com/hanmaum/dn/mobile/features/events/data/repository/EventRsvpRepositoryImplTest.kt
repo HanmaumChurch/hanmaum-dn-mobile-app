@@ -8,8 +8,11 @@ import io.ktor.client.*
 import io.ktor.client.engine.mock.*
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.HttpRequestData
 import io.ktor.http.*
+import io.ktor.http.content.TextContent
 import io.ktor.serialization.kotlinx.json.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -17,6 +20,7 @@ import kotlin.test.assertEquals
 import com.hanmaum.dn.mobile.features.events.data.model.SetRsvpResponseDto
 import com.hanmaum.dn.mobile.features.events.domain.model.RespondResult
 import com.hanmaum.dn.mobile.features.events.domain.model.RsvpStatus
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -27,13 +31,15 @@ private val testJson = Json { ignoreUnknownKeys = true }
 private fun mockClient(
     responseJson: String,
     status: HttpStatusCode = HttpStatusCode.OK,
-): HttpClient = HttpClient(MockEngine {
+): HttpClient = mockClient {
     respond(
         content = responseJson,
         status = status,
         headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
     )
-}) {
+}
+
+private fun mockClient(handler: MockRequestHandler): HttpClient = HttpClient(MockEngine(handler)) {
     install(ContentNegotiation) { json(testJson) }
     defaultRequest {
         if (url.host.isBlank()) {
@@ -191,6 +197,45 @@ class EventRsvpRepositoryImplTest {
             .respond("e1", RsvpStatus.GOING)
 
         assertTrue(result is RespondResult.Failed)
+    }
+
+    @Test
+    fun respond_sendsEachAnswerToItsEvent() = runTest {
+        RsvpStatus.entries.forEach { status ->
+            val requests = mutableListOf<HttpRequestData>()
+            val client = mockClient { request ->
+                requests += request
+                respond("{}", HttpStatusCode.InternalServerError)
+            }
+
+            EventRsvpRepositoryImpl(client).respond("e1", status)
+
+            val request = requests.single()
+            assertEquals(HttpMethod.Put, request.method)
+            assertEquals("/events/rsvps/e1/response", request.url.encodedPath)
+            assertEquals("""{"status":"${status.name}"}""", (request.body as TextContent).text)
+        }
+    }
+
+    @Test
+    fun respond_connectionLost_returnsFailed() = runTest {
+        val client = mockClient { throw IllegalStateException("offline") }
+
+        assertEquals(RespondResult.Failed, EventRsvpRepositoryImpl(client).respond("e1", RsvpStatus.GOING))
+    }
+
+    @Test
+    fun respond_unreadableConfirmation_returnsFailed() = runTest {
+        val result = EventRsvpRepositoryImpl(mockClient("not json")).respond("e1", RsvpStatus.GOING)
+
+        assertEquals(RespondResult.Failed, result)
+    }
+
+    @Test
+    fun respond_passesCancellationOn() = runTest {
+        val client = mockClient { throw CancellationException("screen left") }
+
+        assertFailsWith<CancellationException> { EventRsvpRepositoryImpl(client).respond("e1", RsvpStatus.GOING) }
     }
 
     @Test

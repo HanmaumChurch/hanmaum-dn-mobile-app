@@ -141,6 +141,27 @@ class EventRsvpViewModelTest {
     }
 
     @Test
+    fun anUndeliveredAnswerIsTakenBackAndCanBeSentAgain() = runTest(dispatcher) {
+        repo.activeResult = Result.success(listOf(event("a")))
+        repo.respondResults["a"] = RespondResult.Failed
+        val vm = vm()
+        vm.refresh(); advanceUntilIdle()
+
+        vm.respond("a", RsvpStatus.GOING); advanceUntilIdle()
+
+        assertNull(vm.uiState.value.events.first().myStatus)
+        assertNotNull(vm.uiState.value.rowErrors["a"])
+        assertFalse("a" in prefs.handled, "only an answer the server confirmed counts as handled")
+
+        repo.respondResults.clear()
+        vm.respond("a", RsvpStatus.GOING); advanceUntilIdle()
+
+        assertEquals(RsvpStatus.GOING, vm.uiState.value.events.first().myStatus)
+        assertTrue(vm.uiState.value.rowErrors.isEmpty())
+        assertTrue("a" in prefs.handled)
+    }
+
+    @Test
     fun repeatingTheSameAnswerIsNotAnError() = runTest(dispatcher) {
         repo.activeResult = Result.success(listOf(event("a")))
         val vm = vm()
