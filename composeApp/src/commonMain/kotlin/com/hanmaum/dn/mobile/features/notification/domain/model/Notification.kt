@@ -23,6 +23,7 @@ data class Notification(
     val createdAt: Instant,
     val isSeen: Boolean,
     val isRead: Boolean,
+    val announcementCategory: String? = null,
 )
 
 data class NotificationPage(
