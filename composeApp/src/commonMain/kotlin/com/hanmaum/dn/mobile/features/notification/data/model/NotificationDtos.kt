@@ -45,6 +45,12 @@ data class NotificationPageResponse(
 )
 
 @Serializable
+data class UnreadStatusResponse(
+    val hasUnreadReleaseNotes: Boolean,
+    val hasUnreadOtherNotifications: Boolean,
+)
+
+@Serializable
 data class UnseenCountResponse(val count: Int)
 
 @Serializable

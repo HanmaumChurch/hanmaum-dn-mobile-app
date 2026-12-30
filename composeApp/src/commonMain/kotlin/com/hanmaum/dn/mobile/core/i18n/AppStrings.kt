@@ -277,6 +277,9 @@ interface AppStrings {
     val navAttendance: String
     // Notifications
     val notifications: String
+    val unreadReleaseNotes: String
+    val unreadNotifications: String
+    val unreadNotificationsAndReleaseNotes: String
     val notificationsTitle: String
     val backToNotifications: String
     val notificationsEmpty: String
@@ -1007,6 +1010,9 @@ object EnStrings : AppStrings {
     override val navProfile = "Profile"
     override val navAttendance = "Attendance"
     override val notifications = "Notifications"
+    override val unreadReleaseNotes = "Unread release notes"
+    override val unreadNotifications = "Unread notifications"
+    override val unreadNotificationsAndReleaseNotes = "Unread notifications and release notes"
     override val notificationsTitle = "Notifications"
     override val backToNotifications = "Back to notifications"
     override val notificationsEmpty = "You'll see notifications here when they arrive"
@@ -1626,6 +1632,9 @@ object KoStrings : AppStrings {
     override val navProfile = "프로필"
     override val navAttendance = "출석 체크"
     override val notifications = "알림"
+    override val unreadReleaseNotes = "읽지 않은 업데이트 소식"
+    override val unreadNotifications = "읽지 않은 알림"
+    override val unreadNotificationsAndReleaseNotes = "읽지 않은 알림과 업데이트 소식"
     override val notificationsTitle = "알림"
     override val backToNotifications = "알림 목록으로"
     override val notificationsEmpty = "알림이 오면 여기에 표시됩니다"

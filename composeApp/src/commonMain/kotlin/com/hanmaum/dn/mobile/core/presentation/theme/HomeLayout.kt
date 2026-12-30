@@ -11,6 +11,7 @@ internal object HomeLayout {
     val icon = 16.dp
     val bulletinIcon = 20.dp
     val badge = 18.dp
+    val notificationDot = 13.dp
     val badgeStroke = 2.dp
     val serviceAction = 64.dp
     val card = RoundedCornerShape(16.dp)

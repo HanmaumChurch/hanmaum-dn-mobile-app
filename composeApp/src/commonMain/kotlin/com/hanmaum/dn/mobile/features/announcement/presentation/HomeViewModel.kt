@@ -12,6 +12,7 @@ import com.hanmaum.dn.mobile.features.calendar.domain.model.CalendarEvent
 import com.hanmaum.dn.mobile.features.calendar.domain.repository.CalendarRepository
 import com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar
 import com.hanmaum.dn.mobile.features.member.domain.repository.MemberRepository
+import com.hanmaum.dn.mobile.features.notification.domain.model.UnreadStatus
 import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
 import com.hanmaum.dn.mobile.features.verse.domain.model.DailyVerse
 import com.hanmaum.dn.mobile.features.verse.domain.model.VerseRecordKind
@@ -37,7 +38,7 @@ data class HomeUiState(
     val serviceEvents: List<CalendarEvent> = emptyList(),
     val feedLoaded: Boolean = false,
     val error: String? = null,
-    val unseenCount: Int = 0,
+    val unreadStatus: UnreadStatus = UnreadStatus(),
     val avatar: ProfileAvatar? = null,
     /** Greeting name in the header; null until the profile call returns. */
     val memberName: String? = null,
@@ -143,11 +144,15 @@ class HomeViewModel(
         }
     }
 
+    private var iconLoad: Job? = null
+    private var unreadLoad: Job? = null
+
     fun loadUnseenCount() {
-        viewModelScope.launch {
+        iconLoad?.cancel()
+        iconLoad = viewModelScope.launch {
             notificationRepository.getUnseenCount()
                 .onSuccess { count ->
-                    _uiState.update { it.copy(unseenCount = count) }
+                    if (!isActive) return@launch
                     // The icon keeps the number of the last push until the app lowers it.
                     pushManager.syncAppIconBadge(count)
                 }
@@ -159,11 +164,17 @@ class HomeViewModel(
 
     fun clearMember() {
         memberLoad?.cancel()
-        _uiState.update { it.copy(memberName = null, avatar = null) }
+        unreadLoad?.cancel()
+        _uiState.update { it.copy(memberName = null, avatar = null, unreadStatus = UnreadStatus()) }
     }
 
     fun loadMember() {
         clearMember()
+        unreadLoad = viewModelScope.launch {
+            notificationRepository.observeUnreadStatus().collect { status ->
+                if (isActive) _uiState.update { it.copy(unreadStatus = status) }
+            }
+        }
         memberLoad = viewModelScope.launch {
             val member = memberRepository.getMyProfile().getOrNull() ?: return@launch
             if (!currentCoroutineContext().isActive) return@launch

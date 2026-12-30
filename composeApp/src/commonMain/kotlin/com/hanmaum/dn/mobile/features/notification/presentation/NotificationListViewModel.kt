@@ -85,6 +85,7 @@ class NotificationListViewModel(
         viewModelScope.launch { readReceipts.markRead(notification.publicId) }
         val ref = notification.reference ?: return
         when (ref.type) {
+            NotificationType.RELEASE_NOTE,
             NotificationType.ANNOUNCEMENT -> _openAnnouncement.tryEmit(ref.publicId)
             NotificationType.SERVE_OPPORTUNITY -> _openServeOpportunity.tryEmit(ref.publicId)
             NotificationType.EVENT -> _openRsvp.tryEmit(ref.publicId)

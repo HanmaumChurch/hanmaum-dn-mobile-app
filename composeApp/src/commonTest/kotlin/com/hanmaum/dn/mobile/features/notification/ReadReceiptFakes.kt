@@ -2,9 +2,11 @@ package com.hanmaum.dn.mobile.features.notification
 
 import com.hanmaum.dn.mobile.core.domain.repository.TokenStorage
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationPage
+import com.hanmaum.dn.mobile.features.notification.domain.model.UnreadStatus
 import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.io.encoding.Base64
+import kotlinx.coroutines.flow.emptyFlow
 
 /** Holds an unsigned token with just the claims that identify a session. */
 class SessionTokens : TokenStorage {
@@ -41,6 +43,7 @@ class FakeReadInbox : NotificationRepository {
     }
 
     override suspend fun getNotifications(page: Int) = Result.success(NotificationPage(emptyList(), hasNext = false))
+    override fun observeUnreadStatus() = emptyFlow<UnreadStatus>()
     override suspend fun getUnseenCount() = Result.success(0)
     override suspend fun markAllSeen() = Result.success(Unit)
     override suspend fun markAllRead() = Result.success(Unit)

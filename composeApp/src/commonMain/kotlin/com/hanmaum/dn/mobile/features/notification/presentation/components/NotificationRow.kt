@@ -45,6 +45,7 @@ fun NotificationRow(
     val ink: Color
     val container: Color
     when (notification.type) {
+        NotificationType.RELEASE_NOTE,
         NotificationType.ANNOUNCEMENT -> { icon = DnIcons.News; ink = c.blue; container = c.blueDim }
         NotificationType.EVENT -> { icon = DnIcons.Calendar; ink = c.amber; container = c.amberDim }
         NotificationType.SERVE_OPPORTUNITY,
@@ -92,7 +93,8 @@ fun NotificationRow(
 
         if (!notification.isRead) {
             Spacer(Modifier.size(4.dp))
-            Box(Modifier.size(8.dp).clip(CircleShape).background(c.limeInk))
+            val dotColor = if (notification.type == NotificationType.RELEASE_NOTE) c.blue else c.limeInk
+            Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
         }
     }
 }

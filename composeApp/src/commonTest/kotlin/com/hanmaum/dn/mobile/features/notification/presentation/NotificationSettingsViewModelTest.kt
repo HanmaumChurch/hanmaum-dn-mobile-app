@@ -4,10 +4,12 @@ import com.hanmaum.dn.mobile.core.push.NotificationPermissionPrompt
 import com.hanmaum.dn.mobile.core.push.PushManager
 import com.hanmaum.dn.mobile.core.push.PushPreferencesImpl
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationPage
+import com.hanmaum.dn.mobile.features.notification.domain.model.UnreadStatus
 import com.russhwolf.settings.MapSettings
 import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -37,6 +39,7 @@ class NotificationSettingsViewModelTest {
 
         override suspend fun getNotifications(page: Int) =
             Result.success(NotificationPage(emptyList(), hasNext = false))
+        override fun observeUnreadStatus() = emptyFlow<UnreadStatus>()
         override suspend fun getUnseenCount() = Result.success(0)
         override suspend fun markAllSeen(): Result<Unit> = Result.success(Unit)
         override suspend fun markRead(publicId: String): Result<Unit> = Result.success(Unit)

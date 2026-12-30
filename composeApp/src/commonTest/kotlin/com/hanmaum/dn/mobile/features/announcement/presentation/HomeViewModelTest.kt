@@ -1,6 +1,7 @@
 package com.hanmaum.dn.mobile.features.announcement.presentation
 
 import com.hanmaum.dn.mobile.core.domain.model.MemberStatus
+import com.hanmaum.dn.mobile.core.i18n.EnStrings
 import com.hanmaum.dn.mobile.core.push.PushManager
 import com.hanmaum.dn.mobile.features.announcement.domain.model.Announcement
 import com.hanmaum.dn.mobile.features.announcement.domain.model.AnnouncementLookup
@@ -9,6 +10,7 @@ import com.hanmaum.dn.mobile.features.member.data.model.MemberResponse
 import com.hanmaum.dn.mobile.features.member.domain.model.PreparedProfileImage
 import com.hanmaum.dn.mobile.features.member.domain.repository.MemberRepository
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationPage
+import com.hanmaum.dn.mobile.features.notification.domain.model.UnreadStatus
 import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
 import com.hanmaum.dn.mobile.features.verse.domain.model.DailyVerse
 import com.hanmaum.dn.mobile.features.verse.domain.model.DailyVerseState
@@ -22,12 +24,19 @@ import com.hanmaum.dn.mobile.features.verse.domain.model.VerseRecordKind
 import com.hanmaum.dn.mobile.features.verse.domain.model.VerseRecords
 import com.hanmaum.dn.mobile.features.verse.records
 import com.hanmaum.dn.mobile.features.verse.streak
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -50,10 +59,12 @@ private class FakeNotificationRepository(
     private val unseen: Int = 0,
     private val failCount: Boolean = false,
 ) : NotificationRepository {
+    var unread: Flow<UnreadStatus> = emptyFlow()
     val registeredTokens = mutableListOf<Pair<String, String>>()
 
     override suspend fun getNotifications(page: Int) =
         Result.success(NotificationPage(emptyList(), hasNext = false))
+    override fun observeUnreadStatus() = unread
     override suspend fun getUnseenCount() =
         if (failCount) Result.failure(RuntimeException("boom")) else Result.success(unseen)
     override suspend fun markAllSeen(): Result<Unit> = Result.success(Unit)
@@ -104,7 +115,7 @@ private class FakePushManager(private val token: String?) : PushManager {
     val badges = mutableListOf<Int>()
     override val platform: String = "ANDROID"
     override suspend fun currentToken(): String? = token
-    override suspend fun isPermissionGranted(): Boolean = true
+    override suspend fun isPermissionGranted(): Boolean = token != null
     override suspend fun openNotificationSettings() = Unit
     override fun syncAppIconBadge(unseenCount: Int) { badges += unseenCount }
 }
@@ -199,10 +210,43 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `unseen count lands in ui state`() = runTest(dispatcher) {
+    fun `the bell names both kinds independently in both languages`() {
+        for (s in listOf(EnStrings, KoStrings)) {
+            assertEquals(s.notifications, UnreadStatus().bellLabel(s))
+            assertEquals(s.unreadReleaseNotes, UnreadStatus(true, false).bellLabel(s))
+            assertEquals(s.unreadNotifications, UnreadStatus(false, true).bellLabel(s))
+            assertEquals(s.unreadNotificationsAndReleaseNotes, UnreadStatus(true, true).bellLabel(s))
+        }
+    }
+
+    @Test
+    fun `resume reloads without a push and late replies cannot cross accounts`() = runTest(dispatcher) {
+        val repo = FakeNotificationRepository()
+        val home = vm(notifications = repo, push = FakePushManager(token = null))
+        val late = CompletableDeferred<Unit>()
+        repo.unread = flow {
+            emit(UnreadStatus(true, false))
+            withContext(NonCancellable) { late.await() }
+            emit(UnreadStatus(true, true))
+        }
+        home.loadMember()
+        advanceUntilIdle()
+        assertEquals(UnreadStatus(true, false), home.uiState.value.unreadStatus)
+        home.clearMember()
+        assertEquals(UnreadStatus(), home.uiState.value.unreadStatus)
+        repo.unread = flowOf(UnreadStatus(false, true))
+        home.loadMember()
+        advanceUntilIdle()
+        late.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(UnreadStatus(false, true), home.uiState.value.unreadStatus)
+    }
+
+    @Test
+    fun `unseen count alone cannot turn the bell red`() = runTest(dispatcher) {
         val vm = vm(notifications = FakeNotificationRepository(unseen = 5))
         vm.loadAnnouncements(); advanceUntilIdle()
-        assertEquals(5, vm.uiState.value.unseenCount)
+        assertEquals(UnreadStatus(), vm.uiState.value.unreadStatus)
     }
 
     @Test
@@ -219,7 +263,7 @@ class HomeViewModelTest {
         val push = FakePushManager(token = null)
         val vm = vm(notifications = FakeNotificationRepository(failCount = true), push = push)
         vm.loadAnnouncements(); advanceUntilIdle()
-        assertEquals(0, vm.uiState.value.unseenCount)
+        assertEquals(UnreadStatus(), vm.uiState.value.unreadStatus)
         assertEquals(emptyList(), push.badges)
     }
 
