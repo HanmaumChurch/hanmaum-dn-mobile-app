@@ -71,6 +71,7 @@ interface AppStrings {
     val loginNoAccount: String
     val newsAll: String
     val categoryNotice: String
+    val categoryReleaseNote: String
     val categoryEvent: String
     val labelWhen: String
     val churchOffice: String
@@ -804,6 +805,7 @@ object EnStrings : AppStrings {
     override val loginNoAccount = "Don't have an account yet?"
     override val newsAll = "All"
     override val categoryNotice = "Notice"
+    override val categoryReleaseNote = "Release Notes"
     override val categoryEvent = "Event"
     override val labelWhen = "When"
     override val churchOffice = "Church office"
@@ -1426,6 +1428,7 @@ object KoStrings : AppStrings {
     override val loginNoAccount = "아직 계정이 없으신가요?"
     override val newsAll = "전체"
     override val categoryNotice = "공지"
+    override val categoryReleaseNote = "릴리스 노트"
     override val categoryEvent = "행사"
     override val labelWhen = "일시"
     override val churchOffice = "교회 사무실"

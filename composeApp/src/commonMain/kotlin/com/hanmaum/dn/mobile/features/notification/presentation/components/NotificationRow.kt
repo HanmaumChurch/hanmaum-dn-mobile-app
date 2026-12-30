@@ -28,6 +28,9 @@ import com.hanmaum.dn.mobile.core.presentation.theme.DnTileShape
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
 import com.hanmaum.dn.mobile.features.notification.domain.model.Notification
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationType
+import hanmaumdnapp.composeapp.generated.resources.Res
+import hanmaumdnapp.composeapp.generated.resources.release_note
+import org.jetbrains.compose.resources.vectorResource
 
 @Composable
 fun NotificationRow(
@@ -45,7 +48,11 @@ fun NotificationRow(
     val ink: Color
     val container: Color
     when (notification.type) {
-        NotificationType.RELEASE_NOTE,
+        NotificationType.RELEASE_NOTE -> {
+            icon = vectorResource(Res.drawable.release_note)
+            ink = c.blue
+            container = c.blueDim
+        }
         NotificationType.ANNOUNCEMENT -> { icon = DnIcons.News; ink = c.blue; container = c.blueDim }
         NotificationType.EVENT -> { icon = DnIcons.Calendar; ink = c.amber; container = c.amberDim }
         NotificationType.SERVE_OPPORTUNITY,
