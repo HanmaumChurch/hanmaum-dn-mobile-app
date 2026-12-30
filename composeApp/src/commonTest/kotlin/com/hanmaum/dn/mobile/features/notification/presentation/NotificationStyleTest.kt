@@ -35,7 +35,9 @@ class NotificationStyleTest {
             assertEquals(c.announcementStyle("RELEASE_NOTE").symbol, release.symbol)
             assertEquals(c.violet, release.ink)
             assertEquals(c.violet, c.unreadDot(NotificationType.RELEASE_NOTE))
-            assertEquals(c.limeInk, c.unreadDot(NotificationType.ANNOUNCEMENT))
+            for (type in NotificationType.entries - NotificationType.RELEASE_NOTE) {
+                assertEquals(c.red, c.unreadDot(type), type.name)
+            }
         }
     }
 

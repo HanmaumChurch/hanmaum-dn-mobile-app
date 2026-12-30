@@ -66,7 +66,7 @@ internal fun DnColors.notificationStyle(
 }
 
 internal fun DnColors.unreadDot(type: NotificationType): Color =
-    if (type == NotificationType.RELEASE_NOTE) violet else limeInk
+    if (type == NotificationType.RELEASE_NOTE) violet else red
 
 @Composable
 fun NotificationRow(
