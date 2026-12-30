@@ -7,6 +7,16 @@ import kotlin.test.assertTrue
 class AppStringsTest {
 
     @Test
+    fun dnBrandIsConsistentAcrossLanguages() {
+        for ((strings, brand) in listOf(EnStrings to "Hanmaum DN", KoStrings to "한마음 DN")) {
+            assertEquals(brand, strings.appBrand)
+            assertTrue(brand in strings.loginSubtitle)
+            assertTrue(brand in strings.rejectedBody)
+            assertEquals("HANMAUM DN · WEEKLY", strings.bulletin.masthead)
+        }
+    }
+
+    @Test
     fun trainingAndEventsUseConsistentEnglishLabels() {
         assertEquals("Training", EnStrings.nurtureTitle)
         assertEquals("Events", EnStrings.rsvpSheetTitle)
