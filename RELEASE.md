@@ -40,8 +40,11 @@ automation never joins them for you.
 
 ## One release, one note
 
-**Every distribution gets a published release note first — staging and
+**Every distribution gets a published GitHub release note first — staging and
 production alike.** Publish the draft, *then* dispatch the build.
+
+The [member announcement](#member-announcement) comes later, once the
+version is publicly available in a store.
 
 Publishing costs nothing. `distribute.yml` runs on `workflow_dispatch` only, so
 creating the tag starts no build and spends no runner minutes. There is no
@@ -101,6 +104,65 @@ step.
       to ship.
 - [ ] The store/TestFlight entry shows that version, with the run number as the
       build number.
+
+## Member announcement
+
+The release owner writes one post per public version in the existing admin
+portal ([HDT-304](https://hanmaum.atlassian.net/browse/HDT-304)). Copy this
+checklist into the release record. Skip staging, TestFlight and test tracks.
+
+**Before the first public post**, verify the [notification rules](docs/product/decisions.md)
+in a test environment. The existing server can send a news push on publication.
+Confirm that the server excludes release notes even when pinned and that other
+notifications still follow their usual push rules.
+
+| Unread items in the app | Expected dots |
+|---|---|
+| None | None |
+| Release notes only | Blue |
+| Other notifications only | Red |
+| Both kinds | Red and blue side by side |
+
+Opening the list leaves both indicators unchanged. Reading the last unread
+item of either kind clears only its own dot.
+
+- [ ] Confirm the version, public release date and availability in each store.
+      Compare the shipped changes with the previous public version on that
+      platform and verify them against the related tickets.
+- [ ] Look for the version under 소식 → 릴리스 노트 (`RELEASE_NOTE`). Create a post
+      when the first platform goes live. If the other follows later, edit
+      the same post and add its date. Keep the original date too.
+- [ ] Select **Release Notes** (릴리스 노트). Tags are optional and have no
+      effect on delivery. A regular notice can still send a push with any tag.
+- [ ] Replace the placeholders below. Keep only available platforms and
+      relevant sections. Write in friendly Korean (해요체), one or two short
+      sentences per bullet. Omit internal IDs, commit titles and technical details.
+- [ ] After publishing or editing, open 소식 → 릴리스 노트 in the Korean app.
+      Check the category, phone icon with upward arrow, version, dates, platforms and wording.
+      Read the bullets on a phone and try the paths to new features.
+- [ ] Record the post link here → ____________________
+
+**Title**
+
+```text
+앱 [버전] 업데이트 소식을 알려드려요
+```
+
+**Body**
+
+```text
+iOS · [년]년 [월]월 [일]일
+Android · [년]년 [월]월 [일]일
+
+새로운 기능
+• 이제 [화면]에서 [버튼]을 누르면 [기능]을 이용할 수 있어요.
+
+개선 사항
+• [화면]에서 [달라진 점] 덕분에 [작업]이 더 쉬워졌어요.
+
+오류 수정
+• [상황]에서 [증상]이 나타나던 문제를 고쳤어요.
+```
 
 ## How the version is decided (labels)
 
