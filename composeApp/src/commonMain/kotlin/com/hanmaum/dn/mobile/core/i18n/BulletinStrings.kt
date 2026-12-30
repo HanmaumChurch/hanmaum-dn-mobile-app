@@ -40,7 +40,7 @@ data class BulletinStrings(
     val sunday: String,
     val question: String,
 ) {
-    val masthead: String = "HANMAUM D+N · WEEKLY"
+    val masthead: String = "HANMAUM DN · WEEKLY"
     fun volume(number: Int): String = "VOL. $number"
     fun questionBadge(number: Int): String = "Q$number"
     fun questionNumber(number: Int): String = "$question $number"
