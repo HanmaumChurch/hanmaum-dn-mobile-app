@@ -280,6 +280,9 @@ The two iOS targets are started separately and never trigger each other.
 URLs and realm come from `config/environments.properties`. Between build and
 upload, `scripts/verify-ios-ipa.py` reads them back out of the IPA; a missing or
 foreign value stops the lane before anything is uploaded.
+It also requires `iosApp/iosApp/PrivacyInfo.xcprivacy` with a reason for every
+API listed in the script. When the app starts sending a new kind of personal data,
+update that file and the App Privacy answers in App Store Connect together.
 
 ## Troubleshooting
 
