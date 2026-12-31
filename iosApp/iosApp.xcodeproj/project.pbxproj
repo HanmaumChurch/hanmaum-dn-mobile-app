@@ -376,7 +376,7 @@
 		BCABD8DD933CC3F4098DF145 /* Debug-ST */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				DN_DISPLAY_NAME = "DN ST";
+				DN_DISPLAY_NAME = "DN TEST";
 				DN_ENVIRONMENT = st;
 				DN_LOGIN_SCHEME = com.hanmaum.dn.mobile.st;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hanmaum.dn.mobile.ios.st;
@@ -441,7 +441,7 @@
 		EC1E4E359F56530056712C53 /* Release-ST */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				DN_DISPLAY_NAME = "DN ST";
+				DN_DISPLAY_NAME = "DN TEST";
 				DN_ENVIRONMENT = st;
 				DN_LOGIN_SCHEME = com.hanmaum.dn.mobile.st;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hanmaum.dn.mobile.ios.st;

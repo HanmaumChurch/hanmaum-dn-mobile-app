@@ -15,7 +15,7 @@ ST = ('https://dn-api.st.hanmaum.de', 'https://auth.hanmaum.de', 'hanmaum-dn-st'
 PROD = ('https://dn-api.prod.hanmaum.de', 'https://auth.hanmaum.de', 'hanmaum-dn-prod',
         'com.hanmaum.dn.mobile:/oauth2redirect')
 APPS = {
-    'st': {'bundle': 'com.hanmaum.dn.mobile.ios.st', 'name': 'DN ST', 'scheme': 'com.hanmaum.dn.mobile.st'},
+    'st': {'bundle': 'com.hanmaum.dn.mobile.ios.st', 'name': 'DN TEST', 'scheme': 'com.hanmaum.dn.mobile.st'},
     'prod': {'bundle': 'com.hanmaum.dn.mobile.HanmaumDnApp', 'name': 'DN', 'scheme': 'com.hanmaum.dn.mobile'},
 }
 MANIFEST = (ROOT/'iosApp/iosApp/PrivacyInfo.xcprivacy').read_bytes()

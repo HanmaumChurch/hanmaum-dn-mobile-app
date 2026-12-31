@@ -151,7 +151,7 @@ class XcodeEnvironmentContract(unittest.TestCase):
 
     def test_staging_and_production_are_separate_apps(self):
         prod = ('com.hanmaum.dn.mobile.HanmaumDnApp', 'DN', 'com.hanmaum.dn.mobile', 'AppIcon')
-        st = ('com.hanmaum.dn.mobile.ios.st', 'DN ST', 'com.hanmaum.dn.mobile.st', 'AppIcon-ST')
+        st = ('com.hanmaum.dn.mobile.ios.st', 'DN TEST', 'com.hanmaum.dn.mobile.st', 'AppIcon-ST')
         keys = ['PRODUCT_BUNDLE_IDENTIFIER', 'DN_DISPLAY_NAME', 'DN_LOGIN_SCHEME', 'ASSETCATALOG_COMPILER_APPICON_NAME']
         for configuration, expected in [('Debug', prod), ('Debug-PROD', prod), ('Release-PROD', prod),
                                         ('Debug-ST', st), ('Release-ST', st)]:

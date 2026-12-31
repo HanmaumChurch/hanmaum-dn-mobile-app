@@ -24,7 +24,7 @@ ALLOWED_REASONS = {
     'UserDefaults': {'CA92.1', '1C8F.1', 'C56D.1', 'AC6B.1'},
 }
 # ST and PROD are separate apps on the phone: bundle ID and home screen name.
-APPS = {'st': ('com.hanmaum.dn.mobile.ios.st', 'DN ST'), 'prod': ('com.hanmaum.dn.mobile.HanmaumDnApp', 'DN')}
+APPS = {'st': ('com.hanmaum.dn.mobile.ios.st', 'DN TEST'), 'prod': ('com.hanmaum.dn.mobile.HanmaumDnApp', 'DN')}
 
 
 def contains(binary, value):

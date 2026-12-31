@@ -281,7 +281,7 @@ They are two apps, so a tester can keep both on one phone (HDT-262):
 
 | | PROD | ST |
 |---|---|---|
-| Name | DN | DN ST |
+| Name | DN | DN TEST |
 | Bundle ID | `com.hanmaum.dn.mobile.HanmaumDnApp` | `com.hanmaum.dn.mobile.ios.st` |
 | Login scheme | `com.hanmaum.dn.mobile` | `com.hanmaum.dn.mobile.st` |
 | Firebase file | `iosApp/Firebase/prod/` | `iosApp/Firebase/st/` |
