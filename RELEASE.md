@@ -116,15 +116,16 @@ in a test environment. The existing server can send a news push on publication.
 Confirm that the server excludes release notes even when pinned and that other
 notifications still follow their usual push rules.
 
-| Unread items in the app | Expected dots |
-|---|---|
-| None | None |
-| Release notes only | Blue |
-| Other notifications only | Red |
-| Both kinds | Red and blue side by side |
+| Unread items | Home bell | Dots on unread rows in the notification list |
+|---|---|---|
+| None | None | None |
+| Release notes only | None | Purple |
+| Other notifications only | Red | Red |
+| Both kinds | Red | Purple for release notes, red for the rest |
 
-Opening the list leaves both indicators unchanged. Reading the last unread
-item of either kind clears only its own dot.
+Opening the list leaves the dots unchanged. Read the last regular notification
+while a release note is still unread. The bell should clear and the release
+note should keep its purple dot until read.
 
 - [ ] Confirm the version, public release date and availability in each store.
       Compare the shipped changes with the previous public version on that
