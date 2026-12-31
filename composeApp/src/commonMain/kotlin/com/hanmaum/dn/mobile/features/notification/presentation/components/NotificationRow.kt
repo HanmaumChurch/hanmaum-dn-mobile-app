@@ -19,15 +19,54 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.hanmaum.dn.mobile.core.i18n.AppStrings
+import com.hanmaum.dn.mobile.core.i18n.LocalStrings
 import com.hanmaum.dn.mobile.core.presentation.components.dnPressable
 import com.hanmaum.dn.mobile.core.presentation.icons.DnIcons
+import com.hanmaum.dn.mobile.core.presentation.theme.DnColors
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTheme
 import com.hanmaum.dn.mobile.core.presentation.theme.DnTileShape
 import com.hanmaum.dn.mobile.core.presentation.theme.typography
 import com.hanmaum.dn.mobile.features.notification.domain.model.Notification
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationType
+import hanmaumdnapp.composeapp.generated.resources.Res
+import hanmaumdnapp.composeapp.generated.resources.home_event
+import hanmaumdnapp.composeapp.generated.resources.home_ministry
+import hanmaumdnapp.composeapp.generated.resources.home_notice
+import hanmaumdnapp.composeapp.generated.resources.release_note
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+
+internal data class NotificationStyle(
+    val label: String,
+    val ink: Color,
+    val container: Color,
+    val symbol: DrawableResource? = null,
+    val vector: ImageVector? = null,
+)
+
+internal fun DnColors.notificationStyle(
+    type: NotificationType,
+    category: String?,
+    strings: AppStrings,
+): NotificationStyle = when (type) {
+    NotificationType.ANNOUNCEMENT -> when (category) {
+        "NOTICE" -> NotificationStyle(strings.categoryNotice, blue, blueDim, Res.drawable.home_notice)
+        "MINISTRY" -> NotificationStyle(strings.ministryDetailTitle, limeInk, limeDim, Res.drawable.home_ministry)
+        "EVENT" -> NotificationStyle(strings.categoryEvent, amber, amberDim, Res.drawable.home_event)
+        else -> NotificationStyle(strings.navNews, textSecondary, surface2)
+    }
+    NotificationType.RELEASE_NOTE -> NotificationStyle(strings.categoryReleaseNote, violet, violetDim, Res.drawable.release_note)
+    NotificationType.SERVE_OPPORTUNITY -> NotificationStyle(strings.serveTitle, blue, blueDim, vector = DnIcons.Users)
+    NotificationType.EVENT -> NotificationStyle(strings.rsvpSheetTitle, textSecondary, surface2, vector = DnIcons.Ticket)
+    NotificationType.UNKNOWN -> NotificationStyle(strings.notifications, textSecondary, surface2)
+}
+
+internal fun DnColors.unreadDot(type: NotificationType): Color =
+    if (type == NotificationType.RELEASE_NOTE) violet else red
 
 @Composable
 fun NotificationRow(
@@ -38,18 +77,8 @@ fun NotificationRow(
 ) {
     val c = DnTheme.colors
 
-    // The accent says what the notification is about. An unrecognised type gets
-    // the neutral bell rather than borrowing another kind's colour — a wrong
-    // signal reads worse than no signal.
-    val icon: ImageVector
-    val ink: Color
-    val container: Color
-    when (notification.type) {
-        NotificationType.ANNOUNCEMENT -> { icon = DnIcons.News; ink = c.blue; container = c.blueDim }
-        NotificationType.EVENT -> { icon = DnIcons.Calendar; ink = c.amber; container = c.amberDim }
-        NotificationType.SERVE_OPPORTUNITY,
-        NotificationType.UNKNOWN -> { icon = DnIcons.Bell; ink = c.textSecondary; container = c.surface2 }
-    }
+    val style = c.notificationStyle(notification.type, notification.announcementCategory, LocalStrings.current)
+    val icon = style.symbol?.let { painterResource(it) } ?: rememberVectorPainter(style.vector ?: DnIcons.Bell)
 
     Row(
         modifier = modifier
@@ -62,10 +91,10 @@ fun NotificationRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(40.dp).clip(CircleShape).background(container),
+            Modifier.size(40.dp).clip(CircleShape).background(style.container),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = style.label, tint = style.ink, modifier = Modifier.size(20.dp))
         }
 
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -92,7 +121,7 @@ fun NotificationRow(
 
         if (!notification.isRead) {
             Spacer(Modifier.size(4.dp))
-            Box(Modifier.size(8.dp).clip(CircleShape).background(c.limeInk))
+            Box(Modifier.size(8.dp).clip(CircleShape).background(c.unreadDot(notification.type)))
         }
     }
 }

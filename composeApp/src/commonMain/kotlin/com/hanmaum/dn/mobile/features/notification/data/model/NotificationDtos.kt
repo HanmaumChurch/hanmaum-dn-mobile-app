@@ -17,6 +17,7 @@ data class NotificationResponse(
     val createdAt: String,
     val seenAt: String? = null,
     val readAt: String? = null,
+    val announcementCategory: String? = null,
 ) {
     fun toDomain(): Notification {
         val refType = referenceType?.let { rt -> NotificationType.entries.find { it.name == rt } }
@@ -33,6 +34,7 @@ data class NotificationResponse(
             createdAt = Instant.parse(createdAt),
             isSeen = seenAt != null,
             isRead = readAt != null,
+            announcementCategory = announcementCategory,
         )
     }
 }
@@ -42,6 +44,12 @@ data class NotificationPageResponse(
     val items: List<NotificationResponse>,
     val page: Int,
     val hasNext: Boolean,
+)
+
+@Serializable
+data class UnreadStatusResponse(
+    val hasUnreadReleaseNotes: Boolean,
+    val hasUnreadOtherNotifications: Boolean,
 )
 
 @Serializable

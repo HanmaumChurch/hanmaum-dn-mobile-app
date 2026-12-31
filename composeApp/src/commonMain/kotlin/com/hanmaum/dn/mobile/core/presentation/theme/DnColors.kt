@@ -46,6 +46,10 @@ data class DnColors(
     val onBlue: Color,
     val blueDim: Color,
 
+    // Release notes in the notification list
+    val violet: Color,
+    val violetDim: Color,
+
     // ── accent · word and devotion ────────────────────────────────────
     val amber: Color,
     val onAmber: Color,
@@ -103,6 +107,9 @@ val DnDarkColors = DnColors(
     onBlue  = Color(0xFF05121F), //  8.4 : 1 on blue
     blueDim = Color(0xFF14263C),
 
+    violet    = Color(0xFFC3A6FF),
+    violetDim = Color(0xFF302345),
+
     amber    = Color(0xFFF5BB4D), // 11.2 : 1
     onAmber  = Color(0xFF1B1405), // 10.5 : 1 on amber
     amberDim = Color(0xFF3B2F13),
@@ -150,6 +157,9 @@ val DnLightColors = DnColors(
     blue    = Color(0xFF1660D8), //  5.3 : 1
     onBlue  = Color(0xFFFFFFFF), //  5.7 : 1 on blue
     blueDim = Color(0xFFDCEAFD),
+
+    violet    = Color(0xFF7033B8),
+    violetDim = Color(0xFFF0E6FF),
 
     amber    = Color(0xFF9A6800), //  4.5 : 1
     onAmber  = Color(0xFFFFFFFF), //  4.8 : 1 on amber

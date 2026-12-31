@@ -49,6 +49,7 @@ import com.hanmaum.dn.mobile.features.attendance.presentation.churchTimeZone
 import com.hanmaum.dn.mobile.features.attendance.presentation.components.SlideToCheckIn
 import com.hanmaum.dn.mobile.features.bulletin.presentation.BulletinViewModel
 import com.hanmaum.dn.mobile.features.member.domain.model.ProfileAvatar
+import com.hanmaum.dn.mobile.features.notification.domain.model.UnreadStatus
 import com.hanmaum.dn.mobile.features.profile.presentation.ProfileAvatarImage
 import com.hanmaum.dn.mobile.features.verse.domain.model.DailyVerseState
 import com.hanmaum.dn.mobile.features.verse.domain.model.VerseRecordKind
@@ -159,7 +160,7 @@ internal fun HomeContent(
                         null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds,
                     )
                     Column(Modifier.statusBarsPadding().padding(top = if (tight) AppSpacing.xs else AppSpacing.md)) {
-                        HomeHeader(today, state.avatar, state.memberName, onProfileClick, onNotificationsClick, state.unseenCount)
+                        HomeHeader(today, state.avatar, state.memberName, onProfileClick, onNotificationsClick, state.unreadStatus)
                         ServicePanel(service, today, attendance, onCheckIn,
                             onBulletinClick, { showSchedule = true }, tight)
                         if (!tight) Spacer(Modifier.height(if (compact) AppSpacing.sm else AppSpacing.xl))
@@ -397,6 +398,11 @@ private fun ReadingTitle(icon: ImageVector, title: String, reference: String, on
     }
 }
 
+internal val UnreadStatus.showBellDot: Boolean get() = hasUnreadOtherNotifications
+
+internal fun UnreadStatus.bellLabel(strings: AppStrings): String =
+    if (showBellDot) strings.unreadNotifications else strings.notifications
+
 @Composable
 private fun HomeHeader(
     today: LocalDate,
@@ -404,7 +410,7 @@ private fun HomeHeader(
     memberName: String?,
     onProfileClick: () -> Unit,
     onNotificationsClick: () -> Unit,
-    unseenCount: Int,
+    unread: UnreadStatus,
 ) {
     val strings = LocalStrings.current
     val c = DnTheme.colors
@@ -440,25 +446,14 @@ private fun HomeHeader(
         }
 
         Box {
-            DnGlassIconButton(DnIcons.Bell, strings.notifications, onNotificationsClick)
-            // GET /api/v1/me/notifications/unseen-count. No badge at zero — an
-            // empty badge would promise something that isn't there.
-            if (unseenCount > 0) {
+            DnGlassIconButton(DnIcons.Bell, unread.bellLabel(strings), onNotificationsClick)
+            if (unread.showBellDot) {
                 Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .size(HomeLayout.badge)
-                        .clip(DnPillShape)
-                        .background(c.red)
-                        .border(HomeLayout.badgeStroke, c.canvas, DnPillShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        if (unseenCount > 9) "9+" else unseenCount.toString(),
-                        style = DnTheme.typography.label,
-                        color = c.onRed,
-                    )
-                }
+                    Modifier.align(Alignment.TopEnd)
+                        .size(HomeLayout.notificationDot)
+                        .border(HomeLayout.badgeStroke, c.canvas, DnPillShape)
+                        .background(c.red, DnPillShape),
+                )
             }
         }
     }

@@ -71,6 +71,7 @@ interface AppStrings {
     val loginNoAccount: String
     val newsAll: String
     val categoryNotice: String
+    val categoryReleaseNote: String
     val categoryEvent: String
     val labelWhen: String
     val churchOffice: String
@@ -277,6 +278,7 @@ interface AppStrings {
     val navAttendance: String
     // Notifications
     val notifications: String
+    val unreadNotifications: String
     val notificationsTitle: String
     val backToNotifications: String
     val notificationsEmpty: String
@@ -801,6 +803,7 @@ object EnStrings : AppStrings {
     override val loginNoAccount = "Don't have an account yet?"
     override val newsAll = "All"
     override val categoryNotice = "Notice"
+    override val categoryReleaseNote = "Release Notes"
     override val categoryEvent = "Event"
     override val labelWhen = "When"
     override val churchOffice = "Church office"
@@ -1007,6 +1010,7 @@ object EnStrings : AppStrings {
     override val navProfile = "Profile"
     override val navAttendance = "Attendance"
     override val notifications = "Notifications"
+    override val unreadNotifications = "Unread notifications"
     override val notificationsTitle = "Notifications"
     override val backToNotifications = "Back to notifications"
     override val notificationsEmpty = "You'll see notifications here when they arrive"
@@ -1420,6 +1424,7 @@ object KoStrings : AppStrings {
     override val loginNoAccount = "아직 계정이 없으신가요?"
     override val newsAll = "전체"
     override val categoryNotice = "공지"
+    override val categoryReleaseNote = "릴리스 노트"
     override val categoryEvent = "행사"
     override val labelWhen = "일시"
     override val churchOffice = "교회 사무실"
@@ -1626,6 +1631,7 @@ object KoStrings : AppStrings {
     override val navProfile = "프로필"
     override val navAttendance = "출석 체크"
     override val notifications = "알림"
+    override val unreadNotifications = "읽지 않은 알림"
     override val notificationsTitle = "알림"
     override val backToNotifications = "알림 목록으로"
     override val notificationsEmpty = "알림이 오면 여기에 표시됩니다"

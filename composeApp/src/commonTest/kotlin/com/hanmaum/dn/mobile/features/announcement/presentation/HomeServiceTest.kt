@@ -75,10 +75,10 @@ class HomeServiceTest {
     @Test
     fun typeDeterminesArtAndColorInBothThemes() {
         for (colors in listOf(DnDarkColors, DnLightColors)) {
-            val styles = listOf("NOTICE", "MINISTRY", "EVENT").map { colors.announcementStyle(it) }
-            assertEquals(3, styles.mapNotNull { it.symbol }.distinct().size)
-            assertEquals(listOf(colors.blueDim, colors.limeDim, colors.amberDim), styles.map { it.background })
-            assertEquals(listOf(colors.blue, colors.limeInk, colors.amber), styles.map { it.ink })
+            val styles = listOf("NOTICE", "MINISTRY", "EVENT", "RELEASE_NOTE").map { colors.announcementStyle(it) }
+            assertEquals(4, styles.mapNotNull { it.symbol }.distinct().size)
+            assertEquals(listOf(colors.blueDim, colors.limeDim, colors.amberDim, colors.blueDim), styles.map { it.background })
+            assertEquals(listOf(colors.blue, colors.limeInk, colors.amber, colors.blue), styles.map { it.ink })
         }
     }
 }

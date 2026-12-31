@@ -1,6 +1,7 @@
 package com.hanmaum.dn.mobile.features.notification.data.repository
 
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationType
+import com.hanmaum.dn.mobile.features.notification.domain.model.UnreadStatus
 import io.ktor.client.*
 import io.ktor.client.engine.mock.*
 import io.ktor.client.plugins.contentnegotiation.*
@@ -9,6 +10,9 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.http.*
 import io.ktor.http.content.TextContent
 import io.ktor.serialization.kotlinx.json.*
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.produceIn
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -39,6 +43,83 @@ private fun mockClient(
 }
 
 class NotificationRepositoryImplTest {
+
+    @Test
+    fun `reading either kind refreshes both unread flags even when Home is already open`() = runTest {
+        for (releaseFirst in listOf(true, false)) {
+            val remaining = mutableSetOf("release1", "release2", "other1", "other2")
+            val client = HttpClient(MockEngine { request ->
+                val path = request.url.encodedPath
+                val data = when {
+                    path.endsWith("/read") -> {
+                        remaining.remove(path.substringBeforeLast("/").substringAfterLast("/"))
+                        "null"
+                    }
+                    path.endsWith("/mark-seen") -> "null"
+                    else -> {
+                        assertEquals("/me/notifications/unread-status", path)
+                        val release = remaining.any { it.startsWith("release") }
+                        val other = remaining.any { it.startsWith("other") }
+                        """{"hasUnreadReleaseNotes":$release,"hasUnreadOtherNotifications":$other}"""
+                    }
+                }
+                respond("""{"success":true,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            }) { install(ContentNegotiation) { json(testJson) } }
+            val repo = NotificationRepositoryImpl(client)
+            val states = repo.observeUnreadStatus().produceIn(backgroundScope)
+            assertEquals(UnreadStatus(true, true), states.receive())
+            repo.markAllSeen().getOrThrow()
+            runCurrent()
+            assertTrue(states.tryReceive().isFailure)
+            val first = if (releaseFirst) "release" else "other"
+            val second = if (releaseFirst) "other" else "release"
+            repo.markRead("${first}1").getOrThrow()
+            assertEquals(UnreadStatus(true, true), states.receive())
+            repo.markRead("${first}2").getOrThrow()
+            assertEquals(UnreadStatus(!releaseFirst, releaseFirst), states.receive())
+            repo.markRead("${second}1").getOrThrow()
+            assertEquals(UnreadStatus(!releaseFirst, releaseFirst), states.receive())
+            repo.markRead("${second}2").getOrThrow()
+            assertEquals(UnreadStatus(), states.receive())
+            states.cancel()
+            client.close()
+        }
+    }
+
+    @Test
+    fun `an older response cannot undo a read that finished during resume`() = runTest {
+        val started = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        val client = HttpClient(MockEngine { request ->
+            val data = when {
+                request.url.encodedPath.endsWith("/read-all") -> "null"
+                !started.isCompleted -> {
+                    started.complete(Unit)
+                    resume.await()
+                    """{"hasUnreadReleaseNotes":true,"hasUnreadOtherNotifications":true}"""
+                }
+                else -> """{"hasUnreadReleaseNotes":false,"hasUnreadOtherNotifications":false}"""
+            }
+            respond("""{"success":true,"data":$data}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        }) { install(ContentNegotiation) { json(testJson) } }
+        val repo = NotificationRepositoryImpl(client)
+        val states = repo.observeUnreadStatus().produceIn(backgroundScope)
+        started.await()
+        repo.markAllRead().getOrThrow()
+        resume.complete(Unit)
+        assertEquals(UnreadStatus(), states.receive())
+        states.cancel()
+        client.close()
+    }
+
+    @Test
+    fun `release note keeps the announcement reference`() = runTest {
+        val client = mockClient(notificationJson.replaceFirst("ANNOUNCEMENT", "RELEASE_NOTE"))
+        val note = NotificationRepositoryImpl(client).getNotifications(0).getOrThrow().items.first()
+        assertEquals(NotificationType.RELEASE_NOTE, note.type)
+        assertEquals(NotificationType.ANNOUNCEMENT, note.reference?.type)
+        assertEquals("a1", note.reference?.publicId)
+    }
 
     private val notificationJson = """
         {"success":true,"message":null,"data":{"items":[

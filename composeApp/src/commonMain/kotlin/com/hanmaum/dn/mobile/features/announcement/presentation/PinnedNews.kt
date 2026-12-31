@@ -27,6 +27,7 @@ import org.jetbrains.compose.resources.painterResource
 internal data class AnnouncementStyle(val background: Color, val ink: Color, val symbol: DrawableResource?)
 
 internal fun DnColors.announcementStyle(category: String) = when (category) {
+    "RELEASE_NOTE" -> AnnouncementStyle(blueDim, blue, Res.drawable.release_note)
     "NOTICE" -> AnnouncementStyle(blueDim, blue, Res.drawable.home_notice)
     "MINISTRY" -> AnnouncementStyle(limeDim, limeInk, Res.drawable.home_ministry)
     "EVENT" -> AnnouncementStyle(amberDim, amber, Res.drawable.home_event)

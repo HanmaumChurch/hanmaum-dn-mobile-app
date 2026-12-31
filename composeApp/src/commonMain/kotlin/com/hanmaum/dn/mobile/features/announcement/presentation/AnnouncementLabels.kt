@@ -6,6 +6,7 @@ import com.hanmaum.dn.mobile.features.announcement.domain.model.Announcement
 internal fun Announcement.categoryLabel(strings: AppStrings): String = when (category) {
     "MINISTRY" -> strings.ministryDetailTitle
     "NOTICE" -> strings.categoryNotice
+    "RELEASE_NOTE" -> strings.categoryReleaseNote
     "EVENT" -> strings.categoryEvent
     else -> strings.notifications
 }

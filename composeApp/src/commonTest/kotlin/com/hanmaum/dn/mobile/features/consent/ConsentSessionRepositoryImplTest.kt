@@ -11,6 +11,7 @@ import com.hanmaum.dn.mobile.features.notification.FakeReadInbox
 import com.hanmaum.dn.mobile.features.notification.SessionTokens
 import com.hanmaum.dn.mobile.features.notification.domain.NotificationReadReceipts
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationPage
+import com.hanmaum.dn.mobile.features.notification.domain.model.UnreadStatus
 import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
 import com.russhwolf.settings.MapSettings
 import io.ktor.client.HttpClient
@@ -19,6 +20,7 @@ import io.ktor.client.engine.mock.respondOk
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 
 private class FakeTokenStorage : TokenStorage {
@@ -36,6 +38,7 @@ private class FakeNotificationRepository : NotificationRepository {
 
     override suspend fun getNotifications(page: Int) =
         Result.success(NotificationPage(emptyList(), hasNext = false))
+    override fun observeUnreadStatus() = emptyFlow<UnreadStatus>()
     override suspend fun getUnseenCount() = Result.success(0)
     override suspend fun markAllSeen(): Result<Unit> = Result.success(Unit)
     override suspend fun markRead(publicId: String): Result<Unit> = Result.success(Unit)

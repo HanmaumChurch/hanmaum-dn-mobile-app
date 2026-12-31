@@ -126,6 +126,7 @@ private fun categoryFilters(): List<Pair<String, String>> {
         "NOTICE" to strings.categoryNotice,
         "MINISTRY" to strings.ministryDetailTitle,
         "EVENT" to strings.categoryEvent,
+        "RELEASE_NOTE" to strings.categoryReleaseNote,
     )
 }
 

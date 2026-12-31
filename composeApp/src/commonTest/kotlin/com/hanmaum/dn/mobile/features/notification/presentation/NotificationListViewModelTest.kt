@@ -7,8 +7,10 @@ import com.hanmaum.dn.mobile.features.notification.domain.model.Notification
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationPage
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationReference
 import com.hanmaum.dn.mobile.features.notification.domain.model.NotificationType
+import com.hanmaum.dn.mobile.features.notification.domain.model.UnreadStatus
 import com.hanmaum.dn.mobile.features.notification.domain.repository.NotificationRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -49,6 +51,7 @@ private class FakeNotificationRepository : NotificationRepository {
 
     override suspend fun getNotifications(page: Int) =
         if (failList) Result.failure(RuntimeException("boom")) else Result.success(pages.getValue(page))
+    override fun observeUnreadStatus() = emptyFlow<UnreadStatus>()
     override suspend fun getUnseenCount() = Result.success(0)
     override suspend fun markAllSeen(): Result<Unit> {
         markAllSeenCalls++
@@ -127,6 +130,19 @@ class NotificationListViewModelTest {
         assertEquals(listOf("n1"), repo.markReadIds)
         assertEquals("a-n1", navigated)
         job.cancel()
+    }
+
+    @Test
+    fun `release note reads its inbox id and opens its announcement id`() = runTest(dispatcher) {
+        val repo = FakeNotificationRepository()
+        val vm = NotificationListViewModel(repo, push, NotificationReadReceipts(repo, tokens))
+        val note = sample("release").copy(type = NotificationType.RELEASE_NOTE)
+        val job = launch { assertEquals("a-release", vm.openAnnouncement.first()) }
+        advanceUntilIdle()
+        vm.onItemClick(note)
+        advanceUntilIdle()
+        assertTrue(job.isCompleted)
+        assertEquals(listOf("release"), repo.markReadIds)
     }
 
     @Test

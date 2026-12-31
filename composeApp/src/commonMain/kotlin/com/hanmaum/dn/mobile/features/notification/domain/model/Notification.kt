@@ -2,7 +2,12 @@ package com.hanmaum.dn.mobile.features.notification.domain.model
 
 import kotlinx.datetime.Instant
 
-enum class NotificationType { ANNOUNCEMENT, EVENT, SERVE_OPPORTUNITY, UNKNOWN }
+data class UnreadStatus(
+    val hasUnreadReleaseNotes: Boolean = false,
+    val hasUnreadOtherNotifications: Boolean = false,
+)
+
+enum class NotificationType { ANNOUNCEMENT, RELEASE_NOTE, EVENT, SERVE_OPPORTUNITY, UNKNOWN }
 
 data class NotificationReference(
     val type: NotificationType,
@@ -18,6 +23,7 @@ data class Notification(
     val createdAt: Instant,
     val isSeen: Boolean,
     val isRead: Boolean,
+    val announcementCategory: String? = null,
 )
 
 data class NotificationPage(
