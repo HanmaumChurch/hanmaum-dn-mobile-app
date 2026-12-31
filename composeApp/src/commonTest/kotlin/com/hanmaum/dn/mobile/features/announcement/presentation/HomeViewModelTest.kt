@@ -210,12 +210,16 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `the bell names both kinds independently in both languages`() {
+    fun `release notes never affect the home bell dot or its label`() {
         for (s in listOf(EnStrings, KoStrings)) {
-            assertEquals(s.notifications, UnreadStatus().bellLabel(s))
-            assertEquals(s.unreadReleaseNotes, UnreadStatus(true, false).bellLabel(s))
-            assertEquals(s.unreadNotifications, UnreadStatus(false, true).bellLabel(s))
-            assertEquals(s.unreadNotificationsAndReleaseNotes, UnreadStatus(true, true).bellLabel(s))
+            for (hasReleaseNotes in listOf(false, true)) {
+                val status = UnreadStatus(hasUnreadReleaseNotes = hasReleaseNotes)
+                assertEquals(false, status.showBellDot)
+                assertEquals(s.notifications, status.bellLabel(s))
+                val withOther = status.copy(hasUnreadOtherNotifications = true)
+                assertEquals(true, withOther.showBellDot)
+                assertEquals(s.unreadNotifications, withOther.bellLabel(s))
+            }
         }
     }
 

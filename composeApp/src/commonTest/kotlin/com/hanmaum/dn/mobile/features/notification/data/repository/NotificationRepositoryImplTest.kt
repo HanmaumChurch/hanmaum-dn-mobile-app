@@ -45,7 +45,7 @@ private fun mockClient(
 class NotificationRepositoryImplTest {
 
     @Test
-    fun `reading either kind refreshes both dots even when Home is already open`() = runTest {
+    fun `reading either kind refreshes both unread flags even when Home is already open`() = runTest {
         for (releaseFirst in listOf(true, false)) {
             val remaining = mutableSetOf("release1", "release2", "other1", "other2")
             val client = HttpClient(MockEngine { request ->

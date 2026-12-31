@@ -398,12 +398,10 @@ private fun ReadingTitle(icon: ImageVector, title: String, reference: String, on
     }
 }
 
-internal fun UnreadStatus.bellLabel(strings: AppStrings): String = when {
-    hasUnreadOtherNotifications && hasUnreadReleaseNotes -> strings.unreadNotificationsAndReleaseNotes
-    hasUnreadOtherNotifications -> strings.unreadNotifications
-    hasUnreadReleaseNotes -> strings.unreadReleaseNotes
-    else -> strings.notifications
-}
+internal val UnreadStatus.showBellDot: Boolean get() = hasUnreadOtherNotifications
+
+internal fun UnreadStatus.bellLabel(strings: AppStrings): String =
+    if (showBellDot) strings.unreadNotifications else strings.notifications
 
 @Composable
 private fun HomeHeader(
@@ -449,11 +447,13 @@ private fun HomeHeader(
 
         Box {
             DnGlassIconButton(DnIcons.Bell, unread.bellLabel(strings), onNotificationsClick)
-            Row(Modifier.align(Alignment.TopEnd)) {
-                val dot = Modifier.size(HomeLayout.notificationDot)
-                    .border(HomeLayout.badgeStroke, c.canvas, DnPillShape)
-                if (unread.hasUnreadOtherNotifications) Box(dot.background(c.red, DnPillShape))
-                if (unread.hasUnreadReleaseNotes) Box(dot.background(c.blue, DnPillShape))
+            if (unread.showBellDot) {
+                Box(
+                    Modifier.align(Alignment.TopEnd)
+                        .size(HomeLayout.notificationDot)
+                        .border(HomeLayout.badgeStroke, c.canvas, DnPillShape)
+                        .background(c.red, DnPillShape),
+                )
             }
         }
     }

@@ -7,13 +7,10 @@ import kotlin.test.assertTrue
 class AppStringsTest {
 
     @Test
-    fun bellLabelsDistinguishTheUnreadKindsInBothLanguages() {
+    fun bellLabelsDistinguishReadAndUnreadInBothLanguages() {
         for (strings in listOf(EnStrings, KoStrings)) {
-            val labels = setOf(
-                strings.notifications, strings.unreadNotifications,
-                strings.unreadReleaseNotes, strings.unreadNotificationsAndReleaseNotes,
-            )
-            assertEquals(4, labels.size)
+            val labels = setOf(strings.notifications, strings.unreadNotifications)
+            assertEquals(2, labels.size)
             assertTrue(labels.none { it.isBlank() })
         }
     }
