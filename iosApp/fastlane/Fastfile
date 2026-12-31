@@ -2,7 +2,10 @@ require "base64"
 
 default_platform(:ios)
 
-APP_IDENTIFIER = "com.hanmaum.dn.mobile.HanmaumDnApp".freeze
+APP_IDENTIFIERS = {
+  "st" => "com.hanmaum.dn.mobile.ios.st",
+  "prod" => "com.hanmaum.dn.mobile.HanmaumDnApp"
+}.freeze
 
 platform :ios do
   desc "Build the app and upload it to TestFlight (staging beta)"
@@ -10,6 +13,7 @@ platform :ios do
     api_key = build_signed_app(environment: "st")
     upload_to_testflight(
       api_key: api_key,
+      app_identifier: APP_IDENTIFIERS.fetch("st"),
       skip_waiting_for_build_processing: true,
       distribute_external: false
     )
@@ -28,6 +32,7 @@ platform :ios do
     # force: true skips the HTML metadata-preview confirmation (no TTY on CI).
     upload_to_app_store(
       api_key: api_key,
+      app_identifier: APP_IDENTIFIERS.fetch("prod"),
       skip_metadata: true,
       skip_screenshots: true,
       submit_for_review: false,
@@ -44,6 +49,7 @@ platform :ios do
   private_lane :build_signed_app do |options|
     environment = options.fetch(:environment)
     channel = environment.upcase
+    app_identifier = APP_IDENTIFIERS.fetch(environment)
 
     key_id = ENV.fetch("APP_STORE_CONNECT_API_KEY_ID")
     issuer_id = ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID")
@@ -68,12 +74,13 @@ platform :ios do
     # that is done once locally with `fastlane match appstore`.
     match(
       type: "appstore",
+      app_identifier: app_identifier,
       readonly: true,
       api_key: api_key
     )
 
     # match exports the installed profile's name into this env var.
-    profile_name = ENV.fetch("sigh_#{APP_IDENTIFIER}_appstore_profile-name")
+    profile_name = ENV.fetch("sigh_#{app_identifier}_appstore_profile-name")
 
     # Switch the project to manual signing with the match cert/profile so the
     # archive (not just the export) signs with the persistent Distribution
@@ -83,9 +90,10 @@ platform :ios do
       path: "iosApp.xcodeproj",
       team_id: ENV.fetch("TEAM_ID", "GTR8X52BY5"),
       code_sign_identity: "Apple Distribution",
-      bundle_identifier: APP_IDENTIFIER,
+      bundle_identifier: app_identifier,
       profile_name: profile_name,
-      targets: ["iosApp"]
+      targets: ["iosApp"],
+      build_configurations: ["Release-#{channel}"]
     )
 
     # TestFlight / App Store require a unique, monotonic build number per upload.
@@ -107,7 +115,7 @@ platform :ios do
       export_options: {
         signingStyle: "manual",
         provisioningProfiles: {
-          APP_IDENTIFIER => profile_name
+          app_identifier => profile_name
         }
       },
       output_directory: "build",

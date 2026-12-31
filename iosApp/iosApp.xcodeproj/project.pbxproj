@@ -80,6 +80,7 @@
 				F6A6E23A636CC00B76A86691 /* Sources */,
 				2306998DB02CA75AEA79CFB8 /* Frameworks */,
 				44F4C92BD0E65FC7F56BBDBF /* Resources */,
+				D5267A0100000000000267F1 /* Copy Firebase Configuration */,
 			);
 			buildRules = (
 			);
@@ -162,6 +163,21 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "case \"$CONFIGURATION\" in\n  Debug) DN_ENVIRONMENT=dev ;;\n  *-ST) test \"$DN_ENVIRONMENT\" = st || exit 1 ;;\n  *-PROD) test \"$DN_ENVIRONMENT\" = prod || exit 1 ;;\n  *) echo \"Choose iosApp-ST or iosApp-PROD\"; exit 1 ;;\nesac\nif [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew -PdnEnvironment=\"$DN_ENVIRONMENT\" :composeApp:embedAndSignAppleFrameworkForXcode\n";
+		};
+		D5267A0100000000000267F1 /* Copy Firebase Configuration */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Firebase Configuration";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "sh \"$SRCROOT/../scripts/copy-ios-firebase-config.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -360,10 +376,13 @@
 		BCABD8DD933CC3F4098DF145 /* Debug-ST */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				DN_DISPLAY_NAME = "DN ST";
 				DN_ENVIRONMENT = st;
+				DN_LOGIN_SCHEME = com.hanmaum.dn.mobile.st;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hanmaum.dn.mobile.ios.st;
 				KOTLIN_FRAMEWORK_BUILD_TYPE = debug;
 				ARCHS = arm64;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-ST";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
@@ -422,10 +441,13 @@
 		EC1E4E359F56530056712C53 /* Release-ST */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				DN_DISPLAY_NAME = "DN ST";
 				DN_ENVIRONMENT = st;
+				DN_LOGIN_SCHEME = com.hanmaum.dn.mobile.st;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hanmaum.dn.mobile.ios.st;
 				KOTLIN_FRAMEWORK_BUILD_TYPE = release;
 				ARCHS = arm64;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-ST";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = iosApp/iosAppRelease.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";

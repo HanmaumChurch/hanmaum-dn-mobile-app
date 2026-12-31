@@ -277,9 +277,18 @@ The two iOS targets are started separately and never trigger each other.
 | `ios-testflight` | `beta` | `iosApp-ST` / `Release-ST` | `st` |
 | `ios-appstore` | `release` | `iosApp-PROD` / `Release-PROD` | `prod` |
 
-URLs and realm come from `config/environments.properties`. Between build and
+They are two apps, so a tester can keep both on one phone (HDT-262):
+
+| | PROD | ST |
+|---|---|---|
+| Name | DN | DN ST |
+| Bundle ID | `com.hanmaum.dn.mobile.HanmaumDnApp` | `com.hanmaum.dn.mobile.ios.st` |
+| Login scheme | `com.hanmaum.dn.mobile` | `com.hanmaum.dn.mobile.st` |
+| Firebase file | `iosApp/Firebase/prod/` | `iosApp/Firebase/st/` |
+
+URLs, realm and login redirect come from `config/environments.properties`. Between build and
 upload, `scripts/verify-ios-ipa.py` reads them back out of the IPA; a missing or
-foreign value stops the lane before anything is uploaded.
+foreign value, or the identity of the other app, stops the lane before anything is uploaded.
 It also requires `iosApp/iosApp/PrivacyInfo.xcprivacy` with a reason for every
 API listed in the script. When the app starts sending a new kind of personal data,
 update that file and the App Privacy answers in App Store Connect together.

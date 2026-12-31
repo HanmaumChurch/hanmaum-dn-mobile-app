@@ -3,5 +3,9 @@ TEAM_ID=GTR8X52BY5
 PRODUCT_NAME=HanmaumDnApp
 PRODUCT_BUNDLE_IDENTIFIER=com.hanmaum.dn.mobile.HanmaumDnApp
 
+// The -ST configurations override these three in the project file (HDT-267).
+DN_DISPLAY_NAME=DN
+DN_LOGIN_SCHEME=com.hanmaum.dn.mobile
+
 CURRENT_PROJECT_VERSION=1
 MARKETING_VERSION=0.0

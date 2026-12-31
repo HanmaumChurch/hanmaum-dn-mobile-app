@@ -5,4 +5,4 @@ git_url(ENV["MATCH_GIT_URL"])
 storage_mode("git")
 
 type("appstore")
-app_identifier(["com.hanmaum.dn.mobile.HanmaumDnApp"])
+app_identifier(["com.hanmaum.dn.mobile.HanmaumDnApp", "com.hanmaum.dn.mobile.ios.st"])

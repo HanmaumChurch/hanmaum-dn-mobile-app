@@ -45,7 +45,8 @@ The approved UX is the [PKCE login board in DN App](https://www.figma.com/design
 The ST and prod rows mirror `config/environments.properties`, which is the source of
 truth; update that file first and this table after it.
 
-Public client: `hanmaum-mobile`. Redirect: `com.hanmaum.dn.mobile:/oauth2redirect`.
+Public client: `hanmaum-mobile`. Redirect: `com.hanmaum.dn.mobile:/oauth2redirect`; the iOS ST app uses
+`com.hanmaum.dn.mobile.st:/oauth2redirect` (HDT-267).
 Both are BuildKonfig fields (Android delegates to flavor-aware BuildConfig).
 On iOS, `dnEnvironment` (`dev`, `st`, `prod`) in `composeApp/build.gradle.kts` picks the
 values: ST and PROD come from `config/environments.properties`, and a conflicting

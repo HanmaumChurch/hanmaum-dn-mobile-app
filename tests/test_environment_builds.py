@@ -47,12 +47,13 @@ class EnvironmentBuilds(unittest.TestCase):
             else:
                 path.write_bytes(previous)
 
-    def assert_ios_values(self, backend, auth, realm):
+    def assert_ios_values(self, backend, auth, realm, redirect='com.hanmaum.dn.mobile:/oauth2redirect'):
         for target in ['iosArm64Main', 'iosSimulatorArm64Main']:
             files = list((self.root/'composeApp/build/buildkonfig'/target).rglob('BuildKonfig.kt'))
             self.assertEqual(1, len(files))
             source = files[0].read_text()
-            for field, value in [('BACKEND_URL', backend), ('KEYCLOAK_URL', auth), ('KEYCLOAK_REALM', realm)]:
+            for field, value in [('BACKEND_URL', backend), ('KEYCLOAK_URL', auth), ('KEYCLOAK_REALM', realm),
+                                 ('KEYCLOAK_REDIRECT_URI', redirect)]:
                 self.assertRegex(source, field + r': String = "' + re.escape(value) + '"')
 
     def test_cached_environment_switches_regenerate_both_ios_targets(self):
@@ -62,7 +63,8 @@ class EnvironmentBuilds(unittest.TestCase):
                 ('st', 'https://dn-api.st.hanmaum.de', 'https://auth.hanmaum.de', 'hanmaum-dn-st')]:
             result = self.run_gradle('-PdnEnvironment='+environment)
             self.assertEqual(0, result.returncode, result.stdout[-4000:]+result.stderr[-4000:])
-            self.assert_ios_values(backend, auth, realm)
+            scheme = 'com.hanmaum.dn.mobile.st' if environment == 'st' else 'com.hanmaum.dn.mobile'
+            self.assert_ios_values(backend, auth, realm, scheme+':/oauth2redirect')
 
     def test_dev_lan_overrides_are_preserved_even_without_explicit_environment(self):
         with self.changed_file('.env', 'IOS_BACKEND_URL=http://192.168.0.10:8080\n'
@@ -81,7 +83,8 @@ class EnvironmentBuilds(unittest.TestCase):
 
     def test_missing_matrix_value_is_rejected(self):
         matrix = (self.root/'config/environments.properties').read_text()
-        for key in ['st.backend', 'st.auth', 'st.realm', 'prod.backend', 'prod.auth', 'prod.realm']:
+        for key in ['st.backend', 'st.auth', 'st.realm', 'st.iosRedirect',
+                    'prod.backend', 'prod.auth', 'prod.realm', 'prod.iosRedirect']:
             missing = '\n'.join(line for line in matrix.splitlines() if not line.startswith(key+'='))
             with self.subTest(key=key), self.changed_file('config/environments.properties', missing):
                 result = self.run_gradle('-PdnEnvironment='+key.split('.')[0])
@@ -138,6 +141,47 @@ class XcodeEnvironmentContract(unittest.TestCase):
                 for c in matching:
                     self.assertEqual(environment.lower(), c['buildSettings']['DN_ENVIRONMENT'])
                     self.assertEqual(mode.lower(), c['buildSettings']['KOTLIN_FRAMEWORK_BUILD_TYPE'])
+
+    def settings(self, configuration):
+        output = subprocess.check_output(
+            ['xcodebuild', '-showBuildSettings', '-json', '-project', str(ROOT/'iosApp/iosApp.xcodeproj'),
+             '-target', 'iosApp', '-configuration', configuration, '-skipPackageUpdates'],
+            text=True, stderr=subprocess.DEVNULL)
+        return __import__('json').loads(output)[0]['buildSettings']
+
+    def test_staging_and_production_are_separate_apps(self):
+        prod = ('com.hanmaum.dn.mobile.HanmaumDnApp', 'DN', 'com.hanmaum.dn.mobile', 'AppIcon')
+        st = ('com.hanmaum.dn.mobile.ios.st', 'DN ST', 'com.hanmaum.dn.mobile.st', 'AppIcon-ST')
+        keys = ['PRODUCT_BUNDLE_IDENTIFIER', 'DN_DISPLAY_NAME', 'DN_LOGIN_SCHEME', 'ASSETCATALOG_COMPILER_APPICON_NAME']
+        for configuration, expected in [('Debug', prod), ('Debug-PROD', prod), ('Release-PROD', prod),
+                                        ('Debug-ST', st), ('Release-ST', st)]:
+            with self.subTest(configuration=configuration):
+                settings = self.settings(configuration)
+                self.assertEqual(expected, tuple(settings[key] for key in keys))
+
+    def test_firebase_phase_copies_only_the_file_of_the_built_app(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for environment, bundle in [('st', 'app.st'), ('prod', 'app.prod')]:
+                folder = root/'iosApp/Firebase'/environment
+                folder.mkdir(parents=True)
+                (folder/'GoogleService-Info.plist').write_bytes(plistlib.dumps({'BUNDLE_ID': bundle}))
+            (root/'app').mkdir()
+            copied = root/'app/GoogleService-Info.plist'
+            for environment, bundle, expected in [('st', 'app.st', True), ('prod', 'app.prod', True),
+                                                  ('', 'app.prod', True), ('st', 'app.prod', False),
+                                                  ('missing', 'app.st', False)]:
+                with self.subTest(environment=environment, bundle=bundle):
+                    copied.unlink(missing_ok=True)
+                    result = subprocess.run(
+                        ['sh', str(ROOT/'scripts/copy-ios-firebase-config.sh')], capture_output=True, text=True,
+                        env={'PATH': os.environ['PATH'], 'SRCROOT': str(root/'iosApp'), 'DN_ENVIRONMENT': environment,
+                             'PRODUCT_BUNDLE_IDENTIFIER': bundle, 'TARGET_BUILD_DIR': str(root),
+                             'UNLOCALIZED_RESOURCES_FOLDER_PATH': 'app'})
+                    self.assertEqual(expected, result.returncode == 0, result.stdout)
+                    self.assertEqual(expected, copied.exists())
+                    if expected:
+                        self.assertEqual(bundle, plistlib.loads(copied.read_bytes())['BUNDLE_ID'])
 
     def test_xcode_phase_rejects_ambiguous_or_cross_environment_archives(self):
         project = plistlib.loads(subprocess.check_output(['plutil', '-convert', 'xml1', '-o', '-',
