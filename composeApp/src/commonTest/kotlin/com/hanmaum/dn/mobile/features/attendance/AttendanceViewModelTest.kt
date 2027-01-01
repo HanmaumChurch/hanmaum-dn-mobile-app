@@ -498,6 +498,49 @@ class AttendanceViewModelTest {
     }
 
     @Test
+    fun firstCheckInWaitsForTheLocationAnswerAndThenSendsOnce() = runTest(testDispatcher) {
+        fakeLocationProvider.canAsk = true
+        fakeLocationProvider.result = LocationResult.Success(churchFix)
+
+        val vm = checkInOnce()
+        assertTrue(vm.uiState.value.requestingLocation)
+        assertTrue(vm.uiState.value.isCheckingIn)
+        assertEquals(0, fakeRepo.checkInCallCount)
+
+        vm.onLocationAnswered()
+        vm.onLocationAnswered()
+        advanceUntilIdle()
+
+        assertEquals(1, fakeRepo.checkInCallCount)
+        assertEquals(churchFix, fakeRepo.lastCheckInLocation)
+        assertFalse(vm.uiState.value.requestingLocation)
+        assertTrue(vm.uiState.value.isCheckedIn)
+    }
+
+    @Test
+    fun refusingTheLocationStillChecksIn() = runTest(testDispatcher) {
+        fakeLocationProvider.canAsk = true
+
+        val vm = checkInOnce()
+        vm.onLocationAnswered()
+        advanceUntilIdle()
+
+        assertNull(fakeRepo.lastCheckInLocation)
+        assertTrue(vm.uiState.value.isCheckedIn)
+    }
+
+    @Test
+    fun checkInDoesNotAskWhenSharingIsOff() = runTest(testDispatcher) {
+        fakeLocationPrefs.setSharingEnabled(false)
+        fakeLocationProvider.canAsk = true
+
+        val vm = checkInOnce()
+
+        assertFalse(vm.uiState.value.requestingLocation)
+        assertTrue(vm.uiState.value.isCheckedIn)
+    }
+
+    @Test
     fun checkInNeverAsksForAFixWhenSharingIsOff() = runTest(testDispatcher) {
         fakeLocationPrefs.setSharingEnabled(false)
         fakeLocationProvider.result = LocationResult.Success(churchFix)

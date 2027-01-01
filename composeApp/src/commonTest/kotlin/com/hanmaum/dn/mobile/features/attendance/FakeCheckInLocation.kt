@@ -12,6 +12,9 @@ class FakeCurrentLocationProvider(
     /** Never answers, the way a provider without a fix would hang. */
     var hangs = false
 
+    var canAsk = false
+    override fun canAskPermission() = canAsk
+
     override suspend fun getCurrentLocation(): LocationResult {
         callCount++
         if (hangs) awaitCancellation()

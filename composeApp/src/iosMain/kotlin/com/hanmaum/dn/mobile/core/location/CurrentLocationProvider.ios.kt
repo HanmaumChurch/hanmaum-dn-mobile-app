@@ -11,6 +11,7 @@ import platform.CoreLocation.CLLocationManager
 import platform.CoreLocation.CLLocationManagerDelegateProtocol
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedAlways
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedWhenInUse
+import platform.CoreLocation.kCLAuthorizationStatusNotDetermined
 import platform.CoreLocation.kCLLocationAccuracyBest
 import platform.Foundation.NSError
 import platform.darwin.NSObject
@@ -55,6 +56,8 @@ class IosCurrentLocationProvider : CurrentLocationProvider {
         manager.delegate = delegate
         manager.desiredAccuracy = kCLLocationAccuracyBest
     }
+
+    override fun canAskPermission() = manager.authorizationStatus == kCLAuthorizationStatusNotDetermined
 
     override suspend fun getCurrentLocation(): LocationResult = withContext(Dispatchers.Main) {
         // CLLocationManager needs a run loop, so everything here stays on main.

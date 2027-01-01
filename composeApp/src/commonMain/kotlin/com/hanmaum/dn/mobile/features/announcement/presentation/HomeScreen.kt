@@ -1,5 +1,6 @@
 package com.hanmaum.dn.mobile.features.announcement.presentation
 
+import com.hanmaum.dn.mobile.features.attendance.presentation.components.CheckInLocationRequest
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -73,6 +74,7 @@ fun HomeScreen(
     onProfileClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onBulletinClick: (LocalDate) -> Unit,
+    onLocationGranted: () -> Unit,
 ) {
     val viewModel: HomeViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -95,6 +97,8 @@ fun HomeScreen(
         attendanceViewModel.onResume()
         onPauseOrDispose { }
     }
+
+    CheckInLocationRequest(attendance.requestingLocation, attendanceViewModel, onLocationGranted)
 
     var now by remember { mutableStateOf(localNow()) }
     val today = now.date
