@@ -13,6 +13,8 @@ data class AttendanceUiState(
     val isInWindow: Boolean = false,              // current time is within windowStart..windowEnd
     val isCheckedIn: Boolean = false,
     val isCheckingIn: Boolean = false,
+    /** The location dialog is due; the check-in goes out once it is answered. */
+    val requestingLocation: Boolean = false,
     val checkInError: UiMessage? = null,
     /** The server refused the check-in with 403; the screen shows the localized hint. */
     val checkInNotAllowed: Boolean = false,

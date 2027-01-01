@@ -1,0 +1,4 @@
+"NSLocationWhenInUseUsageDescription" = "When you check in, DN sends your location to the church's server to confirm that you are at church. DN also uses it to remind you to check in when you arrive at service time.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "With \"Always\", DN can remind you to check in when you arrive at church at service time, even if the app is not open. Your arrival is detected on your device only.";
+"NSFaceIDUsageDescription" = "DN uses Face ID to sign you in without a password.";
+"NSLocationAlwaysUsageDescription" = "With \"Always\", DN can remind you to check in when you arrive at church at service time, even if the app is not open. Your arrival is detected on your device only.";

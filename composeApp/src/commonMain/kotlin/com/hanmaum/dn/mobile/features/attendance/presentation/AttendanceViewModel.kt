@@ -106,6 +106,21 @@ class AttendanceViewModel(
     fun checkIn() {
         if (_uiState.value.isCheckedIn || _uiState.value.isCheckingIn) return
         _uiState.update { it.copy(isCheckingIn = true, checkInError = null, checkInNotAllowed = false) }
+        if (locationPreferences.isSharingEnabled() && locationProvider.canAskPermission()) {
+            _uiState.update { it.copy(requestingLocation = true) }
+        } else {
+            submitCheckIn()
+        }
+    }
+
+    /** Whatever the member answered, the check-in they started goes out. */
+    fun onLocationAnswered() {
+        if (!_uiState.value.requestingLocation) return
+        _uiState.update { it.copy(requestingLocation = false) }
+        submitCheckIn()
+    }
+
+    private fun submitCheckIn() {
         viewModelScope.launch {
             when (val result = repository.checkIn(currentLocationOrNull())) {
                 is AttendanceCheckInResult.Success -> {

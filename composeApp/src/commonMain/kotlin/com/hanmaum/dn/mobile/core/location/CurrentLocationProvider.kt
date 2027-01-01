@@ -41,5 +41,11 @@ sealed interface LocationResult {
  * Implementations must not block longer than [LOCATION_TIMEOUT_MS].
  */
 interface CurrentLocationProvider {
+    /**
+     * Whether the check-in may bring up the system's location dialog now (HDT-385). True only on
+     * iOS and only while undecided. Android asks from the settings switch alone.
+     */
+    fun canAskPermission(): Boolean = false
+
     suspend fun getCurrentLocation(): LocationResult
 }

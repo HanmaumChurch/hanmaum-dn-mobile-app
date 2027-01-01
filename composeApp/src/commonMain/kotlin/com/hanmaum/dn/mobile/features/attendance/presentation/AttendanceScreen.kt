@@ -1,5 +1,6 @@
 package com.hanmaum.dn.mobile.features.attendance.presentation
 
+import com.hanmaum.dn.mobile.features.attendance.presentation.components.CheckInLocationRequest
 import com.hanmaum.dn.mobile.core.i18n.AppStrings
 import com.hanmaum.dn.mobile.core.i18n.message
 import com.hanmaum.dn.mobile.core.i18n.LocalStrings
@@ -58,6 +59,7 @@ fun AttendanceScreen(
     onRsvpClick: () -> Unit,
     onHistoryClick: () -> Unit,
     onNavigateToPending: () -> Unit,
+    onLocationGranted: () -> Unit,
     viewModel: AttendanceViewModel = koinViewModel(),
     rsvpViewModel: EventRsvpViewModel = koinViewModel(),
 ) {
@@ -68,6 +70,7 @@ fun AttendanceScreen(
         viewModel.onResume()
         onPauseOrDispose { }
     }
+    CheckInLocationRequest(state.requestingLocation, viewModel, onLocationGranted)
     LaunchedEffect(state.navigateToPending) {
         if (state.navigateToPending) {
             viewModel.onPendingNavigationHandled()

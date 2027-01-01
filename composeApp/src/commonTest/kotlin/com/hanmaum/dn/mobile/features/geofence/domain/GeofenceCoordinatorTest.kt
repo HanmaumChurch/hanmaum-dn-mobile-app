@@ -363,6 +363,26 @@ class GeofenceCoordinatorTest {
     }
 
     @Test
+    fun `revoking the permission stops monitoring and granting it again resumes in the same process`() =
+        reminderTest { f, coordinator ->
+            coordinator.onEntered()
+            assertEquals(setOf("main"), f.notifications.scheduled.keys)
+
+            f.geofence.permissionGranted = false
+            coordinator.initialize()
+            assertFalse(f.geofence.isMonitoring)
+            assertTrue(f.notifications.scheduled.isEmpty())
+            assertNull(f.store.monitoredLocation)
+
+            f.geofence.permissionGranted = true
+            coordinator.initialize()
+            assertTrue(f.geofence.isMonitoring)
+            assertEquals(2, f.geofence.startCount)
+            coordinator.onEntered()
+            assertEquals(setOf("main"), f.notifications.scheduled.keys)
+        }
+
+    @Test
     fun `a permission revoked after planning is noticed without opening the app`() = reminderTest { f, coordinator ->
         f.attendance.definitions = Result.success(
             listOf(definition("main", "11:40", "13:40"), definition("later", "14:00", "15:00")),

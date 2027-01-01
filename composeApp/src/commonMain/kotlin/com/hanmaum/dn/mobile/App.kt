@@ -16,6 +16,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.hanmaum.dn.mobile.core.geofence.GeofenceManager
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavBackStackEntry
 import com.hanmaum.dn.mobile.features.consent.presentation.ConsentViewModel
@@ -156,7 +158,17 @@ internal fun App(useAndroidMotion: Boolean = false) {
             val isMemberArea = currentDestination.isMemberArea
             val locationUndecided = isStarting || (isMemberArea && consentState.phase == ConsentPhase.LOADING)
             LaunchedEffect(locationAllowed, locationUndecided) {
-                if (locationAllowed) geofence.initialize() else if (!locationUndecided) geofence.stop()
+                if (!locationAllowed && !locationUndecided) geofence.stop()
+            }
+
+            val appScope = rememberCoroutineScope()
+            val onLocationGranted: () -> Unit = {
+                if (locationAllowed) appScope.launch { geofence.initialize() }
+            }
+            // Also on every return: the permission can change in the system settings.
+            LifecycleResumeEffect(locationAllowed) {
+                if (locationAllowed) appScope.launch { geofence.initialize() }
+                onPauseOrDispose { }
             }
 
             val currentTab = TopLevelDestination.of(currentDestination)
@@ -280,6 +292,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
                             onProfileClick = { navController.navigate(ProfileRoute) },
                             onNotificationsClick = { navController.navigate(NotificationsRoute) },
                             onBulletinClick = { date -> navController.navigate(BulletinRoute(date.toString())) },
+                            onLocationGranted = onLocationGranted,
                         )
                     }
 
@@ -321,7 +334,15 @@ internal fun App(useAndroidMotion: Boolean = false) {
                         val vault = koinInject<BiometricVault>()
                         val scope = rememberCoroutineScope()
                         var keepSignedIn by remember { mutableStateOf(authPrefs.isKeepSignedInEnabled()) }
-                        var locationEnabled by remember { mutableStateOf(locationPrefs.isSharingEnabled()) }
+                        val geofenceManager = koinInject<GeofenceManager>()
+                        // Sharing is on by default, but without the permission nothing is shared.
+                        fun isLocationShared() =
+                            locationPrefs.isSharingEnabled() && geofenceManager.isLocationPermissionGranted()
+                        var locationEnabled by remember { mutableStateOf(isLocationShared()) }
+                        LifecycleResumeEffect(Unit) {
+                            locationEnabled = isLocationShared()
+                            onPauseOrDispose { }
+                        }
 
                         SettingsScreen(
                             onBack = { navController.popBackStack() },
@@ -510,6 +531,7 @@ internal fun App(useAndroidMotion: Boolean = false) {
                             onBackClick = { navController.popBackStack() },
                             onRsvpClick = { navController.navigate(RsvpRoute()) },
                             onHistoryClick = { navController.navigate(AttendanceHistoryRoute) },
+                            onLocationGranted = onLocationGranted,
                             // popUpTo(0): a PENDING member has no Home to go back to.
                             onNavigateToPending = {
                                 navController.navigate(PendingRoute) {
