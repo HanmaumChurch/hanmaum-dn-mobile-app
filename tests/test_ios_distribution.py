@@ -11,6 +11,7 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 ST = ('https://dn-api.st.hanmaum.de', 'https://auth.hanmaum.de', 'hanmaum-dn-st')
+MANIFEST = (ROOT/'iosApp/iosApp/PrivacyInfo.xcprivacy').read_bytes()
 PROD = ('https://dn-api.prod.hanmaum.de', 'https://auth.hanmaum.de', 'hanmaum-dn-prod')
 
 
@@ -80,12 +81,14 @@ class DistributeWorkflow(unittest.TestCase):
 
 
 class IpaCheck(unittest.TestCase):
-    def check(self, environment, values, encoding='utf-16-le', extra=()):
+    def check(self, environment, values, encoding='utf-16-le', extra=(), manifest=MANIFEST):
         with tempfile.TemporaryDirectory() as directory:
             ipa = Path(directory)/'App.ipa'
             with ZipFile(ipa, 'w') as archive:
                 app = 'Payload/HanmaumDnApp.app/'
                 archive.writestr(app+'Info.plist', plistlib.dumps({'CFBundleExecutable': 'HanmaumDnApp'}))
+                if manifest is not None:
+                    archive.writestr(app+'PrivacyInfo.xcprivacy', manifest)
                 archive.writestr(app+'HanmaumDnApp', b'\0\0\0\0'.join(v.encode(encoding) for v in (*values, *extra)))
             return self.run_check(environment, ipa)
 
@@ -117,6 +120,32 @@ class IpaCheck(unittest.TestCase):
         for value in [PROD[0], PROD[2], 'https://auth.graceops.de', 'https://auth.ldn-hanmaum.de']:
             with self.subTest(value=value):
                 self.assert_rejected(self.check('st', ST, extra=(value,)), 'Unexpected')
+
+    def test_rejects_missing_or_incomplete_privacy_manifest(self):
+        self.assert_rejected(self.check('prod', PROD, manifest=None), 'Missing privacy manifest reasons')
+        for index, name in enumerate(['UserDefaults', 'FileTimestamp', 'SystemBootTime']):
+            with self.subTest(name=name):
+                manifest = plistlib.loads(MANIFEST)
+                del manifest['NSPrivacyAccessedAPITypes'][index]
+                result = self.check('prod', PROD, manifest=plistlib.dumps(manifest))
+                self.assert_rejected(result, 'Missing privacy manifest reasons in IPA: '+name)
+
+    def test_rejects_reasons_apple_does_not_accept_for_the_category(self):
+        for reasons in [[''], ['35F9.1'], 'CA92.1', [], ['CA92.1', '35F9.1'], ['CA92.1', 7]]:
+            with self.subTest(reasons=reasons):
+                manifest = plistlib.loads(MANIFEST)
+                manifest['NSPrivacyAccessedAPITypes'][0]['NSPrivacyAccessedAPITypeReasons'] = reasons
+                result = self.check('prod', PROD, manifest=plistlib.dumps(manifest))
+                self.assert_rejected(result, 'Invalid privacy manifest reasons in IPA: '
+                                             'NSPrivacyAccessedAPICategoryUserDefaults')
+
+    def test_rejects_unknown_or_shortened_api_category(self):
+        for category in ['UserDefaults', 'NSPrivacyAccessedAPICategoryUserDefault']:
+            with self.subTest(category=category):
+                manifest = plistlib.loads(MANIFEST)
+                manifest['NSPrivacyAccessedAPITypes'][0]['NSPrivacyAccessedAPIType'] = category
+                result = self.check('prod', PROD, manifest=plistlib.dumps(manifest))
+                self.assert_rejected(result, 'Invalid privacy manifest reasons in IPA: '+category)
 
     def test_rejects_missing_ipa_and_unknown_environment(self):
         self.assert_rejected(self.run_check('st', Path('/nonexistent.ipa')), 'Cannot read IPA')
