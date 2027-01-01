@@ -158,12 +158,17 @@ internal fun App(useAndroidMotion: Boolean = false) {
             val isMemberArea = currentDestination.isMemberArea
             val locationUndecided = isStarting || (isMemberArea && consentState.phase == ConsentPhase.LOADING)
             LaunchedEffect(locationAllowed, locationUndecided) {
-                if (locationAllowed) geofence.initialize() else if (!locationUndecided) geofence.stop()
+                if (!locationAllowed && !locationUndecided) geofence.stop()
             }
 
             val appScope = rememberCoroutineScope()
             val onLocationGranted: () -> Unit = {
                 if (locationAllowed) appScope.launch { geofence.initialize() }
+            }
+            // Also on every return: the permission can change in the system settings.
+            LifecycleResumeEffect(locationAllowed) {
+                if (locationAllowed) appScope.launch { geofence.initialize() }
+                onPauseOrDispose { }
             }
 
             val currentTab = TopLevelDestination.of(currentDestination)
@@ -334,10 +339,8 @@ internal fun App(useAndroidMotion: Boolean = false) {
                         fun isLocationShared() =
                             locationPrefs.isSharingEnabled() && geofenceManager.isLocationPermissionGranted()
                         var locationEnabled by remember { mutableStateOf(isLocationShared()) }
-                        // The permission can change in the system settings.
                         LifecycleResumeEffect(Unit) {
                             locationEnabled = isLocationShared()
-                            if (locationEnabled) onLocationGranted()
                             onPauseOrDispose { }
                         }
 

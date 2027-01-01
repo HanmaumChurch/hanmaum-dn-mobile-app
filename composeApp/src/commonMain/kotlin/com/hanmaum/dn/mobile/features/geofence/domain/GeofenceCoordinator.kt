@@ -51,19 +51,21 @@ class GeofenceCoordinator(
 
     /**
      * Fetches the church location from the server and registers the OS geofence.
-     * No-op if already registered, if the user hasn't opted into location sharing,
-     * or if location permission is not yet granted.
+     * No-op if already registered or if the user hasn't opted into location sharing.
+     * Without the location permission it stops instead, so calling it on every return to
+     * the app also covers a permission revoked in the system settings.
      */
     suspend fun initialize() {
-        if (isRegistered) return // fast path — avoids lock on steady state
+        // fast path — avoids lock on steady state
+        if (isRegistered && geofenceManager.isLocationPermissionGranted()) return
         initMutex.withLock {
-            if (isRegistered) return@withLock // double-check inside lock
-            if (!locationPreferences.isSharingEnabled()) return@withLock
             if (!geofenceManager.isLocationPermissionGranted()) {
-                // Revoked in the system settings: leaving would no longer cancel these.
-                reminderMutex.withLock { cancelScheduled(clock.now()) }
+                // Leaving the church would no longer cancel the scheduled reminders.
+                stopLocked()
                 return@withLock
             }
+            if (isRegistered) return@withLock // double-check inside lock
+            if (!locationPreferences.isSharingEnabled()) return@withLock
 
             val location = churchLocationRepository.getChurchLocation().getOrElse { error ->
                 println("[GeofenceCoordinator] Failed to fetch church location: ${error.message}")
@@ -91,12 +93,15 @@ class GeofenceCoordinator(
 
     /** Stops monitoring and cancels scheduled reminders (e.g. when the user turns off location sharing). */
     suspend fun stop() {
-        initMutex.withLock {
-            geofenceManager.stopMonitoring()
-            store.monitoredLocation = null
-            reminderMutex.withLock { cancelScheduled(clock.now()) }
-            isRegistered = false
-        }
+        initMutex.withLock { stopLocked() }
+    }
+
+    /** Only while holding [initMutex]. */
+    private suspend fun stopLocked() {
+        geofenceManager.stopMonitoring()
+        store.monitoredLocation = null
+        reminderMutex.withLock { cancelScheduled(clock.now()) }
+        isRegistered = false
     }
 
     private fun notifyEntry() {
