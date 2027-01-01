@@ -130,6 +130,23 @@ class IpaCheck(unittest.TestCase):
                 result = self.check('prod', PROD, manifest=plistlib.dumps(manifest))
                 self.assert_rejected(result, 'Missing privacy manifest reasons in IPA: '+name)
 
+    def test_rejects_reasons_apple_does_not_accept_for_the_category(self):
+        for reasons in [[''], ['35F9.1'], 'CA92.1', [], ['CA92.1', '35F9.1'], ['CA92.1', 7]]:
+            with self.subTest(reasons=reasons):
+                manifest = plistlib.loads(MANIFEST)
+                manifest['NSPrivacyAccessedAPITypes'][0]['NSPrivacyAccessedAPITypeReasons'] = reasons
+                result = self.check('prod', PROD, manifest=plistlib.dumps(manifest))
+                self.assert_rejected(result, 'Invalid privacy manifest reasons in IPA: '
+                                             'NSPrivacyAccessedAPICategoryUserDefaults')
+
+    def test_rejects_unknown_or_shortened_api_category(self):
+        for category in ['UserDefaults', 'NSPrivacyAccessedAPICategoryUserDefault']:
+            with self.subTest(category=category):
+                manifest = plistlib.loads(MANIFEST)
+                manifest['NSPrivacyAccessedAPITypes'][0]['NSPrivacyAccessedAPIType'] = category
+                result = self.check('prod', PROD, manifest=plistlib.dumps(manifest))
+                self.assert_rejected(result, 'Invalid privacy manifest reasons in IPA: '+category)
+
     def test_rejects_missing_ipa_and_unknown_environment(self):
         self.assert_rejected(self.run_check('st', Path('/nonexistent.ipa')), 'Cannot read IPA')
         self.assert_rejected(self.check('dev', ST), 'Unknown environment')
