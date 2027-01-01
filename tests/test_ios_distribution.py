@@ -10,9 +10,15 @@ from pathlib import Path
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-ST = ('https://dn-api.st.hanmaum.de', 'https://auth.hanmaum.de', 'hanmaum-dn-st')
+ST = ('https://dn-api.st.hanmaum.de', 'https://auth.hanmaum.de', 'hanmaum-dn-st',
+      'com.hanmaum.dn.mobile.st:/oauth2redirect')
+PROD = ('https://dn-api.prod.hanmaum.de', 'https://auth.hanmaum.de', 'hanmaum-dn-prod',
+        'com.hanmaum.dn.mobile:/oauth2redirect')
+APPS = {
+    'st': {'bundle': 'com.hanmaum.dn.mobile.ios.st', 'name': 'DN TEST', 'scheme': 'com.hanmaum.dn.mobile.st'},
+    'prod': {'bundle': 'com.hanmaum.dn.mobile.HanmaumDnApp', 'name': 'DN', 'scheme': 'com.hanmaum.dn.mobile'},
+}
 MANIFEST = (ROOT/'iosApp/iosApp/PrivacyInfo.xcprivacy').read_bytes()
-PROD = ('https://dn-api.prod.hanmaum.de', 'https://auth.hanmaum.de', 'hanmaum-dn-prod')
 
 
 def run_lane(lane, failing_action=''):
@@ -32,6 +38,20 @@ class FastlaneLanes(unittest.TestCase):
                 build = dict(calls)['build_app'][0]
                 self.assertEqual('iosApp-'+environment, build['scheme'])
                 self.assertEqual('Release-'+environment, build['configuration'])
+
+    def test_each_lane_signs_and_uploads_its_own_app(self):
+        for lane, environment, upload in [('beta', 'st', 'upload_to_testflight'),
+                                          ('release', 'prod', 'upload_to_app_store')]:
+            with self.subTest(lane=lane):
+                bundle = APPS[environment]['bundle']
+                calls = dict(run_lane(lane)[1])
+                self.assertEqual(bundle, calls['match'][0]['app_identifier'])
+                signing = calls['update_code_signing_settings'][0]
+                self.assertEqual(bundle, signing['bundle_identifier'])
+                self.assertEqual(['Release-'+environment.upper()], signing['build_configurations'])
+                profiles = calls['build_app'][0]['export_options']['provisioningProfiles']
+                self.assertEqual({bundle: 'recorded-'+environment}, profiles)
+                self.assertEqual(bundle, calls[upload][0]['app_identifier'])
 
     def test_built_ipa_is_checked_directly_before_upload(self):
         for lane, environment, upload in [('beta', 'st', 'upload_to_testflight'),
@@ -75,21 +95,30 @@ class DistributeWorkflow(unittest.TestCase):
         self.assertIn('environment: prod', self.job('ios-appstore'))
         self.assertNotIn('environment: prod', self.job('ios-testflight'))
 
+    def test_store_version_never_comes_from_a_staging_tag(self):
+        self.assertIn("--match 'v*' --exclude '*-st'", self.job('ios-appstore'))
+
     def test_matrix_is_the_only_source_of_ios_environment_values(self):
         for key in ['IOS_BACKEND_URL', 'IOS_KEYCLOAK_URL', 'IOS_KEYCLOAK_REALM']:
             self.assertNotIn(key, self.workflow)
 
 
 class IpaCheck(unittest.TestCase):
-    def check(self, environment, values, encoding='utf-16-le', extra=(), manifest=MANIFEST):
+    def check(self, environment, values, encoding='utf-16-le', extra=(), manifest=MANIFEST, **changes):
+        app = {**APPS.get(environment, APPS['st']), **changes}
+        app.setdefault('firebase', app['bundle'])
         with tempfile.TemporaryDirectory() as directory:
             ipa = Path(directory)/'App.ipa'
             with ZipFile(ipa, 'w') as archive:
-                app = 'Payload/HanmaumDnApp.app/'
-                archive.writestr(app+'Info.plist', plistlib.dumps({'CFBundleExecutable': 'HanmaumDnApp'}))
+                root = 'Payload/HanmaumDnApp.app/'
+                archive.writestr(root+'Info.plist', plistlib.dumps({
+                    'CFBundleExecutable': 'HanmaumDnApp', 'CFBundleIdentifier': app['bundle'],
+                    'CFBundleDisplayName': app['name'],
+                    'CFBundleURLTypes': [{'CFBundleURLSchemes': [app['scheme']]}]}))
+                archive.writestr(root+'GoogleService-Info.plist', plistlib.dumps({'BUNDLE_ID': app['firebase']}))
                 if manifest is not None:
-                    archive.writestr(app+'PrivacyInfo.xcprivacy', manifest)
-                archive.writestr(app+'HanmaumDnApp', b'\0\0\0\0'.join(v.encode(encoding) for v in (*values, *extra)))
+                    archive.writestr(root+'PrivacyInfo.xcprivacy', manifest)
+                archive.writestr(root+'HanmaumDnApp', b'\0\0\0\0'.join(v.encode(encoding) for v in (*values, *extra)))
             return self.run_check(environment, ipa)
 
     def run_check(self, environment, ipa):
@@ -112,12 +141,12 @@ class IpaCheck(unittest.TestCase):
         self.assert_rejected(self.check('prod', ST), 'Missing prod')
 
     def test_rejects_each_missing_value(self):
-        for index in range(3):
+        for index in range(4):
             with self.subTest(index=index):
                 self.assert_rejected(self.check('st', ST[:index]+ST[index+1:]), 'Missing st')
 
     def test_rejects_foreign_or_legacy_values_beside_the_right_ones(self):
-        for value in [PROD[0], PROD[2], 'https://auth.graceops.de', 'https://auth.ldn-hanmaum.de']:
+        for value in [PROD[0], PROD[2], PROD[3], 'https://auth.graceops.de', 'https://auth.ldn-hanmaum.de']:
             with self.subTest(value=value):
                 self.assert_rejected(self.check('st', ST, extra=(value,)), 'Unexpected')
 
@@ -146,6 +175,15 @@ class IpaCheck(unittest.TestCase):
                 manifest['NSPrivacyAccessedAPITypes'][0]['NSPrivacyAccessedAPIType'] = category
                 result = self.check('prod', PROD, manifest=plistlib.dumps(manifest))
                 self.assert_rejected(result, 'Invalid privacy manifest reasons in IPA: '+category)
+
+    def test_rejects_the_identity_of_the_other_app(self):
+        for environment, other, values in [('st', 'prod', ST), ('prod', 'st', PROD)]:
+            wrong = {**APPS[other], 'firebase': APPS[other]['bundle']}
+            for key, label in [('bundle', 'bundle ID'), ('name', 'app name'), ('scheme', 'login scheme'),
+                               ('firebase', 'Firebase bundle ID')]:
+                with self.subTest(environment=environment, key=key):
+                    own = {'firebase': APPS[environment]['bundle'], key: wrong[key]}
+                    self.assert_rejected(self.check(environment, values, **own), f'Wrong {label} in {environment}')
 
     def test_rejects_missing_ipa_and_unknown_environment(self):
         self.assert_rejected(self.run_check('st', Path('/nonexistent.ipa')), 'Cannot read IPA')

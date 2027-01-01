@@ -6,13 +6,13 @@
     <array>
         <dict>
             <key>CFBundleURLSchemes</key>
-            <array><string>com.hanmaum.dn.mobile</string></array>
+            <array><string>$(DN_LOGIN_SCHEME)</string></array>
             <key>CFBundleURLName</key>
             <string>PKCE login callback</string>
         </dict>
     </array>
     <key>CFBundleDisplayName</key>
-    <string>DN</string>
+    <string>$(DN_DISPLAY_NAME)</string>
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
     <key>NSFaceIDUsageDescription</key>

@@ -37,6 +37,7 @@ fun environmentValue(environment: String, key: String): String =
 val iosBackend = if (iosEnvironment == "dev") envProps["IOS_BACKEND_URL"] ?: "http://localhost:8080" else environmentValue(iosEnvironment, "backend")
 val iosAuth = if (iosEnvironment == "dev") envProps["IOS_KEYCLOAK_URL"] ?: "http://localhost:8091" else environmentValue(iosEnvironment, "auth")
 val iosRealm = if (iosEnvironment == "dev") envProps["IOS_KEYCLOAK_REALM"] ?: "hanmaum" else environmentValue(iosEnvironment, "realm")
+val iosRedirect = environmentValue(if (iosEnvironment == "dev") "prod" else iosEnvironment, "iosRedirect")
 mapOf("IOS_BACKEND_URL" to iosBackend, "IOS_KEYCLOAK_URL" to iosAuth, "IOS_KEYCLOAK_REALM" to iosRealm).forEach { (key, expected) ->
     require(iosEnvironment == "dev" || envProps[key] == null || envProps[key] == expected) { "Conflicting legacy iOS environment override: $key" }
 }
@@ -70,6 +71,8 @@ buildkonfig {
                 buildConfigField(STRING, "BACKEND_URL", iosBackend)
                 buildConfigField(STRING, "KEYCLOAK_URL", iosAuth)
                 buildConfigField(STRING, "KEYCLOAK_REALM", iosRealm)
+                // The scheme must match DN_LOGIN_SCHEME in iosApp, or the browser login never returns.
+                buildConfigField(STRING, "KEYCLOAK_REDIRECT_URI", iosRedirect)
             }
         }
     }

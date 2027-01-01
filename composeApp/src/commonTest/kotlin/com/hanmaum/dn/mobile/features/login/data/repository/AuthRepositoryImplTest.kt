@@ -9,6 +9,7 @@ import io.ktor.http.content.OutgoingContent
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
+import com.hanmaum.dn.mobile.core.security.MobileAuthConfig
 import com.hanmaum.dn.mobile.features.login.domain.model.RegistrationConsent
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -95,7 +96,7 @@ class AuthRepositoryImplTest {
         assertEquals("hanmaum-mobile", engine.lastForm["client_id"])
         assertEquals("one-use-code", engine.lastForm["code"])
         assertEquals("verifier", engine.lastForm["code_verifier"])
-        assertEquals("com.hanmaum.dn.mobile:/oauth2redirect", engine.lastForm["redirect_uri"])
+        assertEquals(MobileAuthConfig.redirectUri, engine.lastForm["redirect_uri"])
     }
 
     @Test

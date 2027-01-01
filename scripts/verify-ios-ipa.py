@@ -23,6 +23,8 @@ ALLOWED_REASONS = {
     'ActiveKeyboards': {'3EC4.1', '54BD.1'},
     'UserDefaults': {'CA92.1', '1C8F.1', 'C56D.1', 'AC6B.1'},
 }
+# ST and PROD are separate apps on the phone: bundle ID and home screen name.
+APPS = {'st': ('com.hanmaum.dn.mobile.ios.st', 'DN TEST'), 'prod': ('com.hanmaum.dn.mobile.HanmaumDnApp', 'DN')}
 
 
 def contains(binary, value):
@@ -38,7 +40,8 @@ def read_app(ipa):
             app = plist.removesuffix('Info.plist')
             manifest = app+'PrivacyInfo.xcprivacy'
             privacy = plistlib.loads(archive.read(manifest)) if manifest in archive.namelist() else {}
-            return info, archive.read(app+info['CFBundleExecutable']), privacy
+            firebase = plistlib.loads(archive.read(app+'GoogleService-Info.plist'))
+            return info, archive.read(app+info['CFBundleExecutable']), privacy, firebase
     except (OSError, BadZipFile, KeyError, ValueError, plistlib.InvalidFileException) as error:
         raise SystemExit(f'Cannot read IPA: {error}')
 
@@ -68,7 +71,7 @@ def main(environment, ipa):
 
     required = set(matrix[environment].values())
     foreign = {value for values in matrix.values() for value in values.values()} - required
-    info, binary, privacy = read_app(ipa)
+    info, binary, privacy, firebase = read_app(ipa)
     missing = sorted(value for value in required if not contains(binary, value))
     if missing:
         raise SystemExit(f'Missing {environment} configuration in IPA: {", ".join(missing)}')
@@ -79,6 +82,16 @@ def main(environment, ipa):
     undeclared = sorted(REASONED_APIS - declared_apis(privacy))
     if undeclared:
         raise SystemExit(f'Missing privacy manifest reasons in IPA: {", ".join(undeclared)}')
+
+    bundle, name = APPS[environment]
+    schemes = [scheme for entry in info.get('CFBundleURLTypes', []) for scheme in entry['CFBundleURLSchemes']]
+    for label, expected, actual in [
+            ('bundle ID', bundle, info.get('CFBundleIdentifier')),
+            ('app name', name, info.get('CFBundleDisplayName')),
+            ('login scheme', [matrix[environment]['iosRedirect'].split(':')[0]], schemes),
+            ('Firebase bundle ID', bundle, firebase.get('BUNDLE_ID'))]:
+        if actual != expected:
+            raise SystemExit(f'Wrong {label} in {environment} IPA: {actual}')
 
     version = f'{info.get("CFBundleShortVersionString")} ({info.get("CFBundleVersion")})'
     checksum = hashlib.sha256(Path(ipa).read_bytes()).hexdigest()

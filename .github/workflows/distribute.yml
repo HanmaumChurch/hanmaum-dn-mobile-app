@@ -283,7 +283,7 @@ jobs:
       # ship before running this. Build number is the incrementing run number.
       - name: Resolve marketing version
         run: |
-          LATEST_TAG="$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)"
+          LATEST_TAG="$(git describe --tags --abbrev=0 --match 'v*' --exclude '*-st' 2>/dev/null || true)"
           VERSION="${LATEST_TAG#v}"
           [ -z "$VERSION" ] && VERSION="1.0.0"
           echo "MARKETING_VERSION=$VERSION" >> "$GITHUB_ENV"

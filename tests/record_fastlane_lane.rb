@@ -38,7 +38,8 @@ end
 ENV["APP_STORE_CONNECT_API_KEY_ID"] = "recorded"
 ENV["APP_STORE_CONNECT_API_ISSUER_ID"] = "recorded"
 ENV["APP_STORE_CONNECT_API_KEY_BASE64"] = ""
-ENV["sigh_com.hanmaum.dn.mobile.HanmaumDnApp_appstore_profile-name"] = "recorded"
+ENV["sigh_com.hanmaum.dn.mobile.HanmaumDnApp_appstore_profile-name"] = "recorded-prod"
+ENV["sigh_com.hanmaum.dn.mobile.ios.st_appstore_profile-name"] = "recorded-st"
 
 source = File.read(fastfile)
 status = 0

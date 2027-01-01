@@ -1,2 +1,2 @@
-app_identifier("com.hanmaum.dn.mobile.HanmaumDnApp")
+# The lanes in Fastfile name their app explicitly: ST and PROD are separate apps.
 team_id("GTR8X52BY5")
