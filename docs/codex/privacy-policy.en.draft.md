@@ -52,7 +52,20 @@ The Church processes personal information for the following purposes. The person
 The Church processes the following items of personal information.
   1. Information entered for worship service reservations on the website
     ·Required items: name (Korean, English), date of birth, gender, e-mail address, mobile phone number, address, cell group
-  2. The following personal information may be automatically generated and collected while using internet services.
+  2. DN app registration and profile
+    ·Required items: name, date of birth, e-mail address, password, city of residence, status (e.g. employee, student)
+    ·Optional items: gender, mobile phone number, address, affiliation (employer or school), baptism status, profile picture
+  3. Records of using the DN app
+    ·Attendance at worship services and meetings, responses to event invitations, sign-ups for serving, devotion and Bible memorisation records, consents given
+  4. Applications for church courses through the DN app
+    ·Depending on the course: name, date of birth, gender, e-mail address, mobile phone number, place of residence, baptism status and type, parish and cell group, information about children, previous courses, and anything the applicant enters as free text
+  5. Location (only if location sharing is turned on in the DN app)
+    ·When checking in: the current location (latitude, longitude, accuracy) is sent to the server to check whether the person is at the church. The coordinates are not stored; only the result of the check is stored with the attendance record.
+    ·Arrival reminder: arrival at the church is detected only on the device, which may also happen while the app is in the background. The location is not sent to the Church for this.
+    ·Location sharing can be turned off at any time in the app or device settings.
+  6. Push notifications
+    ·Push token identifying the device, type of device (iOS or Android), notification setting
+  7. The following personal information may be automatically generated and collected while using internet services.
     ·IP address, cookies, etc.
 
 ## Article 6 (Destruction of personal information)
@@ -123,7 +136,7 @@ Data subjects may contact the following institutions for remedies and advice reg
 
 ## Article 12 (Changes to the privacy policy)
 
-This privacy policy applies from 28 December 2026.
+This privacy policy applies from 1 January 2027.
 
 ## Article 13 (Information under the EU General Data Protection Regulation (GDPR))
 
