@@ -136,7 +136,7 @@ Data subjects may contact the following institutions for remedies and advice reg
 
 ## Article 12 (Changes to the privacy policy)
 
-This privacy policy applies from 28 December 2026.
+This privacy policy applies from 4 January 2027.
 
 ## Article 13 (Information under the EU General Data Protection Regulation (GDPR))
 
