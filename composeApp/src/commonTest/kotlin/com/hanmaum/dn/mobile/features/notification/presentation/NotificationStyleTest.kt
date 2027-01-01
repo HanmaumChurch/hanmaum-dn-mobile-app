@@ -32,7 +32,10 @@ class NotificationStyleTest {
             assertEquals(DnIcons.Users, serve.vector)
             assertEquals(c.blue, serve.ink)
             val release = c.notificationStyle(NotificationType.RELEASE_NOTE, null, KoStrings)
-            assertEquals(c.announcementStyle("RELEASE_NOTE").symbol, release.symbol)
+            val releaseNews = c.announcementStyle("RELEASE_NOTE")
+            assertEquals(releaseNews.symbol, release.symbol)
+            assertEquals(releaseNews.ink, release.ink)
+            assertEquals(releaseNews.background, release.container)
             assertEquals(c.violet, release.ink)
             assertEquals(c.violet, c.unreadDot(NotificationType.RELEASE_NOTE))
             for (type in NotificationType.entries - NotificationType.RELEASE_NOTE) {
