@@ -352,6 +352,11 @@ interface AppStrings {
     val keepSignedInDesc: String
     // Location sharing
     val profileLocationSharing: String
+    val arrivalReminder: String
+    val arrivalNeedsLocation: String
+    val arrivalDescription: String
+    val arrivalDenied: String
+    val arrivalDisclosure: String
     val locationSharingDesc: String
     // Announcement sections
     val sectionThisMonth: String
@@ -1072,6 +1077,11 @@ object EnStrings : AppStrings {
     override val profileKeepSignedIn = "Keep me signed in"
     override val keepSignedInDesc = "Stay signed in between app launches"
     override val profileLocationSharing = "Location Sharing"
+    override val arrivalReminder = "Church arrival reminder"
+    override val arrivalNeedsLocation = "First turn on location sharing and allow precise location."
+    override val arrivalDescription = "Remind me to check in when I arrive for worship. Notifications must be enabled."
+    override val arrivalDenied = "In Android settings, allow precise location all the time, then turn on the reminder again."
+    override val arrivalDisclosure = "Hanmaum Church DN uses your precise location in the background, even when the app is closed or not in use, to remind you to check in when you arrive at church for worship. Your phone detects arrival locally. This does not check you in automatically. Where prompted, choose Allow all the time under Permissions → Location. You can decline and still check in manually."
     override val locationSharingDesc = "Your location is sent with each attendance check-in"
     override val sectionThisMonth = "THIS MONTH"
     override val sectionLastMonth = "LAST MONTH"
@@ -1693,6 +1703,11 @@ object KoStrings : AppStrings {
     override val profileKeepSignedIn = "로그인 상태 유지"
     override val keepSignedInDesc = "앱을 다시 열어도 로그인 상태를 유지합니다"
     override val profileLocationSharing = "위치 공유"
+    override val arrivalReminder = "교회 도착 알림"
+    override val arrivalNeedsLocation = "먼저 위치 공유를 켜고 정확한 위치를 허용해 주세요."
+    override val arrivalDescription = "예배를 위해 교회에 도착하면 출석 체크를 알려 드립니다. 알림 권한이 필요합니다."
+    override val arrivalDenied = "Android 설정에서 정확한 위치를 항상 허용한 후 도착 알림을 다시 켜 주세요."
+    override val arrivalDisclosure = "Hanmaum Church DN은 예배를 위해 교회에 도착할 때 출석 체크를 알려 드리기 위해 앱이 닫혀 있거나 사용 중이 아닐 때도 백그라운드에서 정확한 위치를 사용합니다. 도착 여부는 기기에서 확인하며 자동으로 출석 처리하지 않습니다. 권한 요청 시 권한 → 위치에서 ‘항상 허용’을 선택해 주세요. 동의하지 않아도 직접 출석 체크를 할 수 있습니다."
     override val locationSharingDesc = "출석 체크 시 현재 위치가 함께 전송됩니다"
     override val sectionThisMonth = "이번 달"
     override val sectionLastMonth = "지난 달"

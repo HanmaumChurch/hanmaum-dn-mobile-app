@@ -29,6 +29,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.window.Dialog
+import com.hanmaum.dn.mobile.core.presentation.theme.AppSpacing
+import com.hanmaum.dn.mobile.core.geofence.ArrivalPermissionRequest
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -87,6 +90,8 @@ fun SettingsScreen(
     keepSignedIn: Boolean,
     onKeepSignedInChange: (Boolean) -> Unit,
     locationEnabled: Boolean,
+    arrivalEnabled: Boolean?,
+    onArrivalChange: (Boolean) -> Unit,
     onLocationChange: (Boolean) -> Unit,
 ) {
     val c = DnTheme.colors
@@ -169,6 +174,10 @@ fun SettingsScreen(
                             }
                         },
                     )
+                    if (arrivalEnabled != null) {
+                        RowDivider()
+                        ArrivalReminderRow(locationEnabled, arrivalEnabled, onArrivalChange)
+                    }
                     ConsentSettings(consentViewModel)
                     RowDivider()
                     DeleteAccountRow(deleteAccountViewModel::start)
@@ -484,6 +493,57 @@ private fun PushSwitchRow() {
                 color = c.red,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun ArrivalReminderRow(locationEnabled: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    val strings = LocalStrings.current
+    var explain by remember { mutableStateOf(false) }
+    var requesting by remember { mutableStateOf(false) }
+    var denied by remember { mutableStateOf(false) }
+    SwitchRow(
+        label = strings.arrivalReminder,
+        description = when {
+            !locationEnabled -> strings.arrivalNeedsLocation
+            denied && !enabled -> strings.arrivalDenied
+            else -> strings.arrivalDescription
+        },
+        checked = enabled && locationEnabled,
+        enabled = locationEnabled,
+        onChange = { if (it) explain = true else onChange(false) },
+    )
+    if (explain) {
+        val colors = DnTheme.colors
+        Dialog(onDismissRequest = { explain = false }) {
+            Column(
+                Modifier.fillMaxWidth().clip(DnCardShape).background(colors.surface)
+                    .verticalScroll(rememberScrollState()).padding(AppSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            ) {
+                Text(strings.arrivalReminder, style = DnTheme.typography.headline, color = colors.textPrimary)
+                Text(strings.arrivalDisclosure, style = DnTheme.typography.bodyStrong, color = colors.textPrimary)
+                DnTintedButton(
+                    strings.consentContinueLabel,
+                    onClick = {
+                        explain = false
+                        requesting = true
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                DnTintedButton(
+                    strings.cancel, { explain = false }, Modifier.fillMaxWidth(),
+                    tint = colors.textPrimary, container = colors.surface2, showBorder = false,
+                )
+            }
+        }
+    }
+    if (requesting) {
+        ArrivalPermissionRequest { granted ->
+            requesting = false
+            denied = !granted
+            onChange(granted)
         }
     }
 }

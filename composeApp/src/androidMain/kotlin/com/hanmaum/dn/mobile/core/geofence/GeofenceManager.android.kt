@@ -16,23 +16,29 @@ class AndroidGeofenceManager(private val context: Context) : GeofenceManager {
 
     private val client = LocationServices.getGeofencingClient(context)
 
-    override fun isLocationPermissionGranted(): Boolean {
-        // Gates initial geofence registration. Fine location is sufficient for foreground.
-        // Background location (ACCESS_BACKGROUND_LOCATION) is requested via
-        // GeofencePermissionRequest on API 29+; on API 30+ the user must also set
-        // "Allow all the time" in Settings for background wake-up to function.
-        return ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
+    private val preferences = context.getSharedPreferences("arrival_reminders", Context.MODE_PRIVATE)
+    override val hasSeparateReminderSwitch = true
+
+    private fun granted(permission: String) =
+        ActivityCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+    override fun isLocationPermissionGranted() = granted(Manifest.permission.ACCESS_FINE_LOCATION)
+
+    override val remindersAllowed: Boolean
+        get() = canMonitorArrival(
+            optedIn = preferences.getBoolean("enabled", false),
+            fine = isLocationPermissionGranted(),
+            sdk = Build.VERSION.SDK_INT,
+            background = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION),
+        )
+
+    override fun setRemindersEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean("enabled", enabled).apply()
     }
 
     override fun startMonitoring(location: ChurchLocation, onEnter: () -> Unit, onExit: () -> Unit) {
-        if (ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-        // The callbacks are not used on Android — geofence events are delivered via
-        // GeofenceBroadcastReceiver, which also runs when the process was not alive.
+        if (!remindersAllowed) return
 
         val geofence = Geofence.Builder()
             .setRequestId("church_geofence")
@@ -66,3 +72,6 @@ class AndroidGeofenceManager(private val context: Context) : GeofenceManager {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0,
     )
 }
+
+internal fun canMonitorArrival(optedIn: Boolean, fine: Boolean, sdk: Int, background: Boolean) =
+    optedIn && fine && (sdk < Build.VERSION_CODES.Q || background)

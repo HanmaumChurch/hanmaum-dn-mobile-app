@@ -78,3 +78,7 @@ private class IosLocationPermissionRequester(
         manager.delegate = null
     }
 }
+
+@Composable
+internal actual fun ArrivalPermissionRequest(onResult: (Boolean) -> Unit) =
+    GeofencePermissionRequest(onResult)

@@ -338,9 +338,18 @@ internal fun App(useAndroidMotion: Boolean = false) {
                         // Sharing is on by default, but without the permission nothing is shared.
                         fun isLocationShared() =
                             locationPrefs.isSharingEnabled() && geofenceManager.isLocationPermissionGranted()
+                        var arrivalEnabled by remember { mutableStateOf(geofenceManager.remindersAllowed) }
+                        fun changeArrival(enabled: Boolean) {
+                            geofenceManager.setRemindersEnabled(enabled && isLocationShared() && locationAllowed)
+                            arrivalEnabled = geofenceManager.remindersAllowed
+                            appScope.launch {
+                                if (arrivalEnabled && locationAllowed) geofence.initialize() else geofence.stop()
+                            }
+                        }
                         var locationEnabled by remember { mutableStateOf(isLocationShared()) }
                         LifecycleResumeEffect(Unit) {
                             locationEnabled = isLocationShared()
+                            arrivalEnabled = geofenceManager.remindersAllowed
                             onPauseOrDispose { }
                         }
 
@@ -365,13 +374,17 @@ internal fun App(useAndroidMotion: Boolean = false) {
                                 if (!value) vault.clear()
                             },
                             locationEnabled = locationEnabled,
+                            arrivalEnabled = if (geofenceManager.hasSeparateReminderSwitch) arrivalEnabled else null,
+                            onArrivalChange = ::changeArrival,
                             onLocationChange = { value ->
                                 locationPrefs.setSharingEnabled(value)
                                 locationPrefs.setPromptDismissed(true)
                                 locationEnabled = value
                                 // Register or tear down the OS geofence right away
                                 // rather than waiting for the next cold start.
-                                if (value) scope.launch { geofence.initialize() } else scope.launch { geofence.stop() }
+                                if (geofenceManager.hasSeparateReminderSwitch) {
+                                    if (!value) changeArrival(false)
+                                } else if (value) scope.launch { geofence.initialize() } else scope.launch { geofence.stop() }
                             },
                         )
                     }
