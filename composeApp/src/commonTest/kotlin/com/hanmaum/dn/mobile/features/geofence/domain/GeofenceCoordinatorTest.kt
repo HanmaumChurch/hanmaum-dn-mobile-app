@@ -40,7 +40,7 @@ private class FakeChurchLocationRepository : ChurchLocationRepository {
 }
 
 private class FakeGeofenceManager : GeofenceManager {
-    override var supportsArrivalReminders = true
+    override var remindersAllowed = true
     var permissionGranted = true
     var startCount = 0
     var isMonitoring = false
@@ -147,7 +147,7 @@ class GeofenceCoordinatorTest {
     fun `upgrade without arrival reminders clears monitoring but keeps foreground permission`() = reminderTest { f, previous ->
         previous.onEntered()
         assertTrue(f.notifications.scheduled.isNotEmpty())
-        f.geofence.supportsArrivalReminders = false
+        f.geofence.remindersAllowed = false
         val updated = f.newCoordinator()
         updated.restore()
         updated.initialize()
@@ -156,6 +156,18 @@ class GeofenceCoordinatorTest {
         assertTrue(f.store.monitoredLocation == null)
         assertTrue(f.notifications.scheduled.isEmpty())
         assertTrue(f.geofence.isLocationPermissionGranted())
+    }
+
+    @Test
+    fun `turning off reminders stops active monitoring even with foreground permission`() = reminderTest { f, coordinator ->
+        f.geofence.remindersAllowed = false
+        coordinator.initialize()
+        assertFalse(f.geofence.isMonitoring)
+        coordinator.onEntered()
+        assertTrue(f.notifications.scheduled.isEmpty())
+        f.geofence.remindersAllowed = true
+        coordinator.initialize()
+        assertTrue(f.geofence.isMonitoring)
     }
 
     // Registration

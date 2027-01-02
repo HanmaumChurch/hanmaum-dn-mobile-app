@@ -22,9 +22,6 @@ def verify(bundle, tool, version, number, privacy, fingerprint):
     xml = subprocess.check_output(["java", "-jar", tool, "dump", "manifest", f"--bundle={bundle}"])
     manifest = ET.fromstring(xml)
     android = "{http://schemas.android.com/apk/res/android}"
-    if any(node.get(android + "name") == "android.permission.ACCESS_BACKGROUND_LOCATION"
-           for node in manifest.iter()):
-        raise SystemExit("Unexpected background location permission in Play bundle")
     expected = {"package": "com.hanmaum.dn.mobile", android + "versionCode": number,
                 android + "versionName": version}
     for key, value in expected.items():

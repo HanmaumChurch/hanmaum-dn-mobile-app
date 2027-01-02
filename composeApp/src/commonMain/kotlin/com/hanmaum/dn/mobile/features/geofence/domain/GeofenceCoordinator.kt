@@ -57,9 +57,9 @@ class GeofenceCoordinator(
      */
     suspend fun initialize() {
         // fast path — avoids lock on steady state
-        if (isRegistered && geofenceManager.isLocationPermissionGranted()) return
+        if (isRegistered && geofenceManager.remindersAllowed && geofenceManager.isLocationPermissionGranted()) return
         initMutex.withLock {
-            if (!geofenceManager.supportsArrivalReminders || !geofenceManager.isLocationPermissionGranted()) {
+            if (!geofenceManager.remindersAllowed || !geofenceManager.isLocationPermissionGranted()) {
                 // Leaving the church would no longer cancel the scheduled reminders.
                 stopLocked()
                 return@withLock
@@ -72,6 +72,7 @@ class GeofenceCoordinator(
                 return@withLock
             }
 
+            if (!geofenceManager.remindersAllowed) return@withLock
             store.monitoredLocation = location
             geofenceManager.startMonitoring(location, onEnter = ::notifyEntry, onExit = ::notifyExit)
             isRegistered = true
@@ -86,7 +87,7 @@ class GeofenceCoordinator(
      * system starts the app for a region event and needs a delegate to deliver it to.
      */
     fun restore() {
-        if (!geofenceManager.supportsArrivalReminders) return
+        if (!geofenceManager.remindersAllowed) return
         val location = store.monitoredLocation ?: return
         if (!locationPreferences.isSharingEnabled() || !geofenceManager.isLocationPermissionGranted()) return
         geofenceManager.startMonitoring(location, onEnter = ::notifyEntry, onExit = ::notifyExit)
@@ -138,13 +139,14 @@ class GeofenceCoordinator(
 
     /** Asks the OS each time: the permission can be revoked without the app ever being opened. */
     private fun isMonitoringAllowed() = locationPreferences.isSharingEnabled() &&
-        geofenceManager.supportsArrivalReminders && store.monitoredLocation != null && geofenceManager.isLocationPermissionGranted()
+        geofenceManager.remindersAllowed && store.monitoredLocation != null && geofenceManager.isLocationPermissionGranted()
 
     private fun CheckInReminder.isPending(now: Instant) =
         !isShown && (dueAt > now || !notificationService.showsScheduledRemindersItself)
 
     private suspend fun remind() {
         val definitions = fetchDefinitions() ?: store.definitions ?: return
+        if (!isMonitoringAllowed()) return
         val now = clock.now()
         val local = now.toLocalDateTime(ChurchTimeZone)
         val today = local.date.toString()
@@ -162,6 +164,7 @@ class GeofenceCoordinator(
         val text = appStringsFor(localeRepository.getLocale()).checkInReminder
         if (open.isNotEmpty()) {
             val checkedIn = fetchCheckedInDefinitionIds(today)
+            if (!isMonitoringAllowed()) return
             open.filterNot { it.definitionId in checkedIn || attendancePreferences.isCheckedIn(it.definitionId, today) }
                 .forEach {
                     notificationService.showCheckInReminder(it.definitionId, text)

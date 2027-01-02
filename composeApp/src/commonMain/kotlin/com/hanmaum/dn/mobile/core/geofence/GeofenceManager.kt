@@ -3,7 +3,10 @@ package com.hanmaum.dn.mobile.core.geofence
 import com.hanmaum.dn.mobile.features.geofence.domain.model.ChurchLocation
 
 interface GeofenceManager {
-    val supportsArrivalReminders: Boolean get() = true
+    /** iOS keeps its existing system authorization flow. */
+    val hasSeparateReminderSwitch: Boolean get() = false
+    val remindersAllowed: Boolean get() = true
+    fun setRemindersEnabled(enabled: Boolean) = Unit
 
     /** Returns true if ACCESS_FINE_LOCATION (Android) or whenInUse (iOS) is granted. */
     fun isLocationPermissionGranted(): Boolean
