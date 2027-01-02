@@ -59,7 +59,7 @@ class GeofenceCoordinator(
         // fast path — avoids lock on steady state
         if (isRegistered && geofenceManager.isLocationPermissionGranted()) return
         initMutex.withLock {
-            if (!geofenceManager.isLocationPermissionGranted()) {
+            if (!geofenceManager.supportsArrivalReminders || !geofenceManager.isLocationPermissionGranted()) {
                 // Leaving the church would no longer cancel the scheduled reminders.
                 stopLocked()
                 return@withLock
@@ -86,6 +86,7 @@ class GeofenceCoordinator(
      * system starts the app for a region event and needs a delegate to deliver it to.
      */
     fun restore() {
+        if (!geofenceManager.supportsArrivalReminders) return
         val location = store.monitoredLocation ?: return
         if (!locationPreferences.isSharingEnabled() || !geofenceManager.isLocationPermissionGranted()) return
         geofenceManager.startMonitoring(location, onEnter = ::notifyEntry, onExit = ::notifyExit)
@@ -137,7 +138,7 @@ class GeofenceCoordinator(
 
     /** Asks the OS each time: the permission can be revoked without the app ever being opened. */
     private fun isMonitoringAllowed() = locationPreferences.isSharingEnabled() &&
-        store.monitoredLocation != null && geofenceManager.isLocationPermissionGranted()
+        geofenceManager.supportsArrivalReminders && store.monitoredLocation != null && geofenceManager.isLocationPermissionGranted()
 
     private fun CheckInReminder.isPending(now: Instant) =
         !isShown && (dueAt > now || !notificationService.showsScheduledRemindersItself)
